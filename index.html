@@ -3,7 +3,7 @@
 <title>Hedge & Hold · Bracken Ford</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#122923;color:#f8edd0;font:15px system-ui;text-align:center}
-main{max-width:1350px;margin:auto}header,nav,footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px}
+main{max-width:min(1350px, max(740px, calc((100svh - 202px) * 1.774)));margin:auto}header,nav,footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px}
 header{justify-content:space-between}h1{font:normal 30px Georgia;margin:0}small{color:#e4c27a;font:bold 11px system-ui;letter-spacing:2px}
 button{background:#244039;color:inherit;border:1px solid #59705d;border-radius:6px;font:600 14px system-ui;padding:10px 15px;cursor:pointer}
 button:hover,button.active{background:#46614a;border-color:#f8d383}button:disabled{opacity:.42;cursor:default}
@@ -283,7 +283,7 @@ function finish(win){
 function tick(dt){
  if(ended||el('box').open)return;
  for(let u of units){
-  if(dist(u,rally)>12+units.indexOf(u)*4)walk(u,orders,95,dt);
+  if(dist(u,rally)>10+units.indexOf(u)*5)walk(u,orders,95,dt);
   u.cool-=dt;
   let target=nearest(u,enemies,100);
   if(target&&u.cool<=0){shoot(u,target,6);u.cool=.85}
@@ -377,13 +377,13 @@ function draw(){
   }
   for(let b of buildings)if(b.type===2)trail(b,trade,'#fff0acaa')
  }
- label(665,331,'Hall  '+Math.ceil(hp)+'%');
+ label(665,352,'Hall  '+Math.ceil(hp)+'%');
  for(let q of carts){oval(q.x,q.y,9,6,'#6c472a');oval(q.x,q.y-4,7,5,'#ffd769')}
  banner(rally.x,rally.y,'#55e1d0');
  for(let u of units)person(u,false);
  for(let e of enemies)person(e,true);
  for(let s of shots)line([[s.x,s.y],[s.tx,s.ty]],'#fff1a8',2);
- if(mouse&&!night){
+ if(mouse&&(!night||mode===4)){
   if(mode===3||mode===4){
    c.beginPath();c.arc(mouse.x,mouse.y,mode===3?145:100,0,Math.PI*2);c.fillStyle='#e4ffbf26';c.fill();c.strokeStyle='#fff4bb';c.stroke()
   }
