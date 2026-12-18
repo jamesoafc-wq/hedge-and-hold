@@ -1,20 +1,407 @@
 <!doctype html>
-<html lang="en-GB">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hedge &amp; Hold</title>
-  <style>
-    body { margin: 0; min-height: 100svh; display: grid; place-items: center; background: #ece2cd; color: #243e32; font-family: Georgia, serif; }
-    main { max-width: 38rem; margin: 2rem; padding: clamp(1.5rem, 7vw, 4rem); border: 1px solid #8b6952; }
-    h1 { margin: 0; font-size: clamp(2.5rem, 9vw, 5rem); font-weight: normal; }
-    p { margin-bottom: 0; font-size: 1.15rem; line-height: 1.55; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Hedge &amp; Hold</h1>
-    <p>A settlement defence game where you draw the walls. The first playable build is in development.</p>
-  </main>
-</body>
-</html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hedge & Hold · Bracken Ford</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#122923;color:#f8edd0;font:15px system-ui;text-align:center}
+main{max-width:1350px;margin:auto}header,nav,footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px}
+header{justify-content:space-between}h1{font:normal 30px Georgia;margin:0}small{color:#e4c27a;font:bold 11px system-ui;letter-spacing:2px}
+button{background:#244039;color:inherit;border:1px solid #59705d;border-radius:6px;font:600 14px system-ui;padding:10px 15px;cursor:pointer}
+button:hover,button.active{background:#46614a;border-color:#f8d383}button:disabled{opacity:.42;cursor:default}
+#sun{background:#f3c76f;color:#283829;border-color:#ffdf95}canvas{width:100%;display:block;touch-action:none;cursor:crosshair}
+#board{position:relative;border-block:2px solid #ad9359}
+#tip{min-height:26px;color:#f1dcb4;padding:0 8px}footer{color:#bdd0bf;font-size:13px}
+dialog{background:#18382f;color:#fff0cc;border:1px solid #cda868;border-radius:10px;max-width:min(450px,90vw);text-align:left;line-height:1.6}
+dialog::backdrop{background:#081b18a8}h2{font:30px Georgia;margin:6px 0}
+@media(max-width:760px){header,nav,footer{gap:5px;padding:6px}h1{font-size:19px}body,button{font-size:12px}button{padding:7px}small{display:none}}
+</style>
+<main><header><div><h1>Hedge &amp; Hold</h1><small>BRACKEN FORD</small></div>
+<strong id="stats"></strong><div><button id="help">How to play</button> <button id="sun">Start night</button></div></header>
+<div id="board"><canvas width="2200" height="1240" aria-label="Bracken Ford. A river crosses the west and a stone hall stands east of the bridge."></canvas></div>
+<nav id="tools"></nav><div id="tip"></div><footer><span id="report"></span><button id="reset">Restart</button></footer></main>
+<dialog id="box"><h2 id="title"></h2><div id="copy"></div><button id="close">Continue</button></dialog>
+<script>
+const el=id=>document.getElementById(id), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const W=1100,H=620, hall={x:665,y:305},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let c=ctx,seed=343;
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function oval(x,y,a,b,color,rot=0){
+ c.fillStyle=color;c.beginPath();c.ellipse(x,y,a,b,rot,0,Math.PI*2);c.fill()
+}
+function line(points,color,width=1){
+ c.beginPath();for(const [x,y] of points)c.lineTo(x,y);
+ c.lineWidth=width;c.strokeStyle=color;c.lineCap='round';c.lineJoin='round';c.stroke()
+}
+function poly(points,color){line(points,color,1);c.closePath();c.fillStyle=color;c.fill()}
+function label(x,y,str,color='#fff5cc',size=14){
+ c.textAlign='center';c.font='bold '+size+'px system-ui';c.lineWidth=4;c.strokeStyle='#23372fdd';c.strokeText(str,x,y);c.fillStyle=color;c.fillText(str,x,y)
+}
+const river=y=>300+46*Math.sin(y/88)+15*Math.cos(y/37);
+const ridge=p=>((p.x-790)/117)**2+((p.y-124)/47)**2<1;
+const water=p=>Math.abs(p.x-river(p.y))<36&&Math.abs(p.y-315)>22;
+const fertile=p=>Math.abs(p.x-river(p.y))<166;
+function tree(x,y,s){
+ oval(x+4,y+3,12*s,6*s,'#253d3055');
+ line([[x,y],[x,y-15*s]],'#59442d',4*s);
+ const colors=rand()<.25?['#765628','#c68833','#efba52']:['#264c38','#40683c','#78924a'];
+ for(let i=0;i<3;i++)oval(x-i*1.6,y-(13+i*5)*s,(13-i*2)*s,(15-i*2)*s,colors[i],.2)
+}
+const land=document.createElement('canvas');land.width=2200;land.height=1240;c=land.getContext('2d');c.scale(2,2);
+c.fillStyle='#a5b461';c.fillRect(0,0,W,H);
+for(let i=0;i<18000;i++){
+ let x=rand()*W,y=rand()*H;
+ oval(x,y,2+rand()*34,1+rand()*10,rand()<.5?'#ede18b19':'#406d3913',-.25)
+}
+for(let i=0;i<9000;i++){
+ let x=rand()*W,y=rand()*H;
+ line([[x,y],[x+rand()*3,y-rand()*5]],rand()<.5?'#56763755':'#ffeb9966',1.4)
+}
+const road=[[0,290],[145,308],[245,315],[375,315],[478,286],[565,310],[665,305],[800,339],[960,306],[1100,326]];
+line(road,'#856d3c55',27);line(road,'#d7b977',21);line(road,'#e7ca8e',13);
+const stream=Array.from({length:130},(_,i)=>[river(i*5-10),i*5-10]);
+for(const [size,col] of [[96,'#719449'],[84,'#ddc88a'],[75,'#467d73'],[66,'#5fa9a0'],[46,'#519996']])line(stream,col,size);
+for(let i=0;i<560;i++){
+ let y=rand()*H,x=river(y)+rand()*60-30;oval(x,y,rand()*2,rand()*9,'#ceeee951',-.35)
+}
+for(let x=211;x<=332;x+=8)line([[x,292],[x,338]],x%3?'#90623d':'#b4814b',7);
+for(let y of [292,338])line([[209,y],[338,y]],'#563f30',4);
+for(let i=0;i<270;i++){
+ let x=rand()*W,y=rand()*H;
+ if((y<39||y>594||x<40||x>1060)&&Math.abs(y-311)>45&&Math.abs(x-665)>42&&Math.abs(x-river(y))>50)tree(x,y,.6+rand()*.8)
+}
+for(let i=0;i<100;i++){
+ let x=790+rand()*218-109,y=124+rand()*84-42;
+ if(ridge({x,y})){
+ oval(x,y,19,15,'#5f644e');oval(x-2,y-6,17,13,'#969675');oval(x-6,y-10,12,7,'#c5c09a')
+ }}
+c=ctx;c.scale(2,2);
+function house(x,y,s,roof){
+ c.save();c.translate(x,y);c.scale(s,s);
+ oval(6,4,28,11,'#2a392b55');
+ poly([[-18,-18],[18,-18],[18,5],[-18,5]],'#efdaaa');
+ poly([[9,-18],[18,-18],[18,5],[9,5]],'#ac895d');
+ poly([[-24,-15],[-10,-34],[12,-34],[24,-15]],'#643e2a');
+ poly([[-24,-18],[-10,-35],[10,-35],[0,-18]],roof);
+ poly([[0,-18],[10,-35],[24,-18]],'#944729');
+ line([[-7,4],[-7,-8]],'#5f432e',7);oval(4,-7,3,4,'#ffcc60');c.restore()
+}
+function banner(x,y,color){
+ line([[x,y],[x,y-32]],'#493f2a',3);poly([[x,y-32],[x+21,y-28],[x+15,y-24],[x+21,y-19],[x,y-21]],color)
+}
+function tower(x,y){
+ oval(x+4,y,20,9,'#28392f55');
+ poly([[x-12,y],[x-10,y-31],[x+10,y-31],[x+13,y]],'#d7cba6');
+ line([[x+8,y-3],[x+7,y-27]],'#918568',6);
+ line([[x-14,y-30],[x+14,y-30]],'#57442d',6);
+ poly([[x-18,y-34],[x,y-52],[x+18,y-34]],'#235250');
+ line([[x-16,y-35],[x,y-51]],'#5a8273',3);oval(x-3,y-17,2,5,'#503d31')
+}
+const buttons=['Wall','Gate','Farm','Tower','Rally','Remove'],cost=[0,5,14,22,0,0];
+let walls,buildings,gold,hp,day,night,units,enemies,carts,shots,field,trade,orders,remaining,clock,spawn,ended,historyStack;
+let mode=0,start=null,mouse=null,notice='',expiry=0;
+const entries=[{x:55,y:295},{x:1035,y:325},{x:665,y:565}];
+const waves=[[0],[1,0],[2,1,0]];
+const id=p=>Math.max(0,Math.min(61,Math.floor(p.y/10)))*110+Math.max(0,Math.min(109,Math.floor(p.x/10)));
+const pos=i=>({x:i%110*10+5,y:Math.floor(i/110)*10+5});
+const cells=Array.from({length:6820},(_,i)=>pos(i));
+const blocked=cells.map(p=>water(p)||ridge(p));
+function project(p,a,b){
+ const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1)));
+ return {x:a.x+x*t,y:a.y+y*t}
+}
+function near(p,w){return dist(p,project(p,w.a,w.b))}
+function mapField(target,kind,segments=walls){
+ const wallAt=[],scores=new Float64Array(6820).fill(Infinity),next=new Int32Array(6820).fill(-1);
+ for(const w of segments){
+  if(w.gate&&kind!=='raid')continue;
+  for(let y=Math.max(0,Math.floor(Math.min(w.a.y,w.b.y)/10)-1);y<=Math.min(61,Math.floor(Math.max(w.a.y,w.b.y)/10)+1);y++)
+   for(let x=Math.max(0,Math.floor(Math.min(w.a.x,w.b.x)/10)-1);x<=Math.min(109,Math.floor(Math.max(w.a.x,w.b.x)/10)+1);x++){
+    let i=y*110+x;if(near(cells[i],w)<7)wallAt[i]=w
+   }
+ }
+ const heap=[];
+ function push(i,d){
+  let k=heap.length;
+  while(k&&heap[(k-1)>>1][1]>d){heap[k]=heap[(k-1)>>1];k=(k-1)>>1}
+  heap[k]=[i,d]
+ }
+ let goal=id(target);scores[goal]=0;push(goal,0);
+ while(heap.length){
+  let [i,d]=heap[0],tail=heap.pop();
+  if(heap.length){
+   let k=0;
+   while(k*2+1<heap.length){
+    let j=k*2+1;if(j+1<heap.length&&heap[j+1][1]<heap[j][1])j++;
+    if(heap[j][1]>=tail[1])break;heap[k]=heap[j];k=j
+   }
+   heap[k]=tail
+  }
+  if(scores[i]<d)continue;
+  for(let step of [-110,110,1,-1]){
+   let j=i+step;
+   if(j<0||j>=6820||blocked[j]||Math.abs(i%110-j%110)>1)continue;
+   let value=d+1+(wallAt[j]?(kind==='raid'?180:Infinity):0);
+   if(value<scores[j]){scores[j]=value;next[j]=i;push(j,value)}
+  }
+ }
+ return {next,wallAt,scores,goal}
+}
+function routes(){
+ field=mapField(hall,'raid');trade=mapField(hall,'cart');orders=mapField(rally,'guard')
+}
+let rally;
+function income(){return buildings.reduce((n,b)=>n+(b.type===2&&isFinite(trade.scores[id(b)])?(fertile(b)?12:7):0),0)}
+function init(){
+ walls=[];buildings=[];gold=65;hp=100;day=1;night=false;ended=false;
+ units=Array.from({length:5},(_,i)=>({x:595+i*10,y:335,hp:42,cool:0}));
+ enemies=[];shots=[];carts=[];historyStack=[];rally={x:615,y:335};routes();select(0);notice='';update()
+}
+function say(s){notice=s;expiry=performance.now()+3300;update()}
+function select(i){
+ mode=i;start=null;document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('active',i===j));update()
+}
+buttons.forEach((name,i)=>{
+ let b=document.createElement('button');b.textContent=name+(cost[i]?' · '+cost[i]:'');b.onclick=()=>select(i);el('tools').append(b)
+});
+function update(){
+ el('stats').textContent=(night?'Night ':'Day ')+day+' / 3   ·   '+gold+' gold   ·   Hall '+Math.ceil(hp)+'%   ·   Watch '+units.length;
+ el('sun').disabled=night||ended;
+ el('sun').textContent=night?'Defending':'Start night '+day;
+ document.querySelectorAll('nav button').forEach((b,i)=>b.disabled=night&&i!==4);
+ el('tip').textContent=performance.now()<expiry&&notice?notice:[
+ 'Drag to draw a wall · 1 gold per 20 steps · Ends snap together',
+ 'Select a wall section to fit a gate. Carts and guards can pass.',
+ 'Place a farm · Earn 12 near the river or 7 elsewhere each dawn. Keep a route to the hall.',
+ 'Place a watchtower · Automatically fires within the circle.',
+ 'Click open ground to move the watch. Right-click to rally with any tool.',
+ 'Select a building or wall section to recover half its cost.'
+ ][mode];
+ el('report').textContent=night?(enemies.length+remaining)+' raiders left  ·  Rally your watch at a breach':
+ 'Next attack from '+waves[day-1].map(i=>['west','east','south'][i]).join(' + ')+'   ·   Dawn income '+(22+income())+' gold   ·   Ctrl+Z to undo'
+}
+function checkpoint(){historyStack.push(structuredClone({walls,buildings,gold}))}
+function undo(){
+ if(night||ended||!historyStack.length)return;
+ const h=historyStack.pop();walls=h.walls;buildings=h.buildings;gold=h.gold;routes();update()
+}
+function point(e){
+ let r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}
+}
+function snapPoint(p){
+ for(const w of walls)for(const a of [w.a,w.b])if(dist(a,p)<13)return a;
+ return p
+}
+function invalid(p,r=0){
+ return p.x<30+r||p.x>1070-r||p.y<30+r||p.y>590-r||water(p)||ridge(p)||dist(p,hall)<39+r||
+ entries.some(a=>dist(p,a)<28+r)||buildings.some(b=>dist(p,b)<21+r)
+}
+function build(p){
+ if(ended)return;
+ if(mode===4){
+  if(water(p)||ridge(p)||!isFinite(orders.scores[id(p)])||orders.wallAt[id(p)])return say('Choose reachable ground or add a gate.');
+  rally=p;orders=mapField(p,'guard');return say('Watch moving to the banner.')
+ }
+ if(night)return;
+ if(mode===0){
+  let a=start,b=snapPoint(p);start=null;if(!a)return;
+  let len=dist(a,b),price=Math.ceil(len/20);
+  if(len<15)return say('Drag at least 15 steps to draw a wall.');
+  if(price>gold)return say('That wall costs '+price+' gold.');
+  const at=t=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  for(let j=0;j<=Math.ceil(len/4);j++){
+   let q=at(j/Math.ceil(len/4));
+   if(invalid(q)||units.some(u=>dist(q,u)<8)||walls.some(w=>near(q,w)<5&&dist(q,a)>12&&dist(q,b)>12))return say('Keep walls clear of water, rocks, troops, buildings and other walls.')
+  }
+  checkpoint();gold-=price;
+  let n=Math.max(1,Math.round(len/44));
+  for(let j=0;j<n;j++)walls.push({a:at(j/n),b:at((j+1)/n),hp:95,paid:price/n})
+ }else if(mode===1||mode===5){
+  let w=walls.find(w=>near(p,w)<13),b=buildings.find(b=>dist(p,b)<24);
+  if(mode===1){
+   if(!w||w.gate||dist(w.a,w.b)<25)return say('Pick a plain wall section at least 25 steps long.');
+   if(gold<5)return say('A gate costs 5 gold.');
+   checkpoint();gold-=5;w.gate=true;w.paid+=5
+  }else{
+   if(!b&&!w)return say('Choose a structure to remove.');
+   checkpoint();gold+=Math.floor((b||w).paid/2);
+   if(b)buildings.splice(buildings.indexOf(b),1);else walls.splice(walls.indexOf(w),1)
+  }
+ }else{
+  if(gold<cost[mode])return say('You need '+cost[mode]+' gold.');
+  if(invalid(p,21)||walls.some(w=>near(p,w)<22))return say('Choose clear land with more room.');
+  checkpoint();gold-=cost[mode];buildings.push({...p,type:mode,paid:cost[mode],cool:0})
+ }
+ routes();update()
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{
+ if(ended)return;
+ mouse=point(e);
+ if(e.button===2){let old=mode;mode=4;build(mouse);mode=old;return}
+ canvas.setPointerCapture(e.pointerId);
+ if(mode===0)start=snapPoint(mouse);else build(mouse)
+};
+canvas.onpointermove=e=>mouse=point(e);
+canvas.onpointerup=e=>{if(start)build(point(e))};
+canvas.onpointercancel=()=>start=null;
+canvas.onpointerleave=()=>{if(!start)mouse=null};
+window.onkeydown=e=>{
+ if(el('box').open)return;
+ if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo()}
+ if(e.key==='Escape')start=null;
+ if(e.key>='1'&&e.key<='6'&&!night)select(+e.key-1)
+};
+function walk(u,f,speed,dt){
+ const i=id(u),j=f.next[i];
+ if(j<0)return;
+ const p=cells[j],d=dist(p,u);
+ if(d>0){let t=Math.min(1,speed*dt/d);u.x+=(p.x-u.x)*t;u.y+=(p.y-u.y)*t}
+}
+function nearest(p,list,range){
+ let best=null;
+ for(const u of list){let d=dist(p,u);if(u.hp>0&&d<range){range=d;best=u}}
+ return best
+}
+function shoot(a,b,damage){
+ shots.push({x:a.x,y:a.y-(a.type?32:8),tx:b.x,ty:b.y-5,time:.15});b.hp-=damage
+}
+function startNight(){
+ if(ended||night)return;
+ night=true;remaining=[10,20,32][day-1];clock=0;spawn=0;historyStack=[];expiry=0;select(4)
+}
+el('sun').onclick=startNight;
+function popup(title,copy,action){
+ el('title').textContent=title;el('copy').innerHTML=copy;
+ el('close').textContent=action;el('box').showModal()
+}
+el('close').onclick=()=>el('box').close();
+el('box').onclose=()=>{if(ended)init()};
+el('help').onclick=()=>popup('Hold the ford','<p>Keep the hall standing through three nights. Dashed red trails predict raids. Gold marks a likely breach. Draw walls by dragging, then add towers near the routes.</p><p>Farms pay at dawn if a cart can reach the hall. Gates open for friendly traffic. Right-click or use Rally to position your five archers. They fire automatically and recover each dawn.</p><p>Try a tower west of the hall, a riverside farm and a wall across the road. Use Ctrl+Z during the day to undo a build. The game pauses here.</p>','Back to the ford');
+el('reset').onclick=()=>{if(confirm('Restart from day one?'))init()};
+function finish(win){
+ ended=true;popup(win?'Bracken Ford stands':'The hall has fallen',win?'You held all three nights with '+Math.ceil(hp)+'% of the hall intact. Try another layout and compare the result.':'The raiders broke through on night '+day+'. Try overlapping tower ranges and rally your archers behind the wall.','Play again')
+}
+function tick(dt){
+ if(ended||el('box').open)return;
+ for(let u of units){
+  if(dist(u,rally)>12+units.indexOf(u)*4)walk(u,orders,95,dt);
+  u.cool-=dt;
+  let target=nearest(u,enemies,100);
+  if(target&&u.cool<=0){shoot(u,target,6);u.cool=.85}
+ }
+ shots=shots.filter(s=>(s.time-=dt)>0);
+ for(let cart of carts)walk(cart,trade,65,dt);
+ carts=carts.filter(q=>dist(q,hall)>20&&isFinite(trade.scores[id(q)]));
+ if(!night)return;
+ clock+=dt;spawn-=dt;
+ if(remaining&&spawn<=0){
+  const sides=waves[day-1],side=sides[remaining%sides.length];
+  let heavy=day>1&&remaining%4===0;
+  enemies.push({...entries[side],hp:heavy?92:24+day*6,heavy,cool:0});
+  remaining--;spawn=day===1?1.15:.72
+ }
+ for(let b of buildings){
+  if(b.type!==3)continue;b.cool-=dt;
+  const target=nearest(b,enemies,145);
+  if(target&&b.cool<=0){shoot(b,target,14);b.cool=.66}
+ }
+ for(let e of enemies){
+  if(e.hp<=0)continue;
+  e.cool-=dt;
+  let i=id(e),w=field.wallAt[field.next[i]]||field.wallAt[i];
+  let defender=nearest(e,units,17);
+  if(w||defender||dist(e,hall)<33){
+   if(e.cool<=0){
+    e.cool=.78;
+    if(w){
+     w.hp-=e.heavy?26:11;
+     if(w.hp<=0){walls.splice(walls.indexOf(w),1);routes();say('Breach! Move your watch to the gap.')}
+    }else if(defender)defender.hp-=e.heavy?16:8;
+    else hp=Math.max(0,hp-(e.heavy?13:6))
+   }
+  }else walk(e,field,e.heavy?28:43,dt)
+ }
+ enemies=enemies.filter(e=>e.hp>0);units=units.filter(u=>u.hp>0);
+ if(!hp)return finish(false);
+ if(!remaining&&!enemies.length){
+  if(day===3)return finish(true);
+  let gain=22+income();gold+=gain;night=false;day++;
+  carts=buildings.filter(b=>b.type===2&&isFinite(trade.scores[id(b)])).map(b=>({...b}));
+  for(let w of walls)w.hp=95;
+  for(let u of units)u.hp=42;
+  while(units.length<5)units.push({...hall,hp:42,cool:0});
+  rally={...hall};routes();select(0);say('Dawn · +'+gain+' gold. The watch and surviving walls have recovered.')
+ }
+}
+function trail(p,f,color){
+ let i=id(p),points=[],hit;
+ for(let n=0;n<600&&i!==f.goal&&i>=0;n++){
+  if(f.wallAt[i]){hit=cells[i];break}
+  points.push([cells[i].x,cells[i].y]);i=f.next[i]
+ }
+ c.setLineDash([6,8]);line(points,color,3);c.setLineDash([]);
+ if(hit)label(hit.x,hit.y,'✦','#ffdc6f',24)
+}
+function person(p,enemy){
+ let x=p.x,y=p.y;
+ oval(x+2,y+2,8,4,'#162d2988');
+ oval(x,y-4,p.heavy?9:6,p.heavy?11:8,enemy?'#701e25':'#123c4a');
+ oval(x-1,y-5,4,6,enemy?'#de5536':'#52c0ba');
+ oval(x,y-12,5,5,'#ffcd94');oval(x,y-15,6,3,enemy?'#6f2831':'#d6e8df');
+ line([[x+6,y],[x+8,y-17]],'#392f27',2);
+ if(p.heavy)oval(x-5,y-4,6,7,'#9d734a')
+}
+function draw(){
+ c.drawImage(land,0,0,W,H);
+ for(const b of buildings){
+  if(b.type===2){
+   for(let i=-3;i<=3;i++)line([[b.x+i*6-6,b.y+12],[b.x+i*6+6,b.y-11]],i%2?'#be8136':'#f9c556',6);
+   house(b.x,b.y,.69,'#c26733');
+   if(!night)label(b.x,b.y+28,isFinite(trade.scores[id(b)])?(fertile(b)?'+12':'+7'):'Blocked','#ffeb97')
+  }else tower(b.x,b.y)
+ }
+ house(hall.x,hall.y,1.65,'#bf622e');tower(636,308);tower(695,308);banner(666,252,'#248a85');
+ for(let w of walls){
+  const pts=[[w.a.x,w.a.y],[w.b.x,w.b.y]];
+  line(pts,'#513b27',12);line(pts.map(([x,y])=>[x,y-5]),w.gate?'#275d58':w.hp<55?'#a64129':'#b6824a',8);
+  c.setLineDash([2,5]);line(pts.map(([x,y])=>[x,y-8]),'#efcd86',3);c.setLineDash([]);
+  if(w.gate)label((w.a.x+w.b.x)/2,(w.a.y+w.b.y)/2,'◆','#95ffce')
+ }
+ if(night){
+  c.fillStyle='#1326577a';c.fillRect(0,0,W,H);
+  for(let p of [hall,...buildings]){
+   let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5280');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g)
+  }
+ }else{
+  for(let i of waves[day-1]){
+   let a=entries[i];trail(a,field,'#a64231c9');banner(a.x,a.y,'#b9362c');label(a.x,a.y+22,'Raid','#ffdbac')
+  }
+  for(let b of buildings)if(b.type===2)trail(b,trade,'#fff0acaa')
+ }
+ label(665,331,'Hall  '+Math.ceil(hp)+'%');
+ for(let q of carts){oval(q.x,q.y,9,6,'#6c472a');oval(q.x,q.y-4,7,5,'#ffd769')}
+ banner(rally.x,rally.y,'#55e1d0');
+ for(let u of units)person(u,false);
+ for(let e of enemies)person(e,true);
+ for(let s of shots)line([[s.x,s.y],[s.tx,s.ty]],'#fff1a8',2);
+ if(mouse&&!night){
+  if(mode===3||mode===4){
+   c.beginPath();c.arc(mouse.x,mouse.y,mode===3?145:100,0,Math.PI*2);c.fillStyle='#e4ffbf26';c.fill();c.strokeStyle='#fff4bb';c.stroke()
+  }
+  if(mode===2||mode===3){
+   let bad=invalid(mouse,21)||walls.some(w=>near(mouse,w)<22);
+   oval(mouse.x,mouse.y,22,18,bad?'#b63a3699':'#f1fbc690');
+   label(mouse.x,mouse.y-25,bad?'No room':mode===2?(fertile(mouse)?'+12 gold':'+7 gold'):'Tower')
+  }
+  if(start){
+   let b=snapPoint(mouse);line([[start.x,start.y],[b.x,b.y]],'#fff0ac',8);label(b.x,b.y-15,Math.ceil(dist(start,b)/20)+' gold')
+  }
+ }
+}
+let last=0,lastUI=0;
+function frame(t){
+ tick(Math.min(.05,(t-last)/1000));last=t;draw();
+ if(t-lastUI>180){update();lastUI=t}
+ requestAnimationFrame(frame)
+}
+init();requestAnimationFrame(frame)
+</script></html>
