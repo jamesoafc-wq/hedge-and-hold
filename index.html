@@ -32,10 +32,14 @@ footer{font:13px system-ui;gap:14px}#report{color:#f6d397;margin-left:auto}#tip{
 dialog{color:#fff0cc;max-width:min(485px,90vw);line-height:1.5;font-size:16px;padding:24px}dialog::backdrop{background:#170e09a8}h2{margin:0}
 @media(max-width:1000px){section{display:block}nav{width:100%;grid-template-columns:repeat(4,1fr);margin-top:6px}nav b{display:none}header,footer,#stats{flex-wrap:wrap;justify-content:center}#tip{max-width:100%}#report{margin:0}nav button{font-size:12px}}
 @media(max-width:600px){nav{grid-template-columns:repeat(3,1fr)}main{padding:3px}nav canvas{width:23px;height:23px}#stats{font-size:14px;order:3;width:100%}.brand canvas{display:none}#sun{padding:8px}footer{font-size:12px}}
+#lens{position:absolute;right:8px;bottom:8px;display:flex;gap:3px}
+#lens button{padding:4px 9px;font:700 15px Georgia}
+#board canvas{cursor:crosshair}
+nav canvas{width:31px;height:31px;filter:drop-shadow(1px 2px 2px #190c05)}
 </style>
 <main><header><div class="brand"><canvas id="crest" width="100" height="110"></canvas><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford</small></div></div>
 <div id="stats"></div><button id="help" aria-label="How to play" title="How to play">?</button><button id="sun">Start night</button></header>
-<section><div id="board"><canvas id="map" width="2200" height="1240" aria-label="Bracken Ford defence board"></canvas></div><nav id="tools"></nav></section>
+<section><div id="board"><canvas id="map" width="2200" height="1240" aria-label="Bracken Ford defence board"></canvas><div id="lens"><button id="minus" aria-label="Zoom out">−</button><button id="fit" title="Reset view">1×</button><button id="plus" aria-label="Zoom in">+</button></div></div><nav id="tools"></nav></section>
 <footer><div id="tip"></div><span id="report"></span><button id="reset">Restart</button></footer></main>
 <dialog id="box"><h2 id="title"></h2><div id="copy"></div><button id="close">Continue</button></dialog>
 <script>
@@ -102,7 +106,99 @@ function turret(x,y,h,w,level){
  if(level>=2)roof(x,y,h+4,w+7,w+7,teal);
  else for(let i of [-1,1])for(let j of [-1,1])block(x+i*w*.39+j*2,y+j*w*.26-i*1.5,h+4,5,5,5,stone)
 }
+
+// Prepare the miniature sheets once, keeping the vector pieces as a loading fallback.
+const pieces=[],soldiers=[],icons=[];
+const pieceIndex={21:0,2:1,3:2,6:3,7:4,8:5,9:6,10:7,11:8,12:9,13:10,14:11,15:12};
+function spriteSheet(url,target){
+ const image=new Image();
+ image.onload=()=>{
+  for(let i=0;i<16;i++){
+   const tile=document.createElement('canvas');
+   const x=Math.round(i%4*image.width/4),y=Math.round(Math.floor(i/4)*image.height/4);
+   tile.width=Math.round(image.width/4);tile.height=Math.round(image.height/4);
+   const pen=tile.getContext('2d');
+   pen.drawImage(image,-x,-y);
+   if(target===soldiers){
+    const pixels=pen.getImageData(0,0,tile.width,tile.height);
+    const data=pixels.data;
+    for(let j=0;j<data.length;j+=4){
+     const low=Math.min(data[j],data[j+1],data[j+2]);
+     const high=Math.max(data[j],data[j+1],data[j+2]);
+     if(low>190&&high-low<30)data[j+3]*=Math.max(0,(218-low)/28)
+    }
+    pen.putImageData(pixels,0,0)
+   }
+   target.push(tile)
+  }
+  for(const [node,i] of icons)icon(node,i);
+  if(target===pieces)woodland()
+ };
+ image.src=url
+}
+function contact(x,y,width,height){
+ c.save();c.translate(x,y);c.scale(width,height);
+ const g=c.createRadialGradient(0,0,0,0,0,1);
+ g.addColorStop(0,'#201706b3');g.addColorStop(.5,'#23140565');g.addColorStop(1,'#30210600');
+ oval(0,0,1,1,g);c.restore()
+}
+function piece(i,x,y,size){
+ const sprite=pieces[i];
+ if(!sprite)return;
+ contact(x+size*.24,y+size*.02,size*.68,size*.22);
+ contact(x,y,size*.49,size*.15);
+ c.drawImage(sprite,x-size/2,y-size*.83,size,size)
+}
+function glow(x,y,r,color){
+ const light=c.createRadialGradient(x,y,0,x,y,r);
+ light.addColorStop(0,color);light.addColorStop(1,'#ffac2000');
+ oval(x,y,r,r,light)
+}
+function woodland(){
+ const previous=c;c=land.getContext('2d');
+ for(const p of forest){
+  const n=Math.abs(Math.sin(p.x*12+p.y*8));
+  if(p.cliff)piece(14,p.x,p.y,32+n*34);
+  else piece(n>.58?15:13,p.x,p.y,38+n*39)
+ }
+ for(let j=0;j<60;j++){
+  const y=j*10+5;
+  if(Math.abs(y-315)>40&&j%3!==1)piece(14,river(y)+(j%2?1:-1)*42,y,10+Math.sin(j)*6)
+ }
+ const edge=c.createRadialGradient(535,300,165,535,300,625);
+ edge.addColorStop(0,'#fff8bd09');edge.addColorStop(.7,'#4034080b');edge.addColorStop(1,'#16281466');
+ c.fillStyle=edge;c.fillRect(0,0,W,H);c=previous
+}
+function animateSoldier(p,enemy){
+ const now=performance.now(),moving=now-p.moved<110,attacking=now-p.strike<230;
+ const row=enemy?(p.heavy?3:2):p.guard?1:0;
+ const phase=attacking?3:moving?1+Math.floor((p.stride||0)/6)%2:0;
+ const size=p.heavy?35:p.guard?31:28;
+ const facing=p.facing||(enemy?1:-1);
+ const hop=moving?Math.abs(Math.sin(p.stride*.28))*2:0;
+ contact(p.x+3,p.y,size*.54,6);
+ oval(p.x,p.y,size*.39,4,enemy?'#a32d1d':'#066969');
+ c.save();c.translate(p.x,p.y-hop);c.scale(facing,1);
+ if(attacking)c.translate(2,0);
+ c.drawImage(soldiers[row*4+phase],-size/2,-size+2,size,size);
+ c.restore()
+}
+function projectile(s){
+ const progress=1-s.time/s.duration;
+ const x=s.x+(s.tx-s.x)*progress,y=s.y+(s.ty-s.y)*progress-4*s.arc*progress*(1-progress);
+ if(s.arc>30){
+  oval(x,y,4,4,'#47392c');oval(x-1,y-1,2,2,'#b8a583')
+ }else{
+  const angle=Math.atan2(s.ty-s.y-4*s.arc*(1-2*progress),s.tx-s.x);
+  line([[x-13*Math.cos(angle),y-13*Math.sin(angle)],[x,y]],'#ffebad',2)
+ }
+ if(progress>.76)glow(s.tx,s.ty,15,'#ffce5fd6')
+}
 function keep(level){
+ if(pieces.length){
+  piece(0,0,0,97+level*9);
+  return
+ }
  shade(0,0,93,27);
  turret(-28,-13,43,18,2);turret(26,-14,44,18,2);
  block(0,0,0,60,43,9,stone);
@@ -126,6 +222,21 @@ function keep(level){
  if(level===3)flag(32,-43)
 }
 function structure(type,level=1){
+ if(pieces.length){
+  const size=(type===3||type===10?58:51)+4*(level-1);
+  piece(pieceIndex[type],0,0,size);
+  if(type===14){
+   c.save();c.translate(-size*.153,-size*.5);c.rotate(performance.now()/2100);
+   for(let k=0;k<4;k++){
+    c.rotate(Math.PI/2);
+    line([[0,0],[0,17]],'#633d20',2);
+    poly([[0,5],[4,6],[4,17],[0,17]],'#f9e6bb')
+   }
+   oval(0,0,2.5,2.5,'#673919');c.restore()
+  }
+  if(level>1)for(let i=0;i<level;i++)oval((i-(level-1)/2)*6,10,2.4,2.4,'#ffe28a');
+  return
+ }
  const h=17+3*level;
  shade(0,0,43,14);
  if(type===2){
@@ -273,6 +384,7 @@ function miniature(x,y,scale,draw){
  c.save();c.translate(x,y);c.scale(scale,scale);draw();c.restore()
 }
 function person(p,enemy){
+ if(soldiers.length)return animateSoldier(p,enemy);
  const suit=enemy?['#fc9661','#bd3822','#712619']:teal;
  const heavy=p.heavy||p.guard;
  miniature(p.x,p.y,heavy?1.05:.86,()=>{
@@ -287,7 +399,12 @@ function person(p,enemy){
  })
 }
 function icon(target,i){
- const old=c;c=target.getContext('2d');c.save();c.scale(target.width/50,target.height/50);c.translate(25,35);
+ const old=c;c=target.getContext('2d');c.clearRect(0,0,target.width,target.height);
+ if(pieces.length&&pieceIndex[i]!==undefined){
+  c.drawImage(pieces[pieceIndex[i]],0,0,target.width,target.height);c=old;return
+ }
+ if(i===19&&soldiers.length){c.drawImage(soldiers[4],0,0,target.width,target.height);c=old;return}
+ c.save();c.scale(target.width/50,target.height/50);c.translate(25,35);
  if(i===0||i===1)fence({a:{x:-19,y:3},b:{x:19,y:-3},level:1,hp:95,gate:i===1});
  else if(i===4)flag(-7,4,'#45bfb3',36);
  else if(i===5){for(const d of [-1,1])line([[-12*d,-24],[12*d,1]],'#ed9772',6)}
@@ -301,9 +418,9 @@ function icon(target,i){
  c.restore();c=old
 }
 function token(i){
- const tile=document.createElement('canvas');tile.width=tile.height=90;tile.setAttribute('aria-hidden','true');icon(tile,i);return tile
+ const tile=document.createElement('canvas');tile.width=tile.height=90;tile.setAttribute('aria-hidden','true');icons.push([tile,i]);icon(tile,i);return tile
 }
-icon(el('crest'),21);
+icons.push([el('crest'),21]);icon(el('crest'),21);
 for(const [key,i] of [['date',20],['money',18],['health',21],['troops',19]]){
  const part=document.createElement('span'),value=document.createElement('strong');value.id=key;
  part.append(token(i),value);el('stats').append(part)
@@ -443,8 +560,25 @@ function undo(){
  if(night||ended||!historyStack.length)return;
  const h=historyStack.pop();walls=h.walls;buildings=h.buildings;gold=h.gold;units=h.units;hallLevel=h.hallLevel;hp=h.hp;routes();update()
 }
+let zoom=1,viewX=0,viewY=0,pan=null;
+function clampView(){
+ viewX=Math.max(0,Math.min(W-W/zoom,viewX));viewY=Math.max(0,Math.min(H-H/zoom,viewY))
+}
+function magnify(value,x=W/2,y=H/2){
+ const next=Math.max(1,Math.min(3,value));
+ viewX+=x*(1/zoom-1/next);viewY+=y*(1/zoom-1/next);zoom=next;clampView();
+ el('fit').textContent=Number(zoom.toFixed(1))+'×';mouse=null
+}
+el('minus').onclick=()=>magnify(zoom-.5);
+el('plus').onclick=()=>magnify(zoom+.5);
+el('fit').onclick=()=>magnify(1);
+canvas.onwheel=e=>{
+ e.preventDefault();
+ const r=canvas.getBoundingClientRect();
+ magnify(zoom-Math.sign(e.deltaY)*.25,(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height)
+};
 function point(e){
- let r=canvas.getBoundingClientRect();const p={x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+ let r=canvas.getBoundingClientRect();const p={x:viewX+(e.clientX-r.left)*W/r.width/zoom,y:viewY+(e.clientY-r.top)*H/r.height/zoom};
  if(grid&&!e.shiftKey&&e.button!==2&&(mode===0||construction(mode))){
   p.x=Math.floor(p.x/10)*10+5;p.y=Math.floor(p.y/10)*10+5
  }
@@ -518,14 +652,22 @@ function build(p){
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
  if(ended)return;
+ if(e.button===1||e.altKey){
+  pan={x:e.clientX,y:e.clientY,viewX,viewY};canvas.setPointerCapture(e.pointerId);mouse=null;return
+ }
  mouse=point(e);
  if(e.button===2){let old=mode;mode=4;build(mouse);mode=old;return}
  canvas.setPointerCapture(e.pointerId);
  if(mode===0)start=snapPoint(mouse);else build(mouse)
 };
-canvas.onpointermove=e=>mouse=point(e);
-canvas.onpointerup=e=>{if(start)build(point(e))};
-canvas.onpointercancel=()=>start=null;
+canvas.onpointermove=e=>{
+ if(!pan){mouse=point(e);return}
+ const r=canvas.getBoundingClientRect();
+ viewX=pan.viewX+(pan.x-e.clientX)*W/r.width/zoom;
+ viewY=pan.viewY+(pan.y-e.clientY)*H/r.height/zoom;clampView()
+};
+canvas.onpointerup=e=>{pan=null;if(start)build(point(e))};
+canvas.onpointercancel=()=>{pan=null;start=null};
 canvas.onpointerleave=()=>{if(!start)mouse=null};
 window.onkeydown=e=>{
  if(el('box').open)return;
@@ -539,7 +681,11 @@ function walk(u,f,speed,dt){
  const i=id(u),j=f.next[i];
  if(j<0)return;
  const p=cells[j],d=dist(p,u);
- if(d>0){let t=Math.min(1,speed*dt/d);u.x+=(p.x-u.x)*t;u.y+=(p.y-u.y)*t}
+ if(d>0){
+  const t=Math.min(1,speed*dt/d);
+  u.moved=performance.now();u.stride=(u.stride||0)+d*t;
+  if(Math.abs(p.x-u.x)>1)u.facing=Math.sign(p.x-u.x);
+  u.x+=(p.x-u.x)*t;u.y+=(p.y-u.y)*t}
 }
 function nearest(p,list,range){
  let best=null;
@@ -547,7 +693,9 @@ function nearest(p,list,range){
  return best
 }
 function shoot(a,b,damage){
- shots.push({x:a.x,y:a.y-(a.type?32:8),tx:b.x,ty:b.y-5,time:.15});b.hp-=damage
+ a.strike=performance.now();a.facing=Math.sign(b.x-a.x)||1;
+ const duration=a.type===12?.39:.19;
+ shots.push({x:a.x,y:a.y-(a.type?32:14),tx:b.x,ty:b.y-9,time:duration,duration,arc:a.type===12?45:8});b.hp-=damage
 }
 function startNight(){
  if(ended||night)return;
@@ -560,8 +708,8 @@ function popup(title,copy,action){
 }
 el('close').onclick=()=>el('box').close();
 el('box').onclose=()=>{if(ended)init()};
-el('help').onclick=()=>popup('Hold the ford','<p>Survive 18 nights. Every third night brings a larger assault. Dashed lines show raid routes. A star marks a likely breach.</p><p>Drag walls and place buildings on a fine grid. Hold Shift to bypass it or press G to toggle. Gate a wall to let carts and troops through. Blocked farms pay nothing.</p><p>Recruit troops with Barracks or Garrison. Right-click to rally. Guards fight up close and archers fire from behind. Troops return at dawn.</p><p>Press U and hover for upgrade prices, then click to buy. Upgrade the hall for 50 extra HP. Ctrl+Z undoes daytime construction. This panel pauses combat.</p>','Back to the ford');
-el('reset').onclick=()=>{if(confirm('Restart from day one?'))init()};
+el('help').onclick=()=>popup('Hold the ford','<p>Survive 18 nights. Every third night brings a larger assault. Dashed lines show raid routes. A star marks a likely breach.</p><p>Scroll to zoom. Alt-drag to pan. Click the zoom number to reset.</p><p>Drag walls and place buildings on a fine grid. Hold Shift to bypass it or press G to toggle. Gate a wall to let carts and troops through. Blocked farms pay nothing.</p><p>Recruit troops with Barracks or Garrison. Right-click to rally. Guards fight up close and archers fire from behind. Troops return at dawn.</p><p>Press U and hover for upgrade prices, then click to buy. Upgrade the hall for 50 extra HP. Ctrl+Z undoes daytime construction. This panel pauses combat.</p>','Back to the ford');
+el('reset').onclick=()=>{if(confirm('Restart from day one?')){magnify(1);init()}};
 function finish(win){
  ended=true;popup(win?'Bracken Ford stands':'The hall has fallen',win?'You held all 18 nights with '+Math.ceil(hp)+' hall HP remaining. Try another layout and compare the result.':'The raiders broke through on night '+day+'. Try overlapping tower ranges and rally your archers behind the wall.','Play again')
 }
@@ -609,7 +757,7 @@ function tick(dt){
   let defender=nearest(e,units,17);
   if(w||defender||dist(e,hall)<33){
    if(e.cool<=0){
-    e.cool=.78;
+    e.cool=.78;e.strike=performance.now();e.facing=Math.sign((defender||hall).x-e.x)||1;
     if(w){
      w.hp-=e.heavy?26:11;
      if(w.hp<=0){walls.splice(walls.indexOf(w),1);routes();say('Breach! Move your watch to the gap.')}
@@ -660,13 +808,18 @@ function draw(){
   else if(p.a)fence(p);
   else if(carts.includes(p))block(p.x,p.y,0,13,10,8,oak);
   else if(p.type)miniature(p.x,p.y,1,()=>structure(p.type,p.level));
-  else person(p,enemies.includes(p))
+  else if(units.includes(p)){
+   const index=units.indexOf(p);
+   const offset=(index%5-2)*8;
+   miniature(offset,Math.floor(index/5)*10,1,()=>person(p,false))
+  }else person(p,true)
  }
  if(night){
-  c.fillStyle='#091d5394';c.fillRect(0,0,W,H);
+  c.fillStyle='#0b1c518a';c.fillRect(0,0,W,H);
   for(let p of [hall,...buildings]){
    let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5248');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g);
    c.save();c.shadowBlur=11;c.shadowColor='#ffb525';
+   glow(p.x,p.y-12,38+Math.sin(now*4+p.x)*4,'#ffa83c77');
    const flicker=1.5+.32*Math.sin(now*5+p.x);
    for(const offset of p===hall?[-23,0,32]:[0]){
     const y=p.y+(p===hall?4-offset*.2:-10);
@@ -688,7 +841,7 @@ function draw(){
   const mid=projectMid(w);label(mid.x,mid.y-26,night?Math.ceil(w.hp):'L'+w.level,'#fff5cc',12)
  }
  flag(rally.x,rally.y,'#238d88');
- for(let s of shots)line([[s.x,s.y],[s.tx,s.ty]],'#fff1a8',2);
+ for(const s of shots)projectile(s);
  if(mouse&&(!night||mode===4)){
   const offer=mode===16?upgradeAt(mouse):null;
   if(offer)label(Math.max(112,Math.min(988,mouse.x)),Math.max(20,mouse.y-68),offer.text);
@@ -709,9 +862,10 @@ function draw(){
 }
 let last=0,lastUI=0;
 function frame(t){
- tick(Math.min(.05,(t-last)/1000));last=t;draw();
+ tick(Math.min(.05,(t-last)/1000));last=t;c.save();c.scale(zoom,zoom);c.translate(-viewX,-viewY);draw();c.restore();
  if(t-lastUI>180){update();lastUI=t}
  requestAnimationFrame(frame)
 }
+spriteSheet('village.png',pieces);spriteSheet('watch.png',soldiers);
 init();requestAnimationFrame(frame)
 </script></html>
