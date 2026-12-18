@@ -22,11 +22,11 @@ button:disabled{opacity:.52;cursor:default}
 section{gap:10px;margin:10px 0;align-items:stretch}
 #board{flex:1;min-width:0;border:6px ridge #a27647;position:relative;background:#261806;align-self:center;box-shadow:0 4px 14px #120900}
 #board canvas{width:100%;display:block;touch-action:none;cursor:crosshair}
-nav{width:264px;padding:9px 11px 12px;display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:space-evenly}
+nav{width:286px;padding:9px 11px 12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-content:space-evenly}
 nav b{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:2px 0}
 nav b:after{content:'';flex:1;height:1px;background:#c796505c}
-nav button{padding:2px 5px 2px 1px;justify-content:flex-start;font-size:13px;gap:3px;min-height:34px}
-nav canvas{width:32px;height:32px;flex-shrink:0}
+nav button{min-width:0;padding:2px 5px 2px 1px;justify-content:flex-start;font-size:13px;gap:3px;min-height:34px}
+nav canvas{width:29px;height:29px;flex-shrink:0}
 nav em{margin-left:auto;color:#ffd581;font:700 11px system-ui}
 footer{font:13px system-ui;gap:14px}#report{color:#f6d397;margin-left:auto}#tip{max-width:48%}
 dialog{color:#fff0cc;max-width:min(485px,90vw);line-height:1.5;font-size:16px;padding:24px}dialog::backdrop{background:#170e09a8}h2{margin:0}
@@ -114,8 +114,13 @@ function keep(level){
  }
  flag(0,-58-level*3,'#15848a',22);
  block(5,13,0,56,13,21,stone);
- turret(-23,18,27+level*4,17,level);turret(32,8,27+level*4,17,level);
+ turret(-23,18,31+level*4,19,level);turret(32,8,31+level*4,19,level);
  block(5,19,0,18,7,17,oak);
+ for(let x of [-14,22]){
+  const y=5-x*.22;
+  poly([[x-4,y-12],[x+4,y-13],[x+4,y],[x,y+4],[x-4,y+1]],'#176477');
+  line([[x,y-10],[x,y-3]],'#ffd177',1.5)
+ }
  line([[6,21],[6,10]],'#422613',3);
  for(let i=0;i<3;i++)block(6+i,28-i*3,i*1.8,21,5,2,stone);
  if(level===3)flag(32,-43)
@@ -658,9 +663,16 @@ function draw(){
   else person(p,enemies.includes(p))
  }
  if(night){
-  c.fillStyle='#1326577a';c.fillRect(0,0,W,H);
+  c.fillStyle='#091d5394';c.fillRect(0,0,W,H);
   for(let p of [hall,...buildings]){
-   let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5280');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g)
+   let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5248');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g);
+   c.save();c.shadowBlur=11;c.shadowColor='#ffb525';
+   const flicker=1.5+.32*Math.sin(now*5+p.x);
+   for(const offset of p===hall?[-23,0,32]:[0]){
+    const y=p.y+(p===hall?4-offset*.2:-10);
+    oval(p.x+offset+3,y,flicker,2.9,'#ffe590')
+   }
+   c.restore()
   }
  }else{
   for(let i of waves[day-1]){
