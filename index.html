@@ -36,6 +36,11 @@ dialog{color:#fff0cc;max-width:min(485px,90vw);line-height:1.5;font-size:16px;pa
 #lens button{padding:4px 9px;font:700 15px Georgia}
 #board canvas{cursor:crosshair}
 nav canvas{width:31px;height:31px;filter:drop-shadow(1px 2px 2px #190c05)}
+@media(max-width:850px){
+ header{padding:6px 11px;gap:5px 14px}.brand canvas{height:35px;width:35px}
+ #stats{order:3;width:100%;gap:14px;font-size:14px}#stats canvas{width:23px;height:23px}
+ #sun{padding:7px 10px;font-size:14px}nav{gap:4px}nav button{min-height:30px}
+}
 </style>
 <main><header><div class="brand"><canvas id="crest" width="100" height="110"></canvas><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford</small></div></div>
 <div id="stats"></div><button id="help" aria-label="How to play" title="How to play">?</button><button id="sun">Start night</button></header>
@@ -156,9 +161,13 @@ function glow(x,y,r,color){
 }
 function woodland(){
  const previous=c;c=land.getContext('2d');
+ const ledges=[];
  for(const p of forest){
   const n=Math.abs(Math.sin(p.x*12+p.y*8));
-  if(p.cliff)piece(14,p.x,p.y,32+n*34);
+  if(p.cliff){
+   if(ledges.some(q=>dist(p,q)<29))continue;
+   ledges.push(p);piece(14,p.x,p.y,47+n*37)
+  }
   else piece(n>.58?15:13,p.x,p.y,38+n*39)
  }
  for(let j=0;j<60;j++){
@@ -294,7 +303,17 @@ function fence(w){
   if(w.gate&&Math.abs(t-.5)<.25)continue;
   const x=w.a.x+dx*t,y=w.a.y+dy*t;
   block(x,y,0,7,8,h,palette,angle);
+  if(w.level===1){
+   line([[x-1,y],[x-1,y-h*.8]],'#eaa355',1.2);
+   line([[x+1,y-2],[x+1,y-h*.51]],'#74431c',.9)
+  }
   if(w.level===1||i%2===0)block(x,y,h,7,8,5,palette,angle,w.level===1?1:7,w.level===1?1:8)
+ }
+ if(w.level===1&&!w.gate){
+  for(const z of [4,11]){
+   line([[w.a.x,w.a.y-z],[w.b.x,w.b.y-z]],'#643718',2.5);
+   line([[w.a.x,w.a.y-z-1],[w.b.x,w.b.y-z-1]],'#e8a95d',.8)
+  }
  }
  if(w.gate){
   let m=projectMid(w);block(m.x,m.y,h,Math.hypot(dx,dy/.68)*.72,11,5,teal,angle);
@@ -817,13 +836,14 @@ function draw(){
  if(night){
   c.fillStyle='#0b1c518a';c.fillRect(0,0,W,H);
   for(let p of [hall,...buildings]){
-   let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5248');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g);
+   let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5228');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g);
    c.save();c.shadowBlur=11;c.shadowColor='#ffb525';
-   glow(p.x,p.y-12,38+Math.sin(now*4+p.x)*4,'#ffa83c77');
+   glow(p.x,p.y+4,32+Math.sin(now*4+p.x)*3,'#ffa83c39');
    const flicker=1.5+.32*Math.sin(now*5+p.x);
    for(const offset of p===hall?[-23,0,32]:[0]){
     const y=p.y+(p===hall?4-offset*.2:-10);
-    oval(p.x+offset+3,y,flicker,2.9,'#ffe590')
+    glow(p.x+offset+3,y,10,'#ff9220b0');
+    oval(p.x+offset+3,y,flicker,2.4,'#ffec9a')
    }
    c.restore()
   }
@@ -835,7 +855,7 @@ function draw(){
  }
  for(const b of buildings){
   if(!night&&b.type===2)label(b.x,b.y+28,harvest(b)?'+'+harvest(b):'Blocked','#ffeb97',12);
-  if((mode===16&&(!mouse||dist(mouse,b)>23))||(mode!==16&&mouse&&dist(mouse,b)<23))label(b.x,b.y-46,buttons[b.type]+' '+b.level)
+  if((mode===16&&(!mouse||dist(mouse,b)>23))||(!construction(mode)&&mode!==16&&mouse&&dist(mouse,b)<23))label(b.x,b.y-46,buttons[b.type]+' '+b.level)
  }
  for(const w of walls)if(mode===16||night&&w.hp<wallHealth(w)){
   const mid=projectMid(w);label(mid.x,mid.y-26,night?Math.ceil(w.hp):'L'+w.level,'#fff5cc',12)
@@ -849,7 +869,7 @@ function draw(){
   if(radius){
    c.beginPath();c.arc(mouse.x,mouse.y,radius,0,Math.PI*2);c.fillStyle='#e4ffbf26';c.fill();c.strokeStyle='#fff4bb';c.stroke()
   }
-  if(construction(mode)){
+  if(construction(mode)&&!buildings.some(b=>dist(mouse,b)<20)){
    let bad=invalid(mouse,21)||walls.some(w=>near(mouse,w)<22);
    oval(mouse.x,mouse.y,22,18,bad?'#b63a3699':'#f1fbc690');
    c.save();c.globalAlpha=.68;miniature(mouse.x,mouse.y,1,()=>structure(mode,1));c.restore();
