@@ -967,6 +967,28 @@ function trail(p,f,color){
  c.setLineDash([6,8]);line(points,color,3);c.setLineDash([]);
  if(hit)label(hit.x,hit.y,'✦','#ffdc6f',24)
 }
+// Reuse the constructed geometry at high resolution between upgrades.
+const models=new Map();
+function drawModel(p){
+ const castle=p===hall;
+ const tier=castle?0:tierAt(p);
+ const level=castle?hallLevel:p.level;
+ if(p.type===10||p.type===14){
+  miniature(p.x,p.y,1,()=>structure(p.type,level,tier));return
+ }
+ const key=[p.type,level,tier].join('/');
+ const width=castle?212:80,height=castle?218:120;
+ if(!models.has(key)){
+  const model=document.createElement('canvas');
+  model.width=width*4;model.height=height*4;
+  const previous=c;c=model.getContext('2d');c.scale(4,4);
+  c.translate(width/2,height-35);
+  if(castle)miniature(0,-11,1.08,()=>keep(level));
+  else structure(p.type,level,tier);
+  c=previous;models.set(key,model)
+ }
+ c.drawImage(models.get(key),p.x-width/2,p.y-height+35,width,height)
+}
 function draw(){
  c.drawImage(land,0,0,W,H);
  if(mouse&&grid&&!night&&(mode===0||construction(mode))){
@@ -992,10 +1014,10 @@ function draw(){
  const scene=[...walls.flatMap(w=>exposed(w,mounted)),...buildings,hall,...carts,...units,...enemies];
  const depth=p=>p.a?(p.a.y+p.b.y)/2:p.y;
  for(const p of scene.sort((a,b)=>depth(a)-depth(b))){
-  if(p===hall)miniature(p.x,p.y-11,1.08,()=>keep(hallLevel));
+  if(p===hall)drawModel(p);
   else if(p.a)fence(p);
   else if(carts.includes(p))block(p.x,p.y,0,13,10,8,oak);
-  else if(p.type)miniature(p.x,p.y,1,()=>structure(p.type,p.level,tierAt(p)));
+  else if(p.type)drawModel(p);
   else if(units.includes(p)){
    const index=units.indexOf(p);
    const offset=(index%5-2)*8;
