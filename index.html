@@ -440,12 +440,64 @@ for(let i=0;i<31000;i++){
  let x=rand()*W,y=rand()*H;
  oval(x,y,rand()*2+.3,rand()+.25,rand()<.5?'#fff3a235':'#47642133',-.55)
 }
-const road=[[0,295],[92,290],[175,308],[245,315],[365,315],[455,293],[555,297],[665,305],[800,339],[960,306],[1100,326]];
-line(road,'#78602b44',35);line(road,'#bc914f',30);line(road,'#e2b873',27);line(road,'#e9c787',20);
-for(let i=0;i<1400;i++){
- let j=Math.floor(rand()*(road.length-1)),t=rand();
- oval(road[j][0]*(1-t)+road[j+1][0]*t,road[j][1]*(1-t)+road[j+1][1]*t+rand()*32-16,rand()*3,1,rand()<.5?'#a371393d':'#ffe5a556')
+// Rounded bends shared by the road artwork and movement map.
+function soften(points){
+ const result=[points[0]];
+ for(let i=1;i<points.length-1;i++){
+  const p=points[i];
+  for(const q of [points[i-1],points[i+1]])result.push({x:p.x*.75+q.x*.25,y:p.y*.75+q.y*.25})
+ }
+ result.push(points[points.length-1]);return result
 }
+const road=soften(soften([[0,295],[85,289],[158,309],[211,315],[333,315],[385,316],[450,293],[538,294],[665,319],[798,343],[958,302],[1100,326]].map(([x,y])=>({x,y}))));
+function samples(points,step,visit){
+ let offset=0;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],length=dist(a,b);
+  if(!length)continue;
+  const angle=Math.atan2(b.y-a.y,b.x-a.x);
+  for(;offset<length;offset+=step)visit(a.x+(b.x-a.x)*offset/length,a.y+(b.y-a.y)*offset/length,angle);
+  offset-=length
+ }
+}
+// Bevel individual stones so the paving shares the castle's lighting.
+function paver(x,y,w,h,colour){
+ const corners=[[x+1,y],[x+w-1,y-.25],[x+w,y+1],[x+w-.4,y+h-1],[x+w-1.5,y+h],[x+.6,y+h-.25],[x,y+1]];
+ c.beginPath();for(const [a,b] of corners)c.lineTo(a,b);c.closePath();c.fillStyle=colour;c.fill();
+ line([corners[6],corners[0],corners[1]],'#fff1c18a',.7);
+ line([corners[3],corners[4],corners[5]],'#63391b55',.8)
+}
+const sandstone=['#d9ae76','#e6c28a','#cda371','#ebcc99','#dcb780','#d2ab82'];
+function pave(points,major){
+ const width=major?29:16,track=points.map(p=>[p.x,p.y]);
+ line(track,'#49371735',width+6);line(track,'#ae8a52',width+2);line(track,'#c39c68',width);
+ samples(points,2,(x,y,angle)=>{
+  c.save();c.translate(x,y);c.rotate(angle);
+  for(const sign of [-1,1]){
+   const edge=sign*(width/2+rand()*4-1);
+   oval(0,edge,rand()*3+.5,rand()*1.8+.4,rand()<.5?'#9172389c':'#ead197bb');
+   if(rand()<.35)line([[0,edge],[1,edge-3]],'#799038',1.3)
+  }
+  c.restore()
+ });
+ const rows=major?5:3;
+ for(let j=0;j<rows;j++){
+  samples(points,9,(x,y,angle)=>{
+   c.save();c.translate(x,y);c.rotate(angle);
+   const top=(j-rows/2)*width/rows;
+   const colour=sandstone[Math.floor(rand()*sandstone.length)];
+   paver(j%2? -4:0,top+rand()*.6,8.8+rand()*.6,width/rows-.35,colour);
+   c.restore()
+  })
+ }
+ if(major)for(const side of [-1,1]){
+  const rut=points.map(p=>[p.x,p.y+side*7]);
+  line(rut,'#96602d29',3.2);line(rut,'#ffe9ac36',1)
+ }
+}
+pave(road,true);
+// Separate terrain seed keeps trees and riverbanks stable when paving changes.
+seed=256051600;
 const stream=Array.from({length:130},(_,i)=>[river(i*5-10),i*5-10]);
 for(const [size,col] of [[94,'#769344'],[84,'#ba9862'],[78,'#654938'],[74,'#95e0cc'],[68,'#44b7b5'],[55,'#218f9e'],[35,'#197f96']])line(stream,col,size);
 for(let i=0;i<490;i++){
@@ -457,13 +509,58 @@ for(let i=0;i<240;i++){
  if(Math.abs(y-315)<29)continue;
  facet(x,y,2+rand()*7,rand()<.3?greens[1]:rock,.8)
 }
-for(let y of [295,335])line([[216,y],[334,y]],'#482914',8);
-for(let x=217;x<=331;x+=9)block(x,315,0,8.5,62,5,x%2?oak:['#dea45a','#945527','#6d371a'],0);
-for(let y of [294,336]){
- line([[214,y-12],[333,y-12]],'#76401d',5);
- line([[214,y-14],[333,y-14]],'#e9ae6a',2);
- for(let x=216;x<337;x+=29)block(x,y,0,7,7,21,oak,0)
+const bridgeEnds=[207,335],lanterns=[];
+function bridge(){
+ const rise=x=>9*Math.max(0,1-((x-271)/64)**2);
+ const span=(y,paint,width)=>line(Array.from({length:33},(_,i)=>[207+4*i,y-rise(207+4*i)]),paint,width);
+ oval(277,342,65,14,'#17343677');
+ for(let i=0;i<24;i++){
+  const y=345+i*.8;
+  oval(242+rand()*55,y,4+rand()*11,.8,'#b1f6dc80')
+ }
+ // Two stone abutments and a raised arch with individual wedge stones.
+ for(const x of bridgeEnds){
+  block(x,327,0,23,54,14,stone,0);
+  for(let j=0;j<3;j++)paver(x-11,333+j*5,22,5,'#b09371')
+ }
+ const arc=(i,rx,ry)=>[271-rx*Math.cos(i*Math.PI/18),350-ry*Math.sin(i*Math.PI/18)];
+ const rim=Array.from({length:19},(_,i)=>arc(i,50,19));
+ poly([[207,319],[335,319],[335,349],...rim.reverse(),[207,349]],'#826147');
+ for(let i=0;i<18;i++){
+  poly([arc(i,50,19),arc(i+1,50,19),arc(i+1,60,29),arc(i,60,29)],i%2?'#d2b283':'#b89871');
+  line([arc(i,50,19),arc(i,60,29)],'#70533e',1)
+ }
+ block(271,333,0,10,6,11,stone,0);
+ function parapetRail(y){
+  span(y,'#5a351e',6);span(y-2,'#b57333',4);span(y-3,'#ffcc75',1.1);
+  for(let x=207;x<=335;x+=16){
+   const base=y-rise(x);
+   block(x,base+1,0,6,8,11,oak,0);
+   block(x,base-8,0,7,9,2,iron,0)
+  }
+  span(y-9,'#5b321f',4);span(y-10,'#e7a451',2)
+ }
+ parapetRail(296);
+ for(let x=207;x<335;x+=8){
+  const a=rise(x),b=rise(x+8);
+  poly([[x,295-a],[x+8,295-b],[x+8,334-b],[x,334-a]],['#c68a46','#dfa864','#c38642','#d09750'][(x-207)/8%4]);
+  line([[x,295-a],[x,334-a]],'#784720',1);
+  line([[x+1,296-a],[x+1,333-a]],'#f8cf85',.8);
+  for(let k=0;k<3;k++){
+   const start=299+rand()*22-a;
+   line([[x+2+k*2,start],[x+2+k*2.1,start+8]],'#7743194d',.65)
+  }
+  for(const y of [300,329])oval(x+4,y-a,1,.75,'#69442a')
+ }
+ parapetRail(334);
+ for(const x of bridgeEnds)for(const y of [295,335]){
+  block(x,y,0,14,16,14,stone,0);block(x,y,14,16,18,3,stone,0);
+  block(x,y,17,7,7,9,['#fff1a6','#ffba43','#ca6e23'],0);
+  block(x,y,26,12,12,6,teal,0,2,2);
+  lanterns.push({x,y:y-18})
+ }
 }
+const bridgeSeed=seed;bridge();seed=bridgeSeed;
 const forest=[];
 for(let i=0;i<490;i++){
  let x=rand()*W,y=rand()*H;
@@ -514,7 +611,8 @@ function icon(target,i){
  else if(i===4)flag(-7,4,'#45bfb3',36);
  else if(i===5){for(const d of [-1,1])line([[-12*d,-24],[12*d,1]],'#ed9772',6)}
  else if(i===16){for(let y of [-9,4])line([[-12,y],[0,y-12],[12,y]],'#ffcf69',5)}
- else if(i===17){for(let j of [-12,0,12]){line([[j,-24],[j,2]],'#e7cd99',2);line([[-12,j-11],[12,j-11]],'#e7cd99',2)}}
+ else if(i===17){const previousSeed=seed;pave([{x:-16,y:4},{x:-3,y:-11},{x:17,y:-23}],false);seed=previousSeed}
+ else if(i===22){for(let j of [-12,0,12]){line([[j,-24],[j,2]],'#e7cd99',2);line([[-12,j-11],[12,j-11]],'#e7cd99',2)}}
  else if(i===18){oval(0,-10,16,17,'#a75418');oval(0,-12,16,16,'#ffda61');oval(0,-12,12,12,'#df901e');poly([[-6,-12],[0,-21],[6,-12],[0,-3]],'#ffdf74')}
  else if(i===19)miniature(0,5,1.44,()=>person({x:0,y:0,guard:true},false));
  else if(i===20){for(let j=0;j<8;j++){c.translate(0,-10);c.rotate(Math.PI/4);c.translate(0,10);line([[0,4],[0,9]],'#ffd577',3)}oval(0,-10,11,11,'#ffd577')}
@@ -536,7 +634,7 @@ const catalog=[
  ['Farm',14,'Earn 7 gold per level at dawn, or 12 near water. Needs a route to the hall.'],
  ['Tower',22,'Fires every 0.66s. Damage and range rise with each level.'],
  ['Rally',0,'Move the watch. Right-click the map with any tool to rally.'],
- ['Remove',0,'Recover half the total cost of a building or wall section.'],
+ ['Remove',0,'Remove a drawn path or recover half the cost of a structure.'],
  ['Barracks',30,'Adds 2 archers per level to your watch immediately.'],
  ['Garrison',35,'Recruits 2 armoured guards per level to intercept raiders at close range.'],
  ['Infirmary',28,'Heals nearby troops by 4 HP per second per level.'],
@@ -547,7 +645,8 @@ const catalog=[
  ['Frost spire',32,'Slows nearby raiders by 25%, 40% or 55%. Strongest spire applies.'],
  ['Mill',25,'Adds 4 gold per level to each connected farm in range. Strongest mill applies.'],
  ['Workshop',30,'Repairs nearby wall sections by 4 HP per second per level during raids.'],
- ['Upgrade',0,'Click to upgrade · Shift selects the wall beneath a defence · Max level 3.']
+ ['Upgrade',0,'Click to upgrade · Shift selects the wall beneath a defence · Max level 3.'],
+ ['Path',0,'Drag a free path · +50% speed for the watch and carts · P selects Path.']
 ];
 const buttons=catalog.map(row=>row[0]),cost=catalog.map(row=>row[1]);
 const rangeOf=b=>({3:145,8:125,10:140,11:220,12:160,13:100,14:155,15:120}[b.type]||0)+(b.level-1)*15;
@@ -580,6 +679,52 @@ const waveSize=()=>day<=3?[10,20,32][day-1]:30+4*(day-3)+(day%3===0?12:0);
 const id=p=>Math.max(0,Math.min(61,Math.floor(p.y/10)))*110+Math.max(0,Math.min(109,Math.floor(p.x/10)));
 const pos=i=>({x:i%110*10+5,y:Math.floor(i/110)*10+5});
 const cells=Array.from({length:6820},(_,i)=>pos(i));
+const PATH=17;
+const lanes=document.createElement('canvas');
+lanes.width=land.width;lanes.height=land.height;
+let paths=[],stroke=[];
+const paved=new Uint8Array(cells.length);
+function markTrack(points,radius){
+ samples(points,3,(x,y)=>{
+  for(let j=Math.max(0,Math.floor((y-radius)/10));j<=Math.min(61,Math.floor((y+radius)/10));j++)
+   for(let i=Math.max(0,Math.floor((x-radius)/10));i<=Math.min(109,Math.floor((x+radius)/10));i++){
+    const n=j*110+i;
+    if(dist(cells[n],{x,y})<=radius)paved[n]=1
+   }
+ })
+}
+function refreshPaths(){
+ paved.fill(0);markTrack(road,15);
+ const before=c,oldSeed=seed;
+ c=lanes.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,W,H);
+ for(const path of paths){
+  seed=1+Math.floor(path[0].x+path[0].y*W);
+  pave(path,false);markTrack(path,9)
+ }
+ c=before;seed=oldSeed
+}
+function planPath(end){
+ const points=soften([...stroke,end]);
+ let valid=true,length=0;
+ for(let i=1;i<points.length;i++)length+=dist(points[i-1],points[i]);
+ samples(points,3,(x,y)=>{
+  if(x<7||x>W-7||y<7||y>H-7||ridge({x,y})||Math.abs(x-river(y))<42||
+   (x>199&&x<343&&Math.abs(y-315)<28))valid=false
+ });
+ return {points,valid,length}
+}
+function addPath(p){
+ const {points,valid,length}=planPath(p);
+ start=null;stroke=[];
+ if(length<12)return say('Drag to draw a longer path.');
+ if(!valid)return say('Keep paths on dry, open ground. Join the road on either bank.');
+ checkpoint();paths.push(points);refreshPaths();routes();say('Path laid · Friendly troops and carts move 50% faster.')
+}
+function removePath(p){
+ const i=paths.findLastIndex(points=>points.some((b,j)=>j>0&&dist(p,project(p,points[j-1],b))<11));
+ if(i<0)return say('Choose a structure or a path you drew.');
+ checkpoint();paths.splice(i,1);refreshPaths();routes();say('Path removed.')
+}
 const blocked=cells.map(p=>water(p)||ridge(p));
 function project(p,a,b){
  const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1)));
@@ -616,7 +761,8 @@ function mapField(target,kind,segments=walls){
   for(let step of [-110,110,1,-1]){
    let j=i+step;
    if(j<0||j>=6820||blocked[j]||Math.abs(i%110-j%110)>1)continue;
-   let value=d+1+(wallAt[j]?(kind==='raid'?180:Infinity):0);
+   const travel=kind!=='raid'&&paved[j]?2/3:1;
+   let value=d+travel+(wallAt[j]?(kind==='raid'?180:Infinity):0);
    if(value<scores[j]){scores[j]=value;next[j]=i;push(j,value)}
   }
  }
@@ -628,24 +774,24 @@ function routes(){
 let rally;
 function income(){return buildings.reduce((n,b)=>n+(b.type===2?harvest(b):0),0)}
 function init(){
- walls=[];buildings=[];gold=85;hallLevel=1;hp=100;day=1;night=false;ended=false;
+ paths=[];refreshPaths();walls=[];buildings=[];gold=85;hallLevel=1;hp=100;day=1;night=false;ended=false;
  units=Array.from({length:5},(_,i)=>({x:580+i*10,y:357,hp:42,cool:0}));
  enemies=[];shots=[];carts=[];historyStack=[];rally={x:600,y:357};routes();select(0);notice='';update()
 }
 function say(s){notice=s;expiry=performance.now()+3300;update()}
 function select(i){
- mode=i;start=null;expiry=0;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',i===Number(b.dataset.mode)));update()
+ mode=i;start=null;stroke=[];expiry=0;document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',i===Number(b.dataset.mode)));update()
 }
-for(const [heading,ids] of [['Build',[0,1,2,14,15]],['Watch',[6,7,8,9]],['Defences',[3,10,11,12,13]],['Orders',[4,16,5]]]){
+for(const [heading,ids] of [['Build',[0,1,2,14,15,PATH]],['Watch',[6,7,8,9]],['Defences',[3,10,11,12,13]],['Orders',[4,16,5]]]){
  const title=document.createElement('b');title.textContent=heading;el('tools').append(title);
  for(const i of ids){
   const b=document.createElement('button');b.dataset.mode=i;b.title=catalog[i][2];
   b.innerHTML=buttons[i]+(cost[i]?'<em>'+cost[i]+'</em>':'');
-  if(i===3||i===2)b.style.gridColumn="1/-1";b.prepend(token(i));b.onclick=()=>select(i);el('tools').append(b)
+  if(i===3)b.style.gridColumn="1/-1";b.prepend(token(i));b.onclick=()=>select(i);el('tools').append(b)
  }
 }
 const gridButton=document.createElement('button');
-const gridText=document.createElement('span');gridButton.append(token(17),gridText);
+const gridText=document.createElement('span');gridButton.append(token(22),gridText);
 gridButton.onclick=()=>{grid=!grid;update()};el('tools').append(gridButton);
 function update(){
  el('date').textContent=(night?'Night ':'Day ')+day+' / 18';
@@ -660,10 +806,10 @@ function update(){
  el('report').textContent=night?(enemies.length+remaining)+' raiders left  ·  Rally your watch at a breach':
  waveSize()+' raiders from '+waves[day-1].map(i=>['west','east','south'][i]).join(' + ')+'   ·   Dawn income '+(22+income())+' gold   ·   Ctrl+Z to undo'
 }
-function checkpoint(){historyStack.push(structuredClone({walls,buildings,gold,units,hallLevel,hp}))}
+function checkpoint(){historyStack.push(structuredClone({paths,walls,buildings,gold,units,hallLevel,hp}))}
 function undo(){
  if(night||ended||!historyStack.length)return;
- const h=historyStack.pop();walls=h.walls;buildings=h.buildings;gold=h.gold;units=h.units;hallLevel=h.hallLevel;hp=h.hp;routes();update()
+ const h=historyStack.pop();paths=h.paths;refreshPaths();walls=h.walls;buildings=h.buildings;gold=h.gold;units=h.units;hallLevel=h.hallLevel;hp=h.hp;routes();update()
 }
 let zoom=1,viewX=0,viewY=0,pan=null;
 function clampView(){
@@ -782,6 +928,7 @@ function build(p){
   rally=p;orders=mapField(p,'guard');return say('Watch moving to the banner.')
  }
  if(night)return;
+ if(mode===PATH)return addPath(p);
  if(mode===16){
   const offer=upgradeAt(p);
   if(!offer)return say('Choose a building, wall, gate or the hall.');
@@ -814,7 +961,7 @@ function build(p){
    if(gold<5)return say('A gate costs 5 gold.');
    checkpoint();gold-=5;w.gate=true;w.paid+=5
   }else{
-   if(!b&&!w)return say('Choose a structure to remove.');
+   if(!b&&!w)return removePath(p);
    checkpoint();gold+=Math.floor((b||w).paid/2);
    if(b)buildings.splice(buildings.indexOf(b),1);else walls.splice(walls.indexOf(w),1)
   }
@@ -837,10 +984,15 @@ canvas.onpointerdown=e=>{
  mouse=point(e);
  if(e.button===2){let old=mode;mode=4;build(mouse);mode=old;return}
  canvas.setPointerCapture(e.pointerId);
- if(mode===0)start=snapPoint(mouse);else build(mouse)
+ if(mode===PATH){start=mouse;stroke=[mouse]}
+ else if(mode===0)start=snapPoint(mouse);else build(mouse)
 };
 canvas.onpointermove=e=>{
- if(!pan){mouse=point(e);return}
+ if(!pan){
+  mouse=point(e);
+  if(start&&mode===PATH&&dist(mouse,stroke[stroke.length-1])>=12)stroke.push(mouse);
+  return
+ }
  const r=canvas.getBoundingClientRect();
  viewX=pan.viewX+(pan.x-e.clientX)*W/r.width/zoom;
  viewY=pan.viewY+(pan.y-e.clientY)*H/r.height/zoom;clampView()
@@ -851,6 +1003,7 @@ canvas.onpointerleave=()=>{if(!start)mouse=null};
 window.onkeydown=e=>{
  if(el('box').open)return;
  if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo()}
+ if(e.key.toLowerCase()==='p'&&!night)select(PATH);
  if(e.key.toLowerCase()==='g'&&!night)gridButton.onclick();
  if(e.key.toLowerCase()==='u'&&!night)select(16);
  if(e.key==='Escape')start=null;
@@ -858,6 +1011,7 @@ window.onkeydown=e=>{
 };
 function walk(u,f,speed,dt){
  const i=id(u),j=f.next[i];
+ if(f!==field&&paved[i])speed*=1.5;
  if(j<0)return;
  const p=cells[j],d=dist(p,u);
  if(d>0){
@@ -887,7 +1041,7 @@ function popup(title,copy,action){
 }
 el('close').onclick=()=>el('box').close();
 el('box').onclose=()=>{if(ended)init()};
-el('help').onclick=()=>popup('Hold the ford','<p>Survive 18 nights. Every third night brings a larger assault. Dashed lines show raid routes. A star marks a likely breach.</p><p>Scroll to zoom. Alt-drag to pan. Click the zoom number to reset.</p><p>Place a defence directly on a wall or drag a new wall to a defence. Removing a defence restores the wall underneath. Gates need a clear section.</p><p>Drag walls and place buildings on a fine grid. Hold Shift to bypass it or press G to toggle. Gate a wall to let carts and troops through. Blocked farms pay nothing.</p><p>Recruit troops with Barracks or Garrison. Right-click to rally. Guards fight up close and archers fire from behind. Troops return at dawn.</p><p>Press U and hover for upgrade prices, then click to buy. Hold Shift to upgrade or remove the wall beneath a defence. Upgrade the hall for 50 extra HP. Ctrl+Z undoes daytime construction. This panel pauses combat.</p>','Back to the ford');
+el('help').onclick=()=>popup('Hold the ford','<p>Survive 18 nights. Every third night brings a larger assault. Dashed lines show raid routes. A star marks a likely breach.</p><p>Scroll to zoom. Alt-drag to pan. Click the zoom number to reset.</p><p>Place a defence directly on a wall or drag a new wall to a defence. Removing a defence restores the wall underneath. Gates need a clear section.</p><p>Press P and drag to lay a free path. Friendly troops and carts move 50% faster on paving. Walls still need gates. Use Remove to lift a path.</p><p>Drag walls and place buildings on a fine grid. Hold Shift to bypass it or press G to toggle. Gate a wall to let carts and troops through. Blocked farms pay nothing.</p><p>Recruit troops with Barracks or Garrison. Right-click to rally. Guards fight up close and archers fire from behind. Troops return at dawn.</p><p>Press U and hover for upgrade prices, then click to buy. Hold Shift to upgrade or remove the wall beneath a defence. Upgrade the hall for 50 extra HP. Ctrl+Z undoes daytime construction. This panel pauses combat.</p>','Back to the ford');
 el('reset').onclick=()=>{if(confirm('Restart from day one?')){magnify(1);init()}};
 function finish(win){
  ended=true;popup(win?'Bracken Ford stands':'The hall has fallen',win?'You held all 18 nights with '+Math.ceil(hp)+' hall HP remaining. Try another layout and compare the result.':'The raiders broke through on night '+day+'. Try overlapping tower ranges and rally your archers behind the wall.','Play again')
@@ -991,6 +1145,7 @@ function drawModel(p){
 }
 function draw(){
  c.drawImage(land,0,0,W,H);
+ if(paths.length)c.drawImage(lanes,0,0,W,H);
  if(mouse&&grid&&!night&&(mode===0||construction(mode))){
   c.save();c.beginPath();c.arc(mouse.x,mouse.y,100,0,Math.PI*2);c.clip();
   for(let x=Math.floor(mouse.x/10)*10-95;x<=mouse.x+100;x+=10)line([[x,mouse.y-100],[x,mouse.y+100]],'#30412f40',.8);
@@ -1000,7 +1155,7 @@ function draw(){
  const now=performance.now()/1000;
  for(let i=0;i<47;i++){
   const y=(i*71+now*17)%620;
-  if(Math.abs(y-315)>30)oval(river(y)+23*Math.sin(i*29),y,1,3+2*Math.sin(now+i),'#b2fff78a',-.25)
+  if(Math.abs(y-315)>38)oval(river(y)+23*Math.sin(i*29),y,1,3+2*Math.sin(now+i),'#b2fff78a',-.25)
  }
  if(!night){
   for(let i of waves[day-1]){
@@ -1026,6 +1181,10 @@ function draw(){
  }
  if(night){
   c.fillStyle='#0b1c518a';c.fillRect(0,0,W,H);
+  for(const lamp of lanterns){
+   glow(lamp.x,lamp.y,28+Math.sin(now*5+lamp.x)*2,'#ffad35cf');
+   oval(lamp.x,lamp.y,2.6,3,'#fff4ae')
+  }
   for(let p of [hall,...buildings]){
    let g=c.createRadialGradient(p.x,p.y,1,p.x,p.y,78);g.addColorStop(0,'#ffbf5228');g.addColorStop(1,'#ffb33d00');oval(p.x,p.y,78,78,g);
    c.save();c.shadowBlur=11;c.shadowColor='#ffb525';
@@ -1064,7 +1223,13 @@ function draw(){
    const hint=bad?'No room':tier?'Join wall':mode===2?(fertile(at)?'+12 gold':'+7 gold'):buttons[mode];
    label(at.x,Math.max(17,at.y-(defence(mode)?85:60)),hint,tier&&!bad?'#9cffef':'#fff5cc')
   }
-  if(start){
+  if(start&&mode===PATH){
+   const {points,valid}=planPath(mouse);
+   const track=points.map(p=>[p.x,p.y]);
+   line(track,valid?'#ffdfa1bb':'#ae3429aa',17);
+   line(track,valid?'#fff5cb':'#ffd9cf',2);
+   label(mouse.x,mouse.y-20,valid?'Path · +50%':'Keep to dry land')
+  }else if(start){
    let b=snapPoint(mouse);line([[start.x,start.y],[b.x,b.y]],'#fff0ac',8);label(b.x,b.y-15,Math.ceil(dist(start,b)/20)+' gold')
   }
  }
