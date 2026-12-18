@@ -43,6 +43,13 @@ nav canvas{width:31px;height:31px;filter:drop-shadow(1px 2px 2px #190c05)}
 }
 @media(min-width:1001px){nav{gap:3px}nav button{min-height:30px}nav canvas{width:27px;height:27px}}
 @media(max-width:1000px){nav button{grid-column:auto!important}}
+@media(max-width:1000px){
+ nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px 5px}
+ nav b{display:flex;font-size:9px;margin:1px 0}
+ nav button{font-size:12px;min-height:29px}
+ nav canvas{width:24px;height:24px}
+}
+@media(max-width:600px){nav{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 <main><header><div class="brand"><canvas id="crest" width="100" height="110"></canvas><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford</small></div></div>
 <div id="stats"></div><button id="help" aria-label="How to play" title="How to play">?</button><button id="sun">Start night</button></header>
@@ -540,7 +547,7 @@ const catalog=[
  ['Frost spire',32,'Slows nearby raiders by 25%, 40% or 55%. Strongest spire applies.'],
  ['Mill',25,'Adds 4 gold per level to each connected farm in range. Strongest mill applies.'],
  ['Workshop',30,'Repairs nearby wall sections by 4 HP per second per level during raids.'],
- ['Upgrade',0,'Point at a structure to preview its next level. Click to buy. Maximum level 3.']
+ ['Upgrade',0,'Click to upgrade · Shift selects the wall beneath a defence · Max level 3.']
 ];
 const buttons=catalog.map(row=>row[0]),cost=catalog.map(row=>row[1]);
 const rangeOf=b=>({3:145,8:125,10:140,11:220,12:160,13:100,14:155,15:120}[b.type]||0)+(b.level-1)*15;
@@ -712,11 +719,11 @@ function site(p,type){
  });
  return {at,tier,bad:conflict||invalid(at,21)}
 }
-function exposed(w){
+function exposed(w,mounted){
  if(w.gate)return [w];
  const length=dist(w.a,w.b),cuts=[];
- for(const b of buildings){
-  if(!defence(b.type)||!tierAt(b)||near(b,w)>=17)continue;
+ for(const b of mounted){
+  if(near(b,w)>=17)continue;
   const q=project(b,w.a,w.b),t=dist(w.a,q)/length;
   const half=Math.sqrt(17**2-dist(q,b)**2)/length;
   cuts.push([Math.max(0,t-half),Math.min(1,t+half)])
@@ -755,8 +762,13 @@ function invalid(p,r=0,joins=[]){
  return p.x<30+r||p.x>1070-r||p.y<30+r||p.y>590-r||water(p)||ridge(p)||castleGround(p,r)||
  entries.some(a=>dist(p,a)<28+r)||buildings.some(b=>!joins.includes(b)&&dist(p,b)<21+r)
 }
+function targetBuilding(p){
+ if(p.free&&walls.some(w=>near(p,w)<13))return null;
+ return buildings.find(b=>dist(p,b)<23)||buildings.find(b=>
+  Math.abs(p.x-b.x)<16&&p.y<b.y&&p.y>b.y-(defence(b.type)?56:30))
+}
 function upgradeAt(p){
- const b=buildings.find(b=>dist(p,b)<23)||walls.find(w=>near(p,w)<13)||(castleGround(p)||dist(p,{x:hall.x,y:hall.y-78})<40?hall:null);
+ const b=targetBuilding(p)||walls.find(w=>near(p,w)<13)||(castleGround(p)||dist(p,{x:hall.x,y:hall.y-78})<40?hall:null);
  if(!b)return null;
  const level=b===hall?hallLevel:b.level;
  const name=b===hall?'Hall':b.a?(b.gate?'Gate':'Wall'):buttons[b.type];
@@ -795,7 +807,7 @@ function build(p){
   let n=Math.max(1,Math.round(len/44));
   for(let j=0;j<n;j++)walls.push({a:at(j/n),b:at((j+1)/n),level:1,hp:95,paid:price/n})
  }else if(mode===1||mode===5){
-  let w=walls.find(w=>near(p,w)<13),b=buildings.find(b=>dist(p,b)<24);
+  let w=walls.find(w=>near(p,w)<13),b=targetBuilding(p);
   if(mode===1){
    if(!w||w.gate||dist(w.a,w.b)<25)return say('Pick a plain wall section at least 25 steps long.');
    if(buildings.some(item=>defence(item.type)&&near(item,w)<20&&dist(item,projectMid(w))<29))return say('Leave a clear opening beside the defence.');
@@ -875,7 +887,7 @@ function popup(title,copy,action){
 }
 el('close').onclick=()=>el('box').close();
 el('box').onclose=()=>{if(ended)init()};
-el('help').onclick=()=>popup('Hold the ford','<p>Survive 18 nights. Every third night brings a larger assault. Dashed lines show raid routes. A star marks a likely breach.</p><p>Scroll to zoom. Alt-drag to pan. Click the zoom number to reset.</p><p>Place a defence directly on a wall or drag a new wall to a defence. Removing a defence restores the wall underneath. Gates need a clear section.</p><p>Drag walls and place buildings on a fine grid. Hold Shift to bypass it or press G to toggle. Gate a wall to let carts and troops through. Blocked farms pay nothing.</p><p>Recruit troops with Barracks or Garrison. Right-click to rally. Guards fight up close and archers fire from behind. Troops return at dawn.</p><p>Press U and hover for upgrade prices, then click to buy. Upgrade the hall for 50 extra HP. Ctrl+Z undoes daytime construction. This panel pauses combat.</p>','Back to the ford');
+el('help').onclick=()=>popup('Hold the ford','<p>Survive 18 nights. Every third night brings a larger assault. Dashed lines show raid routes. A star marks a likely breach.</p><p>Scroll to zoom. Alt-drag to pan. Click the zoom number to reset.</p><p>Place a defence directly on a wall or drag a new wall to a defence. Removing a defence restores the wall underneath. Gates need a clear section.</p><p>Drag walls and place buildings on a fine grid. Hold Shift to bypass it or press G to toggle. Gate a wall to let carts and troops through. Blocked farms pay nothing.</p><p>Recruit troops with Barracks or Garrison. Right-click to rally. Guards fight up close and archers fire from behind. Troops return at dawn.</p><p>Press U and hover for upgrade prices, then click to buy. Hold Shift to upgrade or remove the wall beneath a defence. Upgrade the hall for 50 extra HP. Ctrl+Z undoes daytime construction. This panel pauses combat.</p>','Back to the ford');
 el('reset').onclick=()=>{if(confirm('Restart from day one?')){magnify(1);init()}};
 function finish(win){
  ended=true;popup(win?'Bracken Ford stands':'The hall has fallen',win?'You held all 18 nights with '+Math.ceil(hp)+' hall HP remaining. Try another layout and compare the result.':'The raiders broke through on night '+day+'. Try overlapping tower ranges and rally your archers behind the wall.','Play again')
@@ -968,9 +980,16 @@ function draw(){
   const y=(i*71+now*17)%620;
   if(Math.abs(y-315)>30)oval(river(y)+23*Math.sin(i*29),y,1,3+2*Math.sin(now+i),'#b2fff78a',-.25)
  }
+ if(!night){
+  for(let i of waves[day-1]){
+   let a=entries[i];trail(a,field,'#a64231c9');flag(a.x,a.y,'#b9362c');label(a.x,a.y+22,'Raid','#ffdbac')
+  }
+  for(let b of buildings)if(b.type===2)trail(b,trade,'#fff0acaa')
+ }
  apron(hall);
  for(const b of buildings)if(!tierAt(b))apron(b);
- const scene=[...walls.flatMap(exposed),...buildings,hall,...carts,...units,...enemies];
+ const mounted=buildings.filter(tierAt);
+ const scene=[...walls.flatMap(w=>exposed(w,mounted)),...buildings,hall,...carts,...units,...enemies];
  const depth=p=>p.a?(p.a.y+p.b.y)/2:p.y;
  for(const p of scene.sort((a,b)=>depth(a)-depth(b))){
   if(p===hall)miniature(p.x,p.y-11,1.08,()=>keep(hallLevel));
@@ -997,11 +1016,6 @@ function draw(){
    }
    c.restore()
   }
- }else{
-  for(let i of waves[day-1]){
-   let a=entries[i];trail(a,field,'#a64231c9');flag(a.x,a.y,'#b9362c');label(a.x,a.y+22,'Raid','#ffdbac')
-  }
-  for(let b of buildings)if(b.type===2)trail(b,trade,'#fff0acaa')
  }
  for(const b of buildings){
   if(!night&&b.type===2)label(b.x,b.y+28,harvest(b)?'+'+harvest(b):'Blocked','#ffeb97',12);
