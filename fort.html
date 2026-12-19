@@ -1,0 +1,1098 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Hedge & Hold · Bracken Ford 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#bad4cd;overflow:hidden;color:#fff4d5;font:14px Georgia,serif;user-select:none}canvas{display:block;touch-action:none}button,a{font:inherit;cursor:pointer;color:inherit}button{background:#284949;border:1px solid #668279;border-radius:6px;padding:8px 12px;transition:background .15s}button:hover{background:#426466;border-color:#ffe6a2}button.active,.primary{background:linear-gradient(#ffdf91,#da9d4e);color:#242316;border-color:#ffdf96;box-shadow:inset 0 0 0 2px #88552d44}button:disabled{opacity:.48;cursor:default}
+.panel{background:linear-gradient(155deg,#203d3dfa,#102829fa);border:1px solid #bc965c;border-radius:12px;box-shadow:0 4px 14px #16211c55,inset 0 0 0 3px #04151155;padding:10px}
+header,footer,#hint,#view,#army,#toast{position:absolute;z-index:2}header,footer,#view,#stats,#actions,#tools,#tabs{display:flex;align-items:center;gap:7px}
+header{left:14px;right:14px;top:12px;padding:9px 16px!important}h1{font-size:21px;margin:0;letter-spacing:-.5px}small,b,.caps{display:block;font:700 10px/1.5 system-ui;letter-spacing:1.3px;text-transform:uppercase;color:#edc982}#stats{flex:1;justify-content:center;gap:2vw;font-size:17px}#stats span{min-width:64px}#army{top:100px;left:14px;width:170px}#army button{display:flex;align-items:center;text-align:left;width:100%;margin-top:6px;padding:3px 5px;gap:5px}img{object-fit:contain;width:56px;height:47px;pointer-events:none}#army img{width:39px;height:41px}em{font:11px system-ui;display:block;opacity:.86;font-style:normal}#army p{font:12px/1.45 system-ui;margin:10px 2px 3px;color:#c8dbcd}
+footer{bottom:14px;left:50%;transform:translateX(-50%);max-width:98vw;flex-direction:column;gap:8px}#tools{max-width:94vw;overflow:auto}#tools button{padding:3px 5px 6px;min-width:82px;white-space:nowrap;font-size:13px}#tools img{display:block;margin:auto}#tabs button{font-size:14px;padding:5px 12px}#hint,#toast{left:50%;transform:translateX(-50%);padding:7px 14px;border-radius:16px;background:#122a29e8;text-align:center;max-width:80vw;width:max-content;font:12px system-ui}#hint{bottom:177px}#toast{top:95px;background:#462d1def;color:#ffe5ac;pointer-events:none}#view{bottom:16px;right:14px;padding:6px;flex-wrap:wrap;width:116px;justify-content:center}#view button{padding:6px;width:42px}#view button:last-child{width:92px}
+dialog{max-width:min(480px,94vw);color:inherit;line-height:1.5;padding:24px!important}dialog::backdrop{background:#14262180}dialog h2{margin:0;color:#ffda8a}dialog button{margin:6px 3px}#fatal{position:absolute;top:44%;left:25%;width:50%;text-align:center}
+@media(max-width:1030px){#view{top:92px;bottom:auto}#stats{gap:9px}#stats span{min-width:0;font-size:14px}#army{width:135px}#army img{width:28px}header{gap:4px}h1{font-size:16px}#tabs button{white-space:nowrap;padding:5px}#tools button{min-width:74px}}
+@media(max-width:720px){header{left:2px;right:2px;top:2px;flex-wrap:wrap;padding:5px!important}header>div:first-child,#army p,#army img{display:none}#army{left:3px;width:100px;padding:4px;top:104px}#view{right:3px;top:104px;width:62px}#tools img{height:34px}#tabs{overflow:auto;max-width:94vw}#hint{bottom:156px}footer{bottom:4px}#toast{top:82px}}
+</style>
+<header class=panel><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford · 3D</small></div><div id=stats></div><button id=help>Guide</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></header>
+<div id=army class=panel></div><div id=toast hidden></div><div id=hint></div>
+<footer class=panel><div id=tabs></div><div id=tools></div></footer>
+<div id=view class=panel><button id=left title="Rotate left">↶</button><button id=right title="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=home>Centre</button></div>
+<dialog class=panel id=modal></dialog><div id=fatal class=panel>Carving the valley…</div>
+<script src="vendor/three-r150.min.js"></script><script>
+const $=id=>document.getElementById(id);
+$('fatal').innerHTML='3D needs WebGL and Three.js. <a href="./">Open the classic game</a>';
+THREE.ColorManagement.enabled=true;const T=THREE, scene=new T.Scene, cam=new T.OrthographicCamera(-1,1,1,-1,.1,350), renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:false}),canvas=renderer.domElement;
+document.body.append(canvas);renderer.outputEncoding=T.sRGBEncoding;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const mats=new Map,geos=new Map;
+function group(parent,x=0,y=0,z=0){let m=new T.Group;m.position.set(x,y,z);parent.add(m);return m}
+function shape(parent,x,y,z,color,key,make){
+ if(!mats.has(color))mats.set(color,new T.MeshLambertMaterial({color,flatShading:true}));
+ if(!geos.has(key))geos.set(key,make());
+ let m=new T.Mesh(geos.get(key),mats.get(color));m.position.set(x,y,z);parent.add(m);return m
+}
+function box(parent,x,y,z,w,h,d,color){let m=shape(parent,x,y,z,color,'cube',()=>new T.BoxGeometry());m.scale.set(w,h,d);return m}
+function cyl(parent,x,y,z,rt,rb,h,n,color){let r=Math.max(rt,rb)||1;let m=shape(parent,x,y,z,color,[rt/r,rb/r,n].join(','),()=>new T.CylinderGeometry(rt/r,rb/r,1,n));m.scale.set(r,h,r);return m}
+// Bracken Ford. Shared, deterministic relief and surface colours for the valley.
+function landscape(parent){
+ let seed=19831;
+ const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const pick=a=>a[Math.floor(rnd()*a.length)],{sin,cos,PI,abs,max,min}=Math;
+ const river=z=>-33+3*sin(z*.16);
+ const west=x=>x<-39?2.3*sin((x+39)*.30)**2:x<-27?0:-3.3*sin((x+27)*PI/27)**2;
+ const east=x=>3.2*sin(x*.133)*sin(x*.095);
+ const south=z=>-3.7*sin(z*.14)*sin(z*.089);
+ const lane=(x,z)=>abs(z-(x<=0?west(x):east(x)))<2.05||z>0&&abs(x-south(z))<2;
+ const height=(x,z)=>{
+  const v=max(0,abs(x)-55,abs(z)-34);
+  return v*v*.092*(1+.33*sin(x*.49+z*.23)+.15*sin(x*1.22-z*.41))*min(1,max(0,(abs(x-river(z))-3.8)*.5),max(0,(abs(z-(x<=0?west(x):east(x)))-2.5)*.33),z>0?max(0,(abs(x-south(z))-2.5)*.36):1);
+ };
+ const pos=[],rgb=[],colour=new THREE.Color();
+ function tri(a,b,d,tone,gain=1){
+  pos.push(...a,...b,...d);colour.set(tone).multiplyScalar(gain);
+  for(let i=0;i<3;i++)rgb.push(colour.r,colour.g,colour.b)
+ }
+ function quad(a,b,d,e,tone,gain=1){
+  tri(a,b,d,tone,gain);tri(a,d,e,tone,gain*(.97+.06*rnd()))
+ }
+ function strip(prev,next,palette){
+  for(let k=0;k<palette.length;k++)quad(prev[k],next[k],next[k+1],prev[k+1],palette[k],.94+rnd()*.12)
+ }
+ const grass=[0x7da44a,0x8eaf51,0x9cbc58,0xa5c05c,0xacc462];
+ for(let side of [-1,1]){
+  let prev;
+  const cols=side===1?58:15;
+  for(let j=0;j<=64;j++){
+   const z=j*1.25-40,row=[];
+   for(let k=0;k<=cols;k++){
+    const shore=river(z)+side*3.48;
+    const x=shore+(side*60-shore)*k/cols;
+    const edge=k===0||k===cols;
+    const X=x+(edge?0:(rnd()-.5)*.82),Z=z+(edge||!j||j===64?0:(rnd()-.5)*.77);
+    row.push([X,height(X,Z),Z]);
+    if(j&&k){
+     const noise=2.6+.61*sin(x*.31+z*.22)+.5*sin(z*.49-x*.11)+.31*cos(x*.97+z*.4)+rnd()*.68;
+     const tone=grass[min(4,max(0,Math.floor(noise-height(X,Z)*1.28)))];
+     const a=prev[k-1],b=row[k-1],d=row[k],e=prev[k];
+     if(side===1)quad(a,b,d,e,tone,.95+rnd()*.1);else quad(e,d,b,a,tone,.95+rnd()*.1)
+    }
+   }
+   prev=row
+  }
+ }
+ // The banks slope into a jade channel, with lighter shoals.
+ let prev;
+ for(let j=0;j<=64;j++){
+  const z=j*1.25-40,x=river(z),s=sin(z*1.6)*.13;
+  const row=[[-3.48,0],[-3.16+s,.03],[-2.95,-.21],[-2.53+s,-.23],[-1.64+s,-.23],[.82+s,-.23],[2.24+s,-.23],[2.96,-.21],[3.18+s,.04],[3.48,0]].map(([u,y])=>[x+u,y,z]);
+  if(j)strip(prev,row,[0x7b9f47,0xc8af75,0x97d3b7,0x54bcb3,0x308fa1,0x399eaa,0x71c6b7,0xc3ae78,0x7f9c40]);
+  prev=row;
+ }
+ // Cutaway soil and timber frame.
+ for(let i=0;i<4;i++){
+  const edge=t=>i===0?[-60,t*80-40]:i===1?[t*120-60,40]:i===2?[60,40-t*80]:[60-t*120,-40];
+  const n=i%2?90:64;
+  for(let j=0;j<n;j++){
+   const [x,z]=edge(j/n),[u,v]=edge((j+1)/n);
+   const h=(a,b)=>abs(a-river(b))<3?-.23:height(a,b);
+   const top=[x,h(x,z),z],next=[u,h(u,v),v];
+   quad(top,next,[u,-2,v],[x,-2,z],pick([0x91704a,0x926946,0x886747]));
+  }
+ }
+ box(parent,0,-2.23,0,120.65,.55,80.65,0x623923);
+ box(parent,0,-2.58,0,121,.17,81,0xc79146);
+ box(parent,0,-3.09,0,121.4,.9,81.4,0x4e3326);
+ function road(a,b,curve,vertical=false){
+  let prev;
+  for(let j=0;j<=b-a;j++){
+   const t=j+a,p=curve(t),w=1.42+sin(t*.49)*.11+rnd()*.11;
+   const row=[-w-.21,-w,-w*.64,-w*.39,w*.36,w*.64,w,w+.21].map(u=>vertical?[p+u,.065,t]:[t,.043,p-u]);
+   if(j)strip(prev,row,[0xab914e,0xd1a86c,0xc49b61,0xe0bb7a,0xc49f68,0xd3af70,0xb19357]);
+   prev=row;
+   for(let k=0;k<4;k++){
+    const u=(rnd()-.5)*3.8,q=t+rnd()*.7,X=vertical?p+u:q,Z=vertical?q:p+u;
+    const r=.06+rnd()*.19;
+    tri([X-r,.081,Z],[X,.081,Z+r*.6],[X+r,.081,Z-r*.55],pick([0xf5d9a1,0xc59156,0xeac68a]))
+   }
+  }
+ }
+ road(-60,-38,west);road(-28,0,west);road(0,60,east);road(0,40,south,true);
+ const stone=[0x827e6a,0xa59c82,0xc3b999];
+ function rock(x,y,z,r){
+  const pebble=cyl(parent,x,y+.19*r,z,.49*r,r,r*.82,6,pick(stone));
+  pebble.rotation.set(rnd()*.4,rnd()*6,rnd()*.6-.3);pebble.scale.z=.69
+ }
+ for(let i=0;i<260;i++){
+  const z=rnd()*78-39,x=river(z)+(rnd()-.5)*5;
+  if(abs(z)<3)continue;
+  const w=.011+rnd()*.048,d=.13+rnd()*.89,l=.48*cos(z*.16);
+  quad([x-w,-.2,z],[x+l*d,-.2,z+d],[x+w,-.2,z],[x-l*d*.4,-.2,z-d*.4],pick([0xb3f1d9,0x79bfc2,0x5ebcbe]))
+ }
+ for(let i=0;i<110;i++){
+  const z=rnd()*79-39,x=river(z)+(rnd()<.5?-1:1)*(2.4+rnd()*1.1);
+  if(abs(z)<3.4)continue;
+  if(i%3===0)rock(x,-.15,z,.24+rnd()*.53);
+  else if(i%3===1){
+   for(let j=-1;j<3;j++)cyl(parent,x+j*.15,-.2,z+rnd()*.3,.025,.074,.65+rnd()*1.16,4,pick([0x688b37,0x9fa23c])).rotation.z=j*.22
+  }else{
+   const u=x-Math.sign(x-river(z))*.91;
+   cyl(parent,u,-.18,z,.23,.22,.05,7,0x83af51);
+   if(i%2)cyl(parent,u,-.111,z,.099,.04,.1,6,0xffddd1)
+  }
+ }
+ // Wildflower drifts and tapered grass blades.
+ for(let i=0;i<850;i++){
+  const X=rnd()*118-59,Z=rnd()*78-39;
+  const flower=pick([0xffefb7,0xf9c244,0xfff6db,0xe58a64,0xb48bd9]);
+  for(let k=0;k<7;k++){
+   const x=X+(rnd()-.5)*2,z=Z+(rnd()-.5)*1.5;
+   if(lane(x,z)||abs(x-river(z))<3.46||x*x+z*z<32)continue;
+   const y=height(x,z)+.035,h=.1+rnd()*.34;
+   const tone=pick([0x739537,0x86a83d,0xc9da72,0xb8ca5d]);
+   const a=[x-.075,y,z],b=[x+.075,y,z],d=[x+.15,y+h,z+.05];
+   tri(a,d,b,tone);tri(a,b,d,tone);
+   if(k<4&&i%4===0){
+    const r=.062+rnd()*.06;
+    quad([x-r,y+h,z],[x,y+h,z+r],[x+r,y+h,z],[x,y+h,z-r],flower);
+   }
+  }
+ }
+ function tree(x,z,r){
+  const y=height(x,z)-.14;
+  cyl(parent,x,y+r*.8,z,.13*r,.23*r,1.6*r,7,0x754627);
+  if(rnd()<.56){
+   const tones=pick([[0x254e3c,0x31694a,0x508349],[0x235849,0x2d7556,0x488454],[0x456332,0x568037,0x799c3d]]);
+   for(let j=0;j<3;j++)cyl(parent,x,y+r*(1.76+j*.78),z,.02,(1.22-.21*j)*r,1.98*r,8,tones[j]).rotation.y=j*.35
+  }else{
+   const tones=pick([[0x587e32,0x759c38,0x9eb23e],[0x64852b,0x90a937,0xbfc64e],[0x99702c,0xc89038,0xe3ab3e],[0x3c7436,0x549443,0x81aa46]]);
+   for(let j=0;j<4;j++){
+    const R=r*(j===3?1.08:.83),X=x+(j===3?0:cos(j*2.1)*r*.63),Z=z+(j===3?0:sin(j*2.1)*r*.63),Y=y+r*(j===3?2.58:1.85+.28*rnd());
+    cyl(parent,X,Y-R*.41,Z,R,.58*R,.84*R,7,tones[j===3?1:0]);
+    cyl(parent,X,Y+R*.39,Z,.54*R,R,.8*R,7,tones[j===3?2:1]);
+   }
+  }
+ }
+ const trees=[];
+ for(let i=0;i<800;i++){
+  const x=rnd()*116-58,z=rnd()*76-38,r=.53+rnd()**1.6*1.47;
+  if(abs(x)<31+r&&abs(z)<24+r||abs(x-river(z))<4.2+r||abs(z)<5||z>0&&abs(x)<7)continue;
+  if(abs(x)<48&&abs(z)<30&&rnd()<.83)continue;
+  if(sin(x*.29+z*.19)+cos(z*.54)<-.35||trees.some(([X,Z,R])=>(x-X)**2+(z-Z)**2<(r+R)**2*.91))continue;
+  trees.push([x,z,r]);tree(x,z,r);
+  if(rnd()<.34)rock(x+r,height(x+r,z),z,r*.68)
+ }
+ // Segmented limestone span and brass-capped lanterns.
+ const bridge=group(parent,-33,0,0);
+ const blocks=[0xc3ad8b,0xe0ca9e,0xd6bc92,0xcbb58d];
+ for(let i=-6;i<6;i++){
+  const y=.08+.33*cos((i+.5)*PI/12);
+  box(bridge,i+.5,y-.2,0,1.01,.42,6,0xaa936f);
+  for(let j=-2;j<=2;j++)box(bridge,i+.5,y+.04,j, .976,.13,.98,pick(blocks));
+  for(let side of [-1,1]){
+   box(bridge,i+.5,y+.27,side*2.75,.99,.72,.54,pick(blocks));
+   box(bridge,i+.5,y+.71,side*2.75,.98,.18,.69,0xf4ddad)
+  }
+ }
+ for(let x of [-5.6,5.6])for(let z of [-2.75,2.75]){
+  box(bridge,x,.49,z,.92,1.45,.92,0xb69e78);
+  box(bridge,x,1.27,z,1.04,.19,1.04,0xf0deb8);
+  cyl(bridge,x,1.56,z,.087,.14,.6,6,0x423626);
+  box(bridge,x,2.02,z,.46,.56,.46,0xffbb4d);
+  cyl(bridge,x,2.44,z,.06,.54,.41,4,0x295156).rotation.y=PI/4;
+  cyl(bridge,x,2.7,z,.04,.089,.21,6,0xf6c35b)
+ }
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+ mesh.receiveShadow=true;parent.add(mesh)
+}
+// Bracken Ford · modular, flat-cut architectural miniatures. Door faces +Z.
+function building(parent,type,level=1){
+ const stone='#ead9b4',pale='#fff0c9',course='#c09e79',base='#897360',oak='#673e2b',beam='#a76539',dark='#302934',gold='#f3b84c',blue='#145964',jade='#219294',sea='#46b2a9',tile='#ba4730',clay='#dc6938',honey='#ffdb70';
+ const g=group(parent,0,0,0),pi=Math.PI;
+ function beamAt(p,x,y,z,w,h,d,col,angle){let m=box(p,x,y,z,w,h,d,col);m.rotation.z=angle;return m}
+ function disk(p,x,y,z,r,d,col){let m=cyl(p,x,y,z,r,r,d,12,col);m.rotation.x=pi/2;return m}
+ function flag(p,x,y,z,s){
+  cyl(p,x,y+s*.72,z,.047,.058,1.5*s,6,oak);cyl(p,x,y+1.54*s,z,.012,.105*s,.25*s,6,gold);
+  const wave=group(p,x,y+1.13*s,z);wave.rotation.y=.28;
+  box(wave,.48*s,0,0,.94*s,.53*s,.064,jade);box(wave,.12*s,0,0,.09*s,.55*s,.08,gold);
+  beamAt(wave,.5*s,0,0,.23*s,.23*s,.083,honey,pi/4);
+  for(const k of [-1,1])beamAt(wave,1.12*s,.17*s*k,0,.42*s,.175*s,.06,blue,.2*k)
+ }
+ function banner(p,x,y,z,w){
+  box(p,x,y,z,w,w*1.75,.085,jade);
+  beamAt(p,x,y-.87*w,z,.706*w,.706*w,.086,jade,pi/4);
+  beamAt(p,x,y-.14*w,z+.045,.41*w,.41*w,.055,honey,pi/4);
+  box(p,x,y+.88*w,z,w*1.28,.09,.12,gold)
+ }
+ function arch(p,x,y,z,w,h,col){
+  box(p,x,y+(h-w*.5)/2,z,w,h-w*.5,.09,col);disk(p,x,y+h-w*.5,z,w*.5,.09,col)
+ }
+ function door(p,z,s,y=0){
+  arch(p,0,y,z,1.53*s,2.05*s,course);arch(p,0,y,z+.06,1.23*s,1.91*s,dark);arch(p,0,y,z+.12,s,1.74*s,oak);
+  for(const k of [.32,1.06])box(p,0,y+k*s,z+.18,s,.115*s,.06,beam);
+  box(p,0,y+.79*s,z+.19,.04*s,1.58*s,.06,dark);disk(p,.16*s,y+.82*s,z+.24,.085*s,.087,gold)
+ }
+ function windowAt(p,x,y,z,s){
+  arch(p,x,y,z,.39*s,1.08*s,dark);
+  box(p,x,y-.015,z,.58*s,.12*s,.19*s,pale);
+  box(p,x,y+.49*s,z+.05,.15*s,.64*s,.035,honey)
+ }
+ function steps(p,z,w,n){
+  for(let i=0;i<n;i++)box(p,0,(n-i)*.073,z+.14+i*.31,w+.13*i,(n-i)*.146,.34,i%2?course:stone)
+ }
+ function spire(p,y,r,h,n=12){
+  cyl(p,0,y,0,r,r*.94,.16,n,blue);
+  for(let i=0;i<3;i++){
+   const a=[0,.3,.66,1],bot=r*[1,.62,.31][i],top=r*[.55,.25,.018][i];
+   cyl(p,0,y+h*(a[i]+a[i+1])/2,0,top,bot,h*(a[i+1]-a[i])+.02,n,[jade,blue,jade][i])
+  }
+  cyl(p,0,y+h,0,.08,.15,.25,7,gold)
+ }
+ function roof(p,y,w,d,h,slate){
+  const colors=slate?[blue,jade,blue,sea]:['#86342a',clay,tile,'#f09a52'];
+  box(p,0,y,0,w,.17,d,colors[0]);
+  const surround=group(p,0,y,0);surround.scale.z=d/w;
+  for(let i=0;i<3;i++){
+   const part=cyl(surround,0,h*(i+.5)/3,0,(.71-.213*(i+1))*w,(.73-.213*i)*w,h/3+.02,4,colors[1+i%2]);
+   part.rotation.y=pi/4
+  }
+  box(p,0,y+h,0,.15*w,.14,.15*d,colors[3])
+ }
+ function battlements(p,y,r,n){
+  cyl(p,0,y-.13,0,r,r*.9,.31,12,course);
+  cyl(p,0,y+.07,0,r,r,.16,12,pale);
+  for(let i=0;i<n;i++){
+   const a=2*pi*i/n;
+   box(p,Math.sin(a)*(r-.13),y+.37,Math.cos(a)*(r-.13),r*3.25/n,.47,.29,stone).rotation.y=a
+  }
+ }
+ function turret(x,z,r,h,cap){
+  const p=group(g,x,0,z);
+  cyl(p,0,.52,0,r,r*1.25,1.04,12,base);cyl(p,0,h/2+.32,0,r*.94,r,h-.64,12,stone);
+  for(const y of [1.1,h*.55,h-.61])cyl(p,0,y,0,r*1.025,r*1.025,.16,12,y===1.1?course:pale);
+  for(let k=0;k<5;k++){
+   let face=group(p,0,0,0);face.rotation.y=2*pi*k/5;
+   box(face,0,h-1.38,r*.935,.2,.85,.105,dark)
+  }
+  if(cap){
+   cyl(p,0,h-.25,0,r*1.21,r*.95,.5,12,course);spire(p,h,r*1.33,r*2.35)
+  }else battlements(p,h,r*1.22,9)
+ }
+ function lodge(p,w,d,h,slate){
+  box(p,0,.27,0,w+.23,.54,d+.23,base);
+  box(p,0,h/2+.2,0,w,h-.4,d,pale);
+  for(const x of [-1,1])for(const z of [-1,1])box(p,x*(w/2-.025),h/2,z*(d/2-.025),.18,h,.18,oak);
+  for(const y of [.62,h-.27])box(p,0,y,0,w+.1,.15,d+.1,oak);
+  for(const k of [-1,1]){
+   windowAt(p,k*w*.33,.84,d/2,.84);
+   const side=group(p,k*w/2,0,0);side.rotation.y=k*pi/2;
+   for(const j of [-1,1])windowAt(side,j*d*.23,.84,0,.86)
+  }
+  door(p,d/2,.79,.16);steps(p,d/2,1.18,1);
+  roof(p,h,w+.54,d+.56,Math.min(w,d)*.48,slate)
+ }
+ if(type==='keep'){
+  cyl(g,0,.105,0,5.3,5.66,.27,12,base);cyl(g,0,.255,0,5.24,5.3,.18,12,course);
+  if(level<=2){
+   const house=group(g,0,.32,-.42);lodge(house,5,4.25,level===1?3.25:4,level===2);
+   flag(house,0,level===1?5.27:6.03,0,1.32);
+   steps(g,2.09,2.3,3);
+   for(const k of [-1,1]){
+    banner(house,k*.98,1.94,2.2,.57);
+    if(level===2)turret(3.02*k,1.52,1,3.48,false)
+   }
+   return g
+  }
+  const h=5.45+(level-3)*.75,p=group(g,0,0,-.61);
+  box(p,0,h/2,0,5.75,h,4.85,stone);
+  box(p,0,h-.25,0,6.17,.35,5.21,course);
+  box(p,0,h-1.82,0,5.95,.2,5.02,pale);
+  for(let i=-2;i<=2;i++)windowAt(p,i*1.06,h-1.64,2.44,.9);
+  for(const k of [-1,1]){
+   const wall=group(p,k*2.88,0,0);wall.rotation.y=k*pi/2;
+   for(const i of [-1,0,1])windowAt(wall,1.19*i,h-1.64,0,.89);
+   banner(wall,0,h-2.98,.06,.92);
+   turret(2.94*k,-2.66,1.1,h+(k===-1?1.45:.88),true);
+   turret(3.06*k,2.27,1.23,h-1.56,level>=4);
+   for(let j=0;j<3;j++)box(g,3.05*k,2.69,j*1.05-1.18,.52,.52,.58,stone);
+   box(g,3.05*k,1.42,-.18,.54,2.28,3.75,course)
+  }
+  roof(p,h,6.47,5.46,2.38,true);
+  const high=group(g,0,0,-1.26);
+  cyl(high,0,h+1.69,0,1.36,1.45,3.13,8,stone);
+  for(let i=0;i<8;i++){
+   const face=group(high,0,0,0);face.rotation.y=pi*(i+.5)/4;
+   box(face,0,h+2.56,1.29,.34,.82,.1,dark)
+  }
+  cyl(high,0,h+3.05,0,1.57,1.36,.28,8,pale);
+  spire(high,h+3.2,1.89,2.25,8);flag(high,0,h+5.51,0,1.28);
+  const gate=group(g,0,.32,2.5);
+  box(gate,0,1.51,0,4.58,3.02,2.15,stone);door(gate,1.09,1.23);steps(g,3.71,2.24,3);
+  for(const k of [-1,1])banner(gate,k*1.56,1.95,1.11,.68);
+  box(gate,0,3,0,4.81,.26,2.44,course);
+  for(let i=-2;i<=2;i++)box(gate,i*1.02,3.38,1,.59,.54,.4,pale);
+  if(level>=4)for(const k of [-1,1])flag(g,k*2.94,h+(k===-1?4.05:3.48),-2.66,.88);
+  if(level===5)for(const k of [-1,1]){
+   turret(k*1.84,3.6,.76,5.6,true);
+   banner(g,k*3.06,3.08,3.49,.85)
+  }
+ }else if(type==='mill'){
+  cyl(g,0,.35,0,1.58,1.77,.7,10,base);cyl(g,0,2.24,0,1.02,1.55,3.81,10,pale);
+  for(const y of [.66,2.24,4.07])cyl(g,0,y,0,1.73-y*.14,1.73-y*.14,.15,10,oak);
+  spire(g,4.18,1.45,1.68,10);door(g,1.48,.81);
+  const sails=group(g,0,3.45,1.88);sails.rotation.z=.55;
+  for(let i=0;i<4;i++){
+   const blade=group(sails,0,0,0);blade.rotation.z=i*pi/2;
+   box(blade,0,1.47,0,.14,3.13,.16,oak);box(blade,.34,1.92,0,.55,2.02,.08,pale);
+   for(let j=0;j<4;j++)box(blade,.34,1.02+j*.63,.053,.63,.071,.054,beam)
+  }
+  disk(g,0,3.45,1.56,.28,1.04,oak);disk(g,0,3.45,2.1,.19,.1,gold)
+ }else if(type==='farm'){
+  const home=group(g,-1.16,0,-.77);lodge(home,2.45,2.48,2.12,false);
+  box(home,-.68,2.91,-.41,.47,1.52,.48,course);box(home,-.68,3.65,-.41,.59,.22,.59,oak);
+  box(g,1.5,.08,0,2.19,.18,4.42,'#98602c');
+  for(let j=0;j<6;j++)box(g,1.5,.34+.04*(j%3),-1.85+j*.71,2.06,.52,.51,[gold,'#df9036','#f6ca55'][j%3]);
+  for(let j=0;j<4;j++)box(g,.36+j*.69,.39,2.28,.12,.79,.12,oak);
+  box(g,1.39,.49,2.28,2.26,.17,.1,beam);
+  for(let j=0;j<2;j++){cyl(g,-1.92+j*.88,.45,1.49,.42,.45,.9,9,gold);cyl(g,-1.92+j*.88,.48,1.49,.45,.45,.09,9,beam)}
+ }else if(type==='barracks'){
+  const home=group(g,0,0,-.7);lodge(home,4.36,2.89,2.47,false);
+  for(const k of [-1,1])banner(home,k*.86,1.71,1.55,.6);
+  flag(home,0,3.92,0,.9);
+  box(g,1.64,.76,1.86,.19,1.52,.17,oak);
+  for(let i=0;i<4;i++)disk(g,1.64,1.35,1.91+i*.069,.74-i*.19,.125,[oak,pale,tile,honey][i]);
+  box(g,-1.46,.79,1.83,1.59,.2,.46,beam);
+  for(let i=0;i<4;i++){box(g,-2+i*.37,1.09,1.85,.09,2.16,.09,oak);cyl(g,-2+i*.37,2.35,1.85,0,.16,.48,4,'#a9cbd3')}
+ }else if(type==='chapel'){
+  const nave=group(g,0,0,-.6);lodge(nave,3.17,3.69,3.1,true);
+  const bell=group(g,0,0,1.46);box(bell,0,2.05,0,1.74,4.1,1.55,stone);
+  door(bell,.79,.88);windowAt(bell,0,2.5,.78,1.1);box(bell,0,4.1,0,2,.24,1.94,pale);
+  spire(bell,4.24,1.42,2.46,8);box(bell,0,7.09,0,.103,.94,.11,gold);box(bell,0,7.24,0,.6,.119,.12,gold)
+ }
+ return g
+}
+// Local +x follows the curtain wall, +z faces the courtyard.
+function rampart(parent,type,length,live=false){
+ const L=Math.max(.05,length), B=(...args)=>box(parent,...args);
+ const pale='#f6e5bf',stone='#ceba98',mid='#b6a687',dark='#837761',iron='#3b4243',teal='#168687',gold='#ffc757';
+ if(type==='moat'||type==='trench'){
+  const wet=type==='moat', width=wet?3.2:2.25;
+  B(0,.036,0,L+.03,.09,width,wet?'#237881':'#69503a');
+  B(0,.085,0,L+.025,.028,width*.76,wet?'#329d9e':'#4c362b');
+  for(const dir of [-1,1]){
+   const edge=dir*width*.5;
+   B(0,.12,edge,L+.05,.3,.34,wet?'#928260':'#836342').rotation.x=dir*.56;
+   B(0,.18,edge+dir*.24,L+.05,.24,.43,wet?'#88994f':'#b88b4c');
+   if(wet)B(0,.098,edge*.74,L,.018,.14,'#71c7bc');
+   for(let j=0,n=Math.max(1,Math.round(L/.96));j<n;j++){
+    const x=L*((j+.5)/n-.5),h=Math.sin(j*23+L*4+dir*7);
+    if(wet){
+     if(h<.1)B(x,.106,dir*(.36+h*.45),.4+h*.22,.016,.065,'#b4e5ce').rotation.y=h*.19;
+     cyl(parent,x,.23,edge,.17,.3,.2+.13*h,6,h<.2?'#afa783':'#d0c198')
+    }else{
+     const stake=group(parent,x,0,edge*.55);
+     stake.rotation.x=-dir*.42;stake.rotation.z=h*.18;
+     cyl(stake,0,.44,0,.095,.13,.84,6,'#985d38');
+     cyl(stake,0,.99,0,.008,.097,.26,6,'#f7ce87')
+    }
+   }
+  }
+  return
+ }
+ const gate=type==='gate';
+ function curtain(x,w){
+  if(w<=.01)return;
+  B(x,1.4,0,w+.015,2.8,1.84,stone);
+  B(x,.22,0,w+.025,.45,2.06,mid);
+  B(x,.5,0,w+.03,.12,1.98,'#e0cda6');
+  B(x,2.66,0,w+.015,.14,2,dark);
+  const n=Math.max(1,Math.floor(w/1.6));
+  for(let j=0;j<n;j++){
+   const px=x+w*((j+.5)/n-.5);
+   for(const sign of [-1,1]){
+    B(px+sign*.1,1.27+.39*(j%3),sign*.923,Math.min(.85,w*.61),.29,.035,['#e2ceab','#c0ac8d','#d9c5a3'][j%3]);
+    if(j%3===1){
+     B(px,2,sign*.93,.12,.58,.06,'#51493f');
+     B(px,1.67,sign*.95,.32,.1,.12,pale)
+    }
+   }
+  }
+ }
+ if(!gate)curtain(0,L);
+ else{
+  const half=1.39;
+  for(const s of [-1,1]){
+   curtain(s*(L/2+half)/2,L/2-half);
+   B(s*1.54,1.31,0,.34,2.62,2.3,mid);
+   for(const side of [-1,1]){
+    for(let k=0;k<4;k++)B(s*1.54,.25+k*.49,side*1.14,.45,.465,.16,k%2?pale:'#d8c39d');
+    B(s*1.84,1.42,side*1.13,.26,.23,.31,iron);
+    B(s*1.84,1.7,side*1.14,.21,.32,.22,'#ffd16c');
+    cyl(parent,s*1.84,1.95,side*1.14,0,.24,.21,4,'#385765')
+   }
+  }
+  for(let i=0;i<5;i++)B(0,.12,1-(i+.5)*.43,2.45,.14,.414,'#ad7444');
+  if(!live)bridgeLeaf(parent)
+  // Each block closes the space between the curved portal and the deck.
+  for(let i=0;i<14;i++){
+   const x=((i+.5)/14-.5)*2*half,h=1.78+.71*Math.sqrt(1-(x/half)**2);
+   B(x,(h+2.84)/2,0,half/7+.01,2.84-h,1.92,stone)
+  }
+  for(const side of [-1,1]){
+   for(let k=-6;k<=6;k++){
+    const angle=k*.225;
+    B(1.5*Math.sin(angle),1.77+.86*Math.cos(angle),side*1.04,.34-.0028*k*k,k===0?.52:.35,.29,k===0?gold:k%2?pale:'#dac8a7').rotation.z=-Math.atan2(.86*Math.sin(angle),1.5*Math.cos(angle))
+   }
+   B(0,2.89,side*1.09,3.9,.18,.35,'#69452b')
+  }
+ }
+ B(0,2.88,0,L+.02,.24,2.1,pale);
+ B(0,2.986,0,L,.03,1.5,'#ae9a7a');
+ const n=Math.max(1,Math.round(L/1.28));
+ for(const sign of [-1,1]){
+  B(0,3.12,sign*.91,L,.25,.3,'#cbb490');
+  for(let j=0;j<n;j++){
+   const x=((j+.5)/n-.5)*L,w=Math.min(.71,L/n*.65);
+   B(x,3.47,sign*.91,w,.49,.34,stone);
+   B(x,3.75,sign*.91,w+.075,.09,.41,pale)
+  }
+ }
+ if(gate)for(const sign of [-1,1]){
+  const p=group(parent,sign*1.93,0,0);
+  box(p,0,1.71,0,.83,3.42,2.4,'#dfccaa');
+  box(p,0,3.32,0,1.06,.16,2.63,'#655444');
+  for(const s of [-1,1])box(p,s*.32,3.78,0,.94,.18,2.65,'#315764').rotation.z=-s*.86;
+  box(p,0,4.14,0,.14,.14,2.77,'#499396');
+  for(const s of [-1,1]){
+   box(p,0,2.69,s*1.223,.55,.98,.06,teal);
+   box(p,0,2.27,s*1.23,.56,.09,.07,gold);
+   box(p,0,2.78,s*1.26,.21,.21,.04,gold).rotation.z=.785
+  }
+ }
+}
+function turret(parent){
+ const band=(y,rt,rb,h,color)=>cyl(parent,0,y,0,rt,rb,h,16,color);
+ band(.32,2.07,2.28,.68,'#ac987e');
+ band(.66,2.16,2.18,.16,'#e5d1af');
+ band(2.57,1.88,2.05,3.77,'#d2bd99');
+ band(4.16,2.02,1.91,.16,'#8e7a66');
+ band(4.54,2.2,1.96,.59,'#e1cba7');
+ band(4.9,2.24,2.24,.2,'#f7e7c5');
+ band(5,1.85,1.85,.016,'#ad9874');
+ for(let j=0;j<12;j++){
+  const p=group(parent);p.rotation.y=j*Math.PI/6;
+  box(p,0,5.33,1.96,.64,.68,.39,'#deccaa');
+  box(p,0,5.7,1.96,.74,.12,.49,'#fff0ce');
+  box(p,0,4.35,1.98,.32,.6,.38,'#c2af90');
+  if(j%2===0){
+   box(p,0,2.09,1.984,.17,.83,.07,'#433f38');
+   box(p,0,1.65,2,.41,.1,.15,'#f1dbb2')
+  }else{
+   box(p,0,2.55,1.94,.7,.31,.09,'#dfcaa8');
+   box(p,.35,1.36,1.95,.54,.31,.11,'#bca886')
+  }
+  if(j%4===0){
+   box(p,0,3.51,1.97,.75,1.16,.1,'#087c7c');
+   box(p,0,3.49,2.025,.32,.32,.05,'#ffce60').rotation.z=Math.PI/4;
+   box(p,0,2.96,1.98,.75,.09,.12,'#ffce60')
+  }
+ }
+ cyl(parent,-1.61,6.17,0,.05,.066,2.36,7,'#633f27');
+ cyl(parent,-1.61,7.43,0,.02,.13,.24,6,'#ffc750');
+ box(parent,-2.27,6.92,0,1.32,.72,.07,'#11787b');
+ box(parent,-2.29,6.92,0,.3,.3,.08,'#ffd96c').rotation.z=Math.PI/4;
+ box(parent,-2.9,6.92,0,.09,.71,.08,'#e8b959')
+}
+function stair(parent){
+ for(let k=0;k<11;k++){
+  const h=(k+1)*3/11,z=4.5-(k+.5)*3.5/11;
+  box(parent,0,h/2,z,1.55,h,.32,'#aa9270');
+  box(parent,0,h-.043,z,1.66,.086,.35,'#eddaba')
+ }
+ for(const side of [-1,1]){
+  box(parent,.83*side,1.64,2.75,.13,.18,4.62,'#795339').rotation.x=.708;
+  for(const k of [0,5,10])box(parent,.83*side,(k+1)*3/11+.19,4.5-(k+.5)*3.5/11,.16,.57,.16,'#725034')
+ }
+}
+
+function bridgeLeaf(parent){
+ const hinge=group(parent,0,.14,-1.14);
+ for(let i=0;i<11;i++)box(hinge,0,0,-(i+.5)*.35,2.45,.14,.34,['#ad7444','#c08a51','#ce985f'][i%3]);
+ for(let s of [-1,1]){
+  box(hinge,s*1.1,.04,-1.92,.16,.16,3.85,'#523721');
+  for(let i=0;i<5;i++)box(hinge,s*1.1,.15,-.3-i*.8,.12,.07,.12,'#f0bd5f')
+ }
+ return hinge
+}
+// Carved watch pieces. The local forward direction is +Z, and feet are at Y=0.
+function soldier(parent,type,enemy=false){
+ const knight=type==='Cavalry',mounted=knight||type==='Riders';
+ const bow=type==='Archers'||type==='Riders',cross=type==='Crossbows',pike=type==='Pikes';
+ const cloth=enemy?'#bc322b':'#008784',cape=enemy?'#712331':'#135464';
+ const brass=enemy?'#ea8d47':'#ffcf61',steel=enemy?'#62616b':'#94b5c1';
+ const ink='#302733',leather='#693d2b',face='#f2b17b',shine='#d9e8e3',ash='#9d5b33';
+ const base=group(parent,0,0,0);
+ const pawn=group(base,0,mounted?.38:0,mounted?-.11:0);
+ if(mounted){
+  const bay=knight?'#955132':'#c58047',mane='#482d2c';
+  // A pony in mid-stride. The two diagonal hoof pairs move together.
+  for(const side of [-1,1])for(const end of [-1,1]){
+   const x=.18*side,z=.37*end,d=.10*side*end;
+   box(base,x,.31,z+d/2,.14,.49,.16,bay).rotation.x=-d*2;
+   box(base,x,.075,z+d+.025,.15,.15,.19,mane)
+  }
+  box(base,0,.65,0,.52,.43,1.04,bay);
+  box(base,0,.76,-.095,.58,.35,.63,cape);
+  box(base,0,.63,-.095,.59,.07,.64,brass);
+  box(base,0,.96,.45,.32,.67,.34,bay).rotation.x=.45;
+  box(base,0,1.04,.31,.20,.65,.13,mane).rotation.x=.45;
+  box(base,0,1.25,.66,.34,.34,.52,bay).rotation.x=.32;
+  box(base,0,1.15,.9,.32,.23,.16,mane).rotation.x=.32;
+  box(base,0,1.2,.815,.36,.32,.06,cloth).rotation.x=.32;
+  for(const side of [-1,1]){
+   box(base,.11*side,1.45,.52,.078,.19,.10,bay).rotation.z=-side*.19;
+   box(base,.17*side,1.29,.645,.024,.07,.06,ink)
+  }
+  box(base,0,.48,-.64,.16,.65,.20,mane).rotation.x=.49;
+  for(const side of [-1,1]){
+   box(pawn,side*.32,.46,.04,.16,.38,.21,leather).rotation.x=-.25;
+   box(pawn,side*.33,.27,.12,.17,.16,.26,ink)
+  }
+ }else{
+  for(const side of [-1,1]){
+   box(pawn,.137*side,.291,side*.057,.183,.44,.22,ink);
+   box(pawn,.137*side,.098,side*.057+.045,.21,.192,.321,leather)
+  }
+ }
+ // Flared tabard, mantle, clasp and sword belt.
+ cyl(pawn,0,.562,0,.26,.329,.31,8,cloth);
+ cyl(pawn,0,.45,0,.323,.337,.062,8,brass);
+ cyl(pawn,0,.895,0,.343,.256,.51,8,cloth);
+ box(pawn,0,.84,-.261,.48,.73,.108,cape).rotation.x=.17;
+ cyl(pawn,0,.754,0,.302,.298,.103,8,leather);
+ box(pawn,0,.756,.29,.141,.092,.052,brass);
+ cyl(pawn,0,1.15,0,.265,.385,.153,8,cape);
+ box(pawn,0,1.135,.335,.123,.122,.04,brass).rotation.z=Math.PI/4;
+ for(const side of [-1,1]){
+  const raised=bow||cross||side<0;
+  const shoulder=group(pawn,.335*side,1.107,0);
+  shoulder.rotation.x=raised?-1.02:-.49;
+  cyl(shoulder,0,-.137,0,.126,.091,.347,6,cloth);
+  cyl(shoulder,0,-.018,0,.113,.146,.154,7,bow?cape:steel);
+  box(shoulder,0,-.342,0,.167,.168,.162,leather)
+ }
+ // Hooded scouts and kettle-helmed foot soldiers have different silhouettes.
+ cyl(pawn,0,1.408,0,.302,.262,.449,9,bow?cape:ink);
+ box(pawn,0,1.39,.217,.396,.303,.16,face);
+ for(const side of [-1,1])box(pawn,.097*side,1.428,.301,.047,.061,.017,ink);
+ if(bow){
+  cyl(pawn,0,1.621,-.031,.211,.353,.239,8,cloth);
+  cyl(pawn,0,1.753,-.093,.049,.216,.144,8,cloth).rotation.x=-.53;
+  box(pawn,.216,1.185,-.345,.157,.548,.164,leather).rotation.z=-.285;
+  for(let i=0;i<2;i++)box(pawn,.243+i*.085,1.505,-.361,.051,.218,.054,brass).rotation.z=-.285;
+  const stave=group(pawn,-.342,.943,.325);
+  stave.rotation.z=.19;
+  for(const side of [-1,1]){
+   box(stave,0,side*.288,.016,.059,.675,.066,ash).rotation.x=-side*.403;
+   box(stave,0,side*.568,-.096,.079,.106,.082,brass)
+  }
+  box(stave,0,0,-.094,.018,1.134,.018,shine)
+ }else{
+  cyl(pawn,0,1.638,0,.141,.321,.23,9,steel);
+  cyl(pawn,0,1.542,0,.349,.382,.069,10,knight?brass:steel);
+  box(pawn,0,1.39,.312,.056,.225,.049,steel);
+  if(knight||!pike&&!cross){
+   cyl(pawn,0,1.75,0,.097,.127,.081,7,brass);
+   box(pawn,0,1.841,-.108,.146,.182,.409,cloth).rotation.x=.33
+  }
+  if(cross){
+   box(pawn,-.272,.984,.361,.094,.116,.784,ash);
+   box(pawn,-.272,1.031,.585,.678,.071,.091,steel);
+   box(pawn,-.272,1.083,.534,.031,.031,.512,brass)
+  }else{
+   const arm=group(pawn,-.354,.941,.302);
+   arm.rotation.x=knight?.69:pike?.205:.32;
+   if(pike||knight){
+    box(arm,0,.319,0,.064,2.108,.064,ash);
+    cyl(arm,0,1.484,0,.003,.107,.319,5,shine);
+    cyl(arm,0,1.276,0,.063,.066,.12,6,brass);
+    if(knight)box(arm,0,1.125,-.238,.041,.225,.463,cloth)
+   }else{
+    box(arm,0,.437,0,.125,.806,.064,shine);
+    box(arm,0,.114,0,.349,.085,.092,brass);
+    box(arm,0,-.059,0,.082,.295,.082,leather)
+   }
+   const buckler=group(pawn,.337,.827,.249);
+   buckler.rotation.x=Math.PI/2;
+   cyl(buckler,0,0,0,.329,.329,.079,8,brass);
+   cyl(buckler,0,.042,0,.279,.279,.028,8,cloth);
+   cyl(buckler,0,.092,0,.067,.123,.099,7,brass)
+  }
+ }
+ return base
+}
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), P=(x,z)=>({x,z}),D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),mix=(a,b,t)=>P(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),center=P(0,0),pi=Math.PI;
+const solid=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+function bake(fn){
+ let src=new T.Group;fn(src);src.updateMatrixWorld(true);
+ let pts=[],col=[],v=V(),rgb=new T.Color;
+ src.traverse(m=>{
+  if(!m.isMesh)return;
+  const g=m.geometry,p=g.attributes.position,colors=g.attributes.color;
+  for(let k=0;k<(g.index?g.index.count:p.count);k++){
+   const i=g.index?g.index.getX(k):k;
+   v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);pts.push(v.x,v.y,v.z);
+   if(colors)rgb.fromBufferAttribute(colors,i);else rgb.copy(m.material.color);
+   col.push(rgb.r,rgb.g,rgb.b)
+  }
+ });
+ let geo=new T.BufferGeometry;
+ geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setAttribute('color',new T.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+ let mesh=new T.Mesh(geo,solid);mesh.castShadow=mesh.receiveShadow=true;return mesh
+}
+const terrain=bake(landscape);scene.add(terrain);
+const sky=new T.HemisphereLight(0xfff6eb,0xbdc6dc,.68),sun=new T.DirectionalLight(0xffebbd,.85);
+sun.position.set(-35,56,23);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-56,right:56,top:50,bottom:-50,near:1,far:155});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.04;sun.shadow.bias=-.00022;
+scene.add(sky,sun);scene.background=new T.Color('#baced0');
+let yaw=.42,tilt=.77,span=51,pan=P(0,2),targetSpan=51,targetYaw=yaw;
+function camera(){
+ let w=span*innerWidth/innerHeight;
+ Object.assign(cam,{left:-w/2,right:w/2,top:span/2,bottom:-span/2});
+ cam.position.set(pan.x+120*Math.sin(yaw)*Math.cos(tilt),120*Math.sin(tilt),pan.z+120*Math.cos(yaw)*Math.cos(tilt));cam.lookAt(pan.x,0,pan.z);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+}
+function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.setSize(innerWidth,innerHeight);camera()}
+const ray=new T.Raycaster;
+function ground(e,y=0){
+ ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
+ let v=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-y),V());return P(v.x,v.z)
+}
+const types=['Archers','Guards','Pikes','Crossbows','Cavalry','Riders'],prices={wall:3,curve:3,gate:6,tower:14,moat:4,trench:2,farm:16,mill:20,barracks:22,chapel:20,keep:38,Archers:18,Guards:14,Pikes:16,Crossbows:22,Cavalry:25,Riders:28};
+const templates={},pics={};
+function model(g,t){
+ if(types.includes(t))soldier(g,t);
+ else if(t==='tower')turret(g);
+ else if(['wall','curve','gate','moat','trench'].includes(t))rampart(g,t==='curve'?'wall':t,7);
+ else building(g,t,t==='keep'?4:1)
+}
+function icons(){
+ const stage=new T.Scene,eye=new T.OrthographicCamera(-1,1,1,-1,.01,120);
+ stage.add(sky.clone(),sun.clone());renderer.setSize(144,144);
+ for(let t of Object.keys(prices)){
+  const m=templates[t]=bake(g=>model(g,t));stage.add(m);
+  const b=new T.Box3().setFromObject(m),a=b.getCenter(V()),r=b.getSize(V()).length()*.42;
+  eye.position.copy(a).add(V(14,12,24));eye.lookAt(a);eye.zoom=1/r;eye.updateProjectionMatrix();renderer.render(stage,eye);
+  pics[t]=canvas.toDataURL();stage.remove(m)
+ }
+ for(let t of ['Guards','Pikes','Cavalry'])templates['red'+t]=bake(g=>soldier(g,t,true))
+}
+icons();resize();window.onresize=resize;
+let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=115,level=3,hp=240,night=false,round=1,paused=false,speed=1,tab='Fortify',tool='wall',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
+const mid=w=>mix(w.a,w.b,.5),angle=w=>-Math.atan2(w.b.z-w.a.z,w.b.x-w.a.x),wall=w=>w.t==='wall'||w.t==='gate',at=(p,r,a)=>P(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r);
+function project(p,w){return mix(w.a,w.b,clamp(((p.x-w.a.x)*(w.b.x-w.a.x)+(p.z-w.a.z)*(w.b.z-w.a.z))/(D(w.a,w.b)**2||1),0,1))}
+const near=(p,w)=>D(p,project(p,w)),tower=p=>lots.find(l=>l.t==='tower'&&D(l,p)<2.4);
+function segment(a,b,t){return {a,b,t,hp:t==='gate'?115:155}}
+function joint(p){
+ const matches=walls.filter(w=>wall(w)&&(D(p,w.a)<.1||D(p,w.b)<.1));
+ return !tower(p)&&matches.length>1&&matches.some(w=>Math.abs(Math.sin(angle(w)-angle(matches[0])))>.76)
+}
+function foot(w){
+ if(w.a)return approach(w,4.6);
+ const phi=Math.atan2(-w.z,-w.x);
+ for(let offset of [0,.65,-.65,1.3,-1.3,pi,pi/2,-pi/2]){
+  const p=at(w,2.8,phi+offset);
+  if(!wet(p)&&!walls.some(a=>wall(a)&&near(p,a)<1.15))return p
+ }
+ return at(w,2.8,phi)
+}
+function approach(w,r){return at(mid(w),r,pi/2-angle(w))}
+let leaves=[];
+function rebuild(){
+ for(let item of leaves)scene.remove(item.obj);
+ leaves=[];renderer.shadowMap.needsUpdate=true;
+ if(fort){scene.remove(fort);fort.geometry.dispose()}
+ fort=bake(g=>{
+  building(g,'keep',level);
+  for(let l of lots){const m=group(g,l.x,0,l.z);if(l.t==='tower'){
+    turret(m);
+    const p=foot(l),ladder=group(m);ladder.rotation.y=Math.atan2(p.x-l.x,p.z-l.z);
+    for(let x of [-.44,.44])box(ladder,x,2.55,2.43,.12,5.22,.12,'#754729').rotation.x=-.14;
+    for(let j=0;j<12;j++)box(ladder,0,.27+.43*j,2.78-.06*j,1,.1,.14,'#bd8751')
+   }else building(m,l.t,1)}
+  const joints=[];
+  for(let w of walls){
+   if(wall(w))for(let p of [w.a,w.b])if(joint(p)&&!joints.some(q=>D(q,p)<.1)){
+    joints.push(p);
+    const j=group(g,p.x,0,p.z);
+    cyl(j,1.49,0,1.46,1.57,3,10,'#ceb791');cyl(j,3,0,1.59,1.59,.24,10,'#ffebc5');
+    for(let i=0;i<8;i++){let a=i*pi/4;box(j,1.3*Math.sin(a),3.48,1.3*Math.cos(a),.58,.78,.49,'#ead2aa').rotation.y=a}
+   }
+   const p=mid(w),o=group(g,p.x,0,p.z);o.rotation.y=angle(w);
+   rampart(o,w.t,D(w.a,w.b),true);
+   if(w.t==='gate'){
+    const obj=group(scene,p.x,0,p.z);obj.rotation.y=angle(w);leaves.push({obj,w,p,leaf:bridgeLeaf(obj)})
+   }
+   if(w.t==='wall'&&D(w.a,w.b)>4)stair(o)
+  }
+ });scene.add(fort);invalidate()
+}
+function initial(){
+ let pts=[[-15,9],[-15,-3],[-12,-12],[11,-12],[15,-5],[15,9],[5,12],[-3,12],[-15,9]].map(([x,z])=>P(x,z));
+ for(let i=1;i<pts.length;i++)if(i!==4)walls.push(segment(pts[i-1],pts[i],i===7?'gate':'wall'));
+ lots=[{x:-15,z:9,t:'tower'},{x:15,z:9,t:'tower'},{x:-12,z:-12,t:'tower'},{x:8,z:-5,t:'barracks'},{x:-21,z:5,t:'farm'},{x:21,z:-8,t:'mill'}];
+ rebuild();addSquad('Archers',P(-9,6));addSquad('Guards',P(1,16));addSquad('Pikes',P(9,6));chosen=0
+}
+const cells=Array.from({length:111*69},(_,i)=>P(i%111-55,Math.floor(i/111)-34)),id=p=>clamp(Math.round(p.x)+55,0,110)+111*clamp(Math.round(p.z)+34,0,68);
+const wet=p=>Math.abs(p.x+33-3*Math.sin(p.z*.16))<3.3&&Math.abs(p.z)>2;
+let fields=new Map(),blocks=[],mud=[];
+function invalidate(){
+ fields.clear();blocks=cells.map(p=>walls.find(w=>wall(w)&&near(p,w)<1.07));mud=cells.map(p=>walls.find(w=>!wall(w)&&near(p,w)<1.6))
+}
+function route(end,enemy){
+ let first=id(end),key=first+(enemy?10000:0);if(fields.has(key))return fields.get(key);
+ const scores=new Float32Array(cells.length).fill(Infinity),next=new Int16Array(cells.length).fill(-1),queue=[first],queued=new Set(queue);
+ scores[first]=0;
+ for(let k=0;k<queue.length;k++){
+  let i=queue[k];queued.delete(i);
+  for(let step of [1,-1,111,-111,110,-110,112,-112]){
+   let j=i+step,q=cells[j];if(!q||wet(q)||Math.abs(q.x-cells[i].x)>1)continue;
+   let b=blocks[j];if(b&&!enemy&&(b.t!=='gate'||D(project(q,b),mid(b))>1.26))continue;
+   const delta=step===1||step===-1||Math.abs(step)===111?10:14;
+   let cost=scores[i]+delta+(enemy&&b?(b.t==='gate'?52:100):0)+(mud[j]?12:0);
+   if(cost>=scores[j])continue;
+   scores[j]=cost;next[j]=i;if(!queued.has(j)){queue.push(j);queued.add(j)}
+  }
+ }
+ let f={scores,next};if(fields.size>50)fields.clear();fields.set(key,f);return f
+}
+const mounted=t=>['Cavalry','Riders'].includes(t),ranged=t=>['Archers','Crossbows','Riders'].includes(t);
+function troop(t,p,enemy=false){
+ let mesh=templates[(enemy?'red':'')+t].clone();mesh.castShadow=false;scene.add(mesh);
+ const shadow=cyl(mesh,0,.025,0,.65,.65,.022,10,'#454428');shadow.scale.z*=.77;
+ let max=enemy?29+round*10+(t==='Cavalry'?32:0):ranged(t)?54:105;
+ return {...p,t,mesh,enemy,hp:max,max,y:0,cool:0,stride:0}
+}
+function addSquad(t,p){const s={t,rank:1,order:'Hold',goal:p,men:[]};for(let i=0;i<4;i++)s.men.push(troop(t,P(p.x+(i%2-.5)*1.6,p.z+Math.floor(i/2)*1.6)));chosen=squads.push(s)-1}
+function face(u,p){u.mesh.rotation.y=Math.atan2(p.x-u.x,p.z-u.z)}
+function advance(u,p,v){
+ let d=D(u,p);if(d<.04)return;
+ const k=Math.min(1,v/d);face(u,p);u.x+=(p.x-u.x)*k;u.z+=(p.z-u.z)*k;u.stride+=v*3;u.moving=true
+}
+function walk(u,p,v){
+ const f=route(p,u.enemy),i=id(u);
+ if(!isFinite(f.scores[i])){
+  let free=Infinity,best;
+  for(let n of [i-1,i+1,i-111,i+111,i+2,i-2,i-222,i+222])if(f.scores[n]<free){best=cells[n];free=f.scores[n]}
+  if(best)advance(u,best,v);return
+ }
+ let j=f.next[i],q=p;
+ if(j>=0){
+  if(u.enemy&&(blocks[j]||blocks[i])){
+   let w=blocks[j]||blocks[i];face(u,project(u,w));
+   if(u.cool<=0){u.cool=.9;w.hp-=14+round;if(w.hp<=0){walls.splice(walls.indexOf(w),1);for(let s of squads)if(s.post===w)release(s);rebuild();notice('Breach! Reinforce the gap.')}}
+   return
+  }
+  q=cells[j];
+  for(let k=0;k<5;k++){
+   let n=f.next[j];if(n<0||blocks[n]||mud[n])break;
+   let clear=true;for(let l=1;l<=9;l++){let a=mix(u,cells[n],l/9);if(wet(a)||blocks[id(a)]){clear=false;break}}
+   if(!clear)break;j=n;q=cells[n]
+  }
+ }
+ const slow=mud[i];advance(u,q,v*(slow?slow.t==='moat'?.33:.55:1))
+}
+function release(s){
+ const exit=foot(s.post);
+ for(let u of s.men)if(u.y>0)u.down={from:P(u.x,u.z),exit,h:u.y};
+ s.post=null;s.order='Hold';s.goal=exit
+}
+function postMove(s,u,i,v){
+ const w=s.post,isTower=w.t==='tower',p=isTower?at(w,1,i*pi/2):mix(w.a,w.b,.5+(i-1.5)*Math.min(.21,1.45/D(w.a,w.b))),base=foot(w);
+ if(!u.y&&D(u,base)>.82){walk(u,base,v);return}
+ let h=isTower?5:3;
+ if(u.y<h){u.y=Math.min(h,u.y+v*.85);let q=mix(base,isTower?mix(base,w,.29):approach(w,1),u.y/h);u.x=q.x;u.z=q.z}
+ else advance(u,p,v)
+}
+function closest(u,list,r){let best;for(let a of list)if(a.hp>0&&D(a,u)<r){best=a;r=D(a,u)}return best}
+function hit(u,e,dmg,delay){
+ if(u.cool>0)return;
+ u.cool=delay;e.hp-=dmg;
+ if(u.mesh)face(u,e);
+ if(D(u,e)>3){
+ let m=box(scene,u.x,1,u.z,.09,.09,1.2,u.enemy?'#ff5533':'#fff2ae');bolts.push({m,a:V(u.x,(u.y||0)+1.5,u.z),b:V(e.x,e.y+1,e.z),life:0})
+ }
+}
+const waves=[[0],[2],[0,1],[1,2],[0,1,2],[0,2,1]],starts=[P(-54,0),P(54,0),P(0,33)];
+function tick(dt){
+ let all=squads.flatMap(s=>s.men).filter(u=>u.hp>0);
+ if(night&&waiting&&(spawn-=dt)<=0){
+  let sides=waves[round-1],p=starts[sides[waiting%sides.length]];
+  foes.push(troop(round>=3&&waiting%4===0?'Cavalry':waiting%3?'Guards':'Pikes',p,true));waiting--;spawn=.93-round*.07
+ }
+ for(let s of squads){
+  for(let [i,u] of s.men.entries()){
+   if(u.hp<=0)continue;u.cool-=dt;u.moving=false;
+   if(u.down){
+    const a=u.down;u.y=Math.max(0,u.y-4.6*dt);let q=mix(a.exit,a.from,u.y/a.h);u.x=q.x;u.z=q.z;if(!u.y)delete u.down;continue
+   }
+   let reach=({Archers:14,Crossbows:16,Riders:11,Pikes:3.4,Guards:2.3,Cavalry:2.8})[u.t]+(u.y>2?5:0),e=closest(u,foes,reach);
+   if(e)hit(u,e,({Archers:9,Crossbows:21,Riders:10,Pikes:14,Guards:11,Cavalry:19})[u.t]*(1+.32*(s.rank-1)),u.t==='Crossbows'?1.7:.94);
+   let v=dt*(mounted(u.t)?9:5.5);
+   if(s.post)postMove(s,u,i,v);
+   else{
+    let q=s.goal;
+    if(s.order==='Patrol'&&D(s.men.find(a=>a.hp>0)||q,q)<2.3)[s.goal,s.other]=[s.other,q];
+    if(s.order==='Intercept'){
+     let target=closest(s.goal,foes,13);
+     if(target)q=P(Math.round(target.x/2)*2,Math.round(target.z/2)*2)
+    }
+    if(!e||D(u,s.goal)>16){
+     let dest=P(q.x+(i%2-.5)*1.65,q.z+(Math.floor(i/2)-.5)*1.65);
+     if(blocks[id(dest)]||wet(dest))dest=q;
+     if(D(dest,u)>.25)walk(u,dest,v)
+    }
+   }
+  }
+ }
+ if(!night)return;
+ const intruder=closest(center,foes,12);center.cool=(center.cool||0)-dt;center.y=6;if(intruder)hit(center,intruder,level*5,1);
+ for(let l of lots)if(l.t==='tower'){
+  l.y=5;l.cool=(l.cool||0)-dt;let e=closest(l,foes,14);if(e)hit(l,e,16,1)
+ }
+ for(let e of foes){
+  if(e.hp<=0)continue;e.cool-=dt;e.moving=false;
+  let target=closest(e,all.filter(a=>a.y<1),2.4);
+  if(target)hit(e,target,10+round,.85);
+  else if(D(e,center)<5){if(e.cool<=0){hp=Math.max(0,hp-9);e.cool=.9}}
+  else walk(e,center,dt*(e.t==='Cavalry'?5.7:3.4))
+ }
+ foes=foes.filter(e=>{if(e.hp>0)return true;scene.remove(e.mesh);return false});
+ if(hp<=0||(!waiting&&!foes.length&&round===6)){over=true;popup(hp?'Bracken Ford stands':'The keep has fallen','You reached raid '+round+' with '+hp+' keep health.');return}
+ if(!waiting&&!foes.length){
+  const gain=income();coins+=gain;round++;night=false;hp=Math.min(120+level*40,hp+count('chapel')*24);
+  for(let s of squads)for(let u of s.men)u.hp=u.max;
+  for(let w of walls)w.hp=w.t==='gate'?115:155;
+  ui();notice('Dawn · +'+gain+' gold · Watch replenished')
+ }
+}
+const count=t=>lots.filter(l=>l.t===t).length,income=()=>23+count('farm')*(6+Math.min(2,count('mill'))*2),names={wall:'Wall',gate:'Gate',curve:'Curve',tower:'Tower',moat:'Moat',trench:'Trench',farm:'Farm',mill:'Mill',barracks:'Barracks',chapel:'Chapel',keep:'Keep'};
+const menu={Fortify:['wall','curve','tower','gate','moat','trench','Remove'],Village:['farm','mill','barracks','chapel','keep'],Recruit:types,Orders:['Hold','Patrol','Intercept','Post','Train']};
+const tips={wall:'Drag between points to build · Snap to a tower or wall end',curve:'Drag an arc · Hold Shift to reverse its bend',gate:'Choose a wall at least 5 long · Friendly troops pass through',tower:'Click a wall to snap or build independently · Fires at raiders',moat:'Drag to flood a strip · Slows movement by 67%',trench:'Drag to dig a trench · Slows movement by 45%',farm:'Produces 6 gold each dawn · Up to four farms',mill:'Adds 2 gold per farm each dawn · Up to two mills',barracks:'Adds two squad slots · Recruit from the keep',chapel:'Restores 24 keep health each dawn',keep:'Upgrade the keep · +40 health and one squad slot',Hold:'Click to defend a position · Right-click also moves the selected squad',Patrol:'Click two points to patrol between them',Intercept:'Click to guard an area and pursue nearby raiders',Post:'Choose a wall or tower for your archers or crossbows',Train:'Improve the selected squad’s attack by 32% per rank',Remove:'Choose a structure or wall to dismantle for half its price'};
+let timer,patrolStart;
+function notice(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3200)}
+function stats(){
+ const sides=waves[round-1].map(i=>['West','East','South'][i]).join(' + ');
+ $('stats').innerHTML=[['Raid '+round+' / 6',night?(waiting+foes.length)+' left':sides],['Treasury',coins+' g'],['Keep '+level,hp+' HP'],['Dawn','+'+income()+' g']].map(([a,b])=>'<span><small>'+a+'</small>'+b+'</span>').join('');
+ $('go').textContent=night?(paused?'Resume':'Pause'):'Start raid';
+ $('speed').textContent=speed+'×'
+}
+function btn(node,text,fn,on=false,disabled=false){let b=document.createElement('button');b.innerHTML=text;b.onclick=fn;b.classList.toggle('active',on);b.disabled=disabled;$(node).append(b)}
+function ui(){
+ stats();clearPreview();patrolStart=null;
+ for(let n of ['tabs','tools','army'])$(n).replaceChildren();
+ let cap=level+count('barracks')*2;
+ $('army').innerHTML='<small>Watch · '+squads.length+' / '+cap+'</small>';
+ squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chosen=i;tab='Orders';tool='Hold';ui()},chosen===i));
+ $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move.</p>');
+ for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=menu[n][0];ui()},n===tab,night&&n!=='Orders');
+ btn('tabs','Undo',back,false,!undo.length||night);
+ for(let t of menu[tab])btn('tools',(pics[t]?'<img src="'+pics[t]+'">':'')+(names[t]||t)+(prices[t]?'<em>'+prices[t]+(t==='wall'||t==='curve'||t==='moat'||t==='trench'?'g / 6':'g')+'</em>':t==='Train'?' · 18g':''),()=>{
+ if(types.includes(t)){
+  if(coins<prices[t]||squads.length>=cap)return notice('Check your gold and available squad slots.');
+  snapshot();coins-=prices[t];addSquad(t,P(0,7));tab='Orders';tool='Hold'
+ }else if(t==='Train'){
+  let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18g and a squad below rank III.');
+  snapshot();s.rank++;coins-=18
+ }else if(t==='keep'){
+  if(level===5||coins<38)return notice('Keep upgrades cost 38g up to level V.');
+  snapshot();coins-=38;level++;hp+=40;rebuild()
+ }else tool=t;
+ ui()
+ },t===tool,night&&t==='Train');
+ $('hint').textContent=tips[tool]||'Choose a squad to recruit four soldiers'
+}
+function snapshot(){undo.push({walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
+function back(){let a=undo.pop();if(!a||night)return;
+ walls=a.walls;lots=a.lots;coins=a.coins;level=a.level;hp=a.hp;
+ for(let s of squads.splice(a.ranks.length))for(let u of s.men)scene.remove(u.mesh);
+ squads.forEach((s,i)=>{s.rank=a.ranks[i];if(s.post)release(s)});chosen=Math.min(chosen,squads.length-1);rebuild();ui()
+}
+function snap(p){let best=2.5;let q=p;for(let a of [...walls.filter(wall).flatMap(w=>[w.a,w.b]),...lots.filter(l=>l.t==='tower')])if(D(a,p)<best){best=D(a,p);q=P(a.x,a.z)}return q}
+function chain(a,b){
+ let len=D(a,b),n=Math.max(1,Math.round(len/(tool==='curve'?6:10))),arr=[],last=a;
+ for(let j=1;j<=n;j++){
+  let t=j/n,p=mix(a,b,t),k=tool==='curve'?t*(1-t)*(keys.has('shift')?-1:1):0;
+  p.x-=(b.z-a.z)*k;p.z+=(b.x-a.x)*k;arr.push(segment(last,p,tool==='curve'?'wall':tool));last=p
+ }
+ return arr
+}
+const pathTool=()=>['wall','curve','moat','trench'].includes(tool),priceOf=arr=>Math.ceil(arr.reduce((n,w)=>n+D(w.a,w.b),0)*prices[tool]/6);
+function invalid(p,r=0){return Math.abs(p.x)>54-r||Math.abs(p.z)>33-r||Math.abs(p.x+33-3*Math.sin(p.z*.16))<4+r||D(p,center)<6+r}
+function pick(e){
+ let b=ground(e),top=ground(e,3),high=ground(e,5);
+ const t=tower(high)||tower(b);if(t&&tool!=='gate')return t;
+ for(let p of [top,b]){
+  const w=walls.filter(w=>wall(w)||p===b).sort((a,c)=>near(p,a)-near(p,c))[0];
+  if(w&&near(p,w)<1.9)return w
+ }
+ return lots.find(l=>D(l,b)<3.5||D(l,top)<3)
+}
+function order(e,p,t){
+ let s=squads[chosen],u=s.men.find(a=>a.hp>0);if(!u)return notice('Squad returns at dawn.');
+ if(wet(p)||Math.abs(p.x)>55||Math.abs(p.z)>34)return notice('Choose dry ground inside the valley.');
+ let post;
+ if(t==='Post'){
+  post=pick(e);
+  if(!['Archers','Crossbows'].includes(s.t))return notice('Only foot archers and crossbows can climb.');
+  if(!post||!['wall','tower'].includes(post.t)||post.a&&D(post.a,post.b)<4.1)return notice('Choose a tower or a long wall with stairs.');
+  if(squads.some(a=>a!==s&&a.post===post))return notice('Already occupied.');
+  p=foot(post)
+ }
+ if(!isFinite(route(p,false).scores[id(s.post?foot(s.post):u.down?.exit||u)])||blocks[id(p)]?.t==='wall'||wet(p))return notice('Route blocked · Fit a gate or choose another point.');
+ if(t==='Patrol'&&patrolStart&&D(p,patrolStart)<4)return notice('Choose points farther apart.');
+ if(t==='Patrol'&&!patrolStart){patrolStart=p;return notice('Now choose the second patrol point.')}
+ if(s.post)release(s);s.goal=p;s.order=t;s.post=post;s.other=patrolStart;ui()
+}
+function place(e,p){
+ if(tab==='Orders'||e.button===2)return order(e,p,e.button===2?'Hold':tool);
+ if(night||tab==='Recruit')return;
+ let hit=pick(e),cost=prices[tool],arr;
+ if(pathTool()){
+  if(!drag||D(drag.a,snap(p))<4.3)return notice('Drag farther to build a section.');
+  arr=chain(drag.a,snap(p));cost=priceOf(arr);
+  for(let w of arr)for(let j=0;j<=20;j++){
+   let q=mix(w.a,w.b,j/20);
+   if(invalid(q,1)||lots.some(l=>l.t!=='tower'&&D(q,l)<4)||walls.some(a=>near(q,a)<1.6&&Math.min(D(q,w.a),D(q,w.b))>2&&wall(a)===wall(w)))return notice('Leave space around structures and the river.')
+  }
+ }else if(tool==='Remove'){
+  if(!hit)return notice('Click a structure to remove it.');
+  if(hit.t==='barracks'&&squads.length>level+2*(count('barracks')-1))return notice('Barracks in use by your watch.');
+  cost=-Math.floor((hit.paid||0)/2)
+ }else if(tool==='gate'){
+  if(hit?.t!=='wall'||D(hit.a,hit.b)<5)return notice('Choose a plain wall at least 5 long.')
+ }else{
+  const r=tool==='tower'?2.2:3.5;
+  if(tool==='tower'){p=snap(p);if(hit?.t==='wall')p=project(p,hit)}
+  if(invalid(p,r)||lots.some(l=>D(l,p)<r+(l.t==='tower'?2.2:3.5))||walls.some(w=>near(p,w)<r+1&&(tool!=='tower'||w.t!=='wall')))return notice('Choose clear ground.');
+  if(count(tool)>=({farm:4,mill:2,barracks:3,chapel:1,tower:12}[tool]))return notice('Building limit reached.')
+ }
+ if(cost>coins)return notice('You need '+cost+' gold.');
+ snapshot();coins-=cost;
+ if(arr)walls.push(...arr.map(w=>({...w,paid:cost/arr.length})));
+ else if(tool==='Remove'||tool==='gate'){
+  for(let s of squads)if(s.post===hit)release(s);
+  if(tool==='Remove'){walls=walls.filter(w=>w!==hit);lots=lots.filter(l=>l!==hit)}
+  else Object.assign(hit,{t:'gate',hp:115,paid:(hit.paid||0)+cost})
+ }else lots.push({...p,t:tool,paid:cost});
+ rebuild();ui()
+}
+const keys=new Set,markers=group(scene),goldMat=new T.MeshBasicMaterial({color:0xffeb87,side:T.DoubleSide});
+for(let i=0;i<4;i++){let r=new T.Mesh(new T.RingGeometry(.79,.94,32),goldMat);r.rotation.x=-pi/2;markers.add(r)}
+function clearPreview(){if(preview){scene.remove(preview);preview.traverse(m=>{if(m.isLine){m.geometry.dispose();m.material.dispose()}});preview=null}}
+const ghost=new T.MeshBasicMaterial({color:0xffefae,transparent:true,opacity:.38,depthWrite:false});
+function show(e){
+ clearPreview();if(tab==='Recruit')return;let p=ground(e);
+ preview=group(scene);
+ if(pathTool()&&drag){
+  let arr=chain(drag.a,snap(p));for(let w of arr){
+   let q=mid(w),m=box(preview,q.x,1,q.z,D(w.a,w.b),2,2,'#fff0ae');m.material=ghost;m.rotation.y=angle(w)
+  }
+  $('hint').textContent=priceOf(arr)+' gold · Release to build';return
+ }
+ if(['farm','mill','barracks','chapel','tower'].includes(tool)){
+  if(tool==='tower'){p=snap(p);let w=pick(e);if(w?.t==='wall')p=project(p,w)}
+  let m=templates[tool].clone();m.material=ghost;m.position.set(p.x,0,p.z);preview.add(m)
+ }else{
+  let w=pick(e);
+  if(w&&['Post','gate','Remove'].includes(tool)){p=w.a?mid(w):w}
+  else if(pathTool())p=snap(p);
+  let r=new T.Mesh(markers.children[0].geometry,goldMat);r.position.set(p.x,p===w?5.1:w?.a&&['Post','gate','Remove'].includes(tool)?3.15:.16,p.z);r.rotation.x=-pi/2;preview.add(r)
+ }
+}
+canvas.oncontextmenu=e=>e.preventDefault();
+canvas.onpointerdown=e=>{
+ if(over||drag)return;canvas.setPointerCapture(e.pointerId);let p=ground(e);
+ drag={a:pathTool()?snap(p):p,pan:e.altKey||e.button===1,origin:pan,x:e.clientX,y:e.clientY,button:e.button};
+ if(drag.pan)clearPreview()
+};
+canvas.onpointermove=e=>{
+ if(drag?.pan){
+  const x=(drag.x-e.clientX)*span/innerHeight,z=(drag.y-e.clientY)*span/innerHeight/Math.sin(tilt);
+  pan=P(drag.origin.x+x*Math.cos(yaw)+z*Math.sin(yaw),drag.origin.z-x*Math.sin(yaw)+z*Math.cos(yaw));return
+ }show(e)
+};
+canvas.onpointerup=e=>{if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();$('hint').textContent=tips[tool]||'Select a squad type'};
+canvas.onpointercancel=()=>{drag=null;clearPreview()};canvas.onpointerleave=clearPreview;
+function zoom(n){targetSpan=clamp(targetSpan*n,20,100);clearPreview()}
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89)};
+$('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
+$('home').onclick=()=>{pan=P(0,2);targetSpan=51;targetYaw=.42};
+$('left').onclick=()=>targetYaw-=pi/4;$('right').onclick=()=>targetYaw+=pi/4;
+$('go').onclick=()=>{
+ if(night)paused=!paused;
+ else{night=true;paused=false;undo=[];waiting=6+round*4+Math.max(0,round-3)*3;spawn=0;tab='Orders';tool='Hold';ui()}
+ stats()
+};
+$('speed').onclick=()=>{speed=speed===1?2:1;stats()};
+window.onkeydown=e=>{
+ if($('modal').open)return;const k=e.key.toLowerCase();keys.add(k);
+ if(k==='escape'){drag=null;tool='Hold';tab='Orders';ui()}
+ if(e.ctrlKey&&k==='z')back();
+ if(k===' '){e.preventDefault();if(!e.repeat&&night)$('go').click()}
+ if(k==='q')targetYaw-=.22;if(k==='e')targetYaw+=.22;
+ if(+k>0&&squads[k-1]){chosen=k-1;tab='Orders';tool='Hold';ui()}
+};
+window.onkeyup=e=>keys.delete(e.key.toLowerCase());window.onblur=()=>{keys.clear();if(night)paused=true};
+function popup(title,msg){
+ $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="location.reload()">New fort</button> <a href="./">Classic game</a>';
+ $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
+}
+$('help').onclick=()=>popup('Bracken Ford · Six raids','Build in daylight. Drag walls in either direction to put stairs on the side you want. Snap endpoints to towers and fit gates for the watch. Moats and trenches slow both sides.<p>Pick a squad, then an order. Post archers or crossbows on a wall or tower. Patrol takes two clicks. Recruit at the keep and train each squad twice. Fallen soldiers return at dawn.</p><p>WASD or Alt-drag pans · Q/E rotates · Scroll zooms · Space pauses a raid · Number keys select squads. The 3D trial starts fresh each visit.</p>');
+function animate(u){
+ const y=u.y||((Math.abs(u.x+33)<6&&Math.abs(u.z)<3)?.22+.32*Math.cos((u.x+33)*pi/12):.06);
+ u.mesh.visible=u.hp>0;u.mesh.position.set(u.x,y+(u.moving?.12*Math.abs(Math.sin(u.stride)):0),u.z)
+}
+let last=0,lastUI=0;
+const indicators=group(scene),barGeo=new T.PlaneGeometry(1,1),inks=['#153332','#fff086','#ff664b','#5ee5b0'].map(color=>new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false,transparent:true}));
+function bars(){
+ let ix=0;
+ function mark(p,h,ratio,width,color){
+  for(let k=0;k<2;k++){
+   let m=indicators.children[ix++];
+   if(!m){m=new T.Mesh(barGeo,inks[0]);indicators.add(m)}
+   m.visible=true;m.material=inks[k?color:0];m.position.set(p.x,h,p.z);m.quaternion.copy(cam.quaternion);
+   if(k)m.translateX(-width*(1-ratio)/2);
+   m.scale.set(k?width*ratio:width+.14,k?.19:.33,1);m.renderOrder=100+k
+  }
+ }
+ if(night){
+  for(let w of walls)if(wall(w)){let ratio=w.hp/(w.t==='wall'?155:115);if(ratio<1)mark(mid(w),4.9,ratio,4,1)}
+  for(let u of [...foes,...squads.flatMap(s=>s.men)])if(u.hp>0&&u.hp<u.max)mark(u,u.y+2.65,u.hp/u.max,1.8,u.enemy?2:3)
+ }
+ for(;ix<indicators.children.length;ix++)indicators.children[ix].visible=false
+}
+const beacon=group(scene);
+cyl(beacon,0,1.4,0,.045,.08,2.8,6,'#754125');
+box(beacon,.6,2.48,0,1.2,.7,.07,'#ffc34a');box(beacon,.64,2.5,0,.34,.34,.09,'#176260').rotation.z=.785;
+function frame(time){
+ const dt=Math.min(.18,(time-last)/1000);last=time;
+ if(!$('modal').open&&!over){
+  let x=(keys.has('d')-keys.has('a'))*span*dt*.75,z=(keys.has('s')-keys.has('w'))*span*dt*.75;
+  pan.x=clamp(pan.x+x*Math.cos(yaw)+z*Math.sin(yaw),-52,52);pan.z=clamp(pan.z-x*Math.sin(yaw)+z*Math.cos(yaw),-31,31);
+  yaw+=(targetYaw-yaw)*Math.min(1,dt*10);span+=(targetSpan-span)*Math.min(1,dt*12);camera();
+  if(!paused){
+   for(let t=dt*speed;t>0&&!over;t-=.04)tick(Math.min(.04,t));
+   bolts=bolts.filter(o=>{o.life+=dt*speed*4;if(o.life>=1){scene.remove(o.m);return false}o.m.position.lerpVectors(o.a,o.b,o.life);o.m.position.y+=4*o.life*(1-o.life);o.m.lookAt(o.b);return true})
+  }
+ }
+ for(let u of [...foes,...squads.flatMap(s=>s.men)])animate(u);
+ markers.children.forEach((m,i)=>{let u=squads[chosen].men[i];m.visible=u.hp>0;m.position.copy(u.mesh.position);m.position.y+=.04});
+ if(time-lastUI>350){stats();lastUI=time;squads.forEach((s,i)=>{$('army').querySelectorAll('em')[i].textContent=s.order+' · '+s.men.filter(u=>u.hp>0).length+'/4'})}
+ sky.intensity+=((night?.49:.68)-sky.intensity)*dt*2;sun.color.lerp(new T.Color(night?0xffac72:0xffebbd),dt*2);
+ for(let {p,leaf} of leaves){
+  const open=!night||squads.some(s=>s.men.some(u=>u.hp>0&&u.y<1&&D(u,p)<6));
+  leaf.rotation.x+=((open?0:1.38)-leaf.rotation.x)*Math.min(1,dt*6)
+ }
+ const selected=squads[chosen],goal=patrolStart||selected.goal;
+ beacon.visible=tab==='Orders'&&!selected.post;beacon.position.set(goal.x,0,goal.z);
+ bars();renderer.render(scene,cam);requestAnimationFrame(frame)
+}
+renderer.shadowMap.autoUpdate=false;initial();ui();$('fatal').remove();requestAnimationFrame(frame)
+</script></html>
