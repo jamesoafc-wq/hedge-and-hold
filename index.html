@@ -830,7 +830,7 @@ function refreshPaths(){
  c=before;seed=oldSeed
 }
 function planPath(end){
- const points=soften([...stroke,end]);
+ const points=soften(soften(soften([...stroke,end])));
  let valid=true,length=0;
  for(let i=1;i<points.length;i++)length+=dist(points[i-1],points[i]);
  samples(points,3,(x,y)=>{
@@ -866,6 +866,16 @@ function mapField(target,kind,segments=walls){
     let i=y*cols+x;if(near(cells[i],w)<7)wallAt[i]=w
    }
  }
+ // Leave room to turn around obstacles, with narrow passages still usable.
+ const clearance=new Float32Array(cells.length);
+ for(let n=0;n<cells.length;n++){
+  if(!blocked[n]&&!wallAt[n])continue;
+  for(let y=-2;y<=2;y++)for(let x=-2;x<=2;x++){
+   const k=n+y*cols+x;
+   if(k>=0&&k<cells.length&&Math.abs(k%cols-n%cols)<=2)
+    clearance[k]=Math.max(clearance[k],Math.max(Math.abs(x),Math.abs(y))===1 ? .45 : .12)
+  }
+ }
  const heap=[];
  function push(i,d){
   let k=heap.length;
@@ -884,15 +894,20 @@ function mapField(target,kind,segments=walls){
    heap[k]=tail
   }
   if(scores[i]<d)continue;
-  for(let step of [-cols,cols,1,-1]){
+  for(let step of [-cols,cols,1,-1,cols+1,cols-1,-cols+1,-cols-1]){
    let j=i+step;
    if(j<0||j>=cols*rows||blocked[j]||Math.abs(i%cols-j%cols)>1)continue;
    const travel=kind!=='raid'&&paved[j]?2/3:1;
-   let value=d+travel+(wallAt[j]?(kind==='raid'?180:Infinity):0);
+   const diagonal=Math.abs(step)!==cols&&Math.abs(step)!==1;
+   if(diagonal){
+    const a=i+(j%cols-i%cols),b=i+j-a;
+    if(blocked[a]||blocked[b]||wallAt[a]||wallAt[b])continue
+   }
+   let value=d+(travel+clearance[j])*(diagonal?Math.SQRT2:1)+(wallAt[j]?(kind==='raid'?180:Infinity):0);
    if(value<scores[j]){scores[j]=value;next[j]=i;push(j,value)}
   }
  }
- return {next,wallAt,scores,goal}
+ return {next,wallAt,scores,goal,clearance,roadBonus:kind!=='raid',tracks:new WeakMap()}
 }
 function routes(){
  field=mapField(hall,'raid');trade=mapField(hall,'cart');orders=mapField(rally,'guard')
@@ -1218,16 +1233,69 @@ window.onkeydown=e=>{
  if(e.key==='Escape')start=null;
  if(e.key>='1'&&e.key<='6'&&!night)select(+e.key-1)
 };
+// Cache the preview and movement geometry for the lifetime of each flow field.
+function track(u,f){
+ let saved=f.tracks.get(u);
+ if(saved)return saved;
+ let i=id(u),hit=null,raw=[{x:u.x,y:u.y}];
+ while(i!==f.goal&&f.next[i]>=0){
+  if(f.wallAt[i]||f.wallAt[f.next[i]]){hit=cells[f.wallAt[i]?i:f.next[i]];break}
+  i=f.next[i];raw.push(cells[i])
+ }
+ function clear(a,b,road,margin=false){
+  const n=Math.ceil(dist(a,b)/2);
+  let prev=id(a);
+  for(let k=1;k<=n;k++){
+   const p={x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n},j=id(p);
+   if((margin&&f.clearance[j]>.2)||blocked[j]||f.wallAt[j]||water(p)||ridge(p)||(road&&!paved[j]))return false;
+   if(Math.abs(j-prev)>1&&Math.abs(j-prev)!==cols){
+    const h=prev+j%cols-prev%cols,v=j+prev-h;
+    if(blocked[h]||blocked[v]||f.wallAt[h]||f.wallAt[v])return false
+   }
+   prev=j
+  }
+  return true
+ }
+ // Straighten open stretches while preserving entrances to faster roads.
+ const turns=[raw[0]];
+ for(let a=0;a<raw.length-1;){
+  const road=f.roadBonus&&paved[id(raw[a])];
+  let b=a+1;
+  while(b+1<raw.length&&(!f.roadBonus||paved[id(raw[b])]===road)&&clear(raw[a],raw[b+1],road,!road&&f.clearance[id(raw[a])]<.2))b++;
+  turns.push(raw[b]);a=b
+ }
+ const points=[turns[0]];
+ for(let k=1;k<turns.length-1;k++){
+  const a=turns[k-1],b=turns[k],z=turns[k+1];
+  let radius=Math.min(60,dist(a,b)*.48,dist(b,z)*.48),arc=[b];
+  for(;radius>=1;radius*=.5){
+   const toward=p=>({x:b.x+(p.x-b.x)*radius/dist(p,b),y:b.y+(p.y-b.y)*radius/dist(p,b)});
+   const l=toward(a),r=toward(z),candidate=[l];
+   const road=f.roadBonus&&paved[id(l)]&&paved[id(b)]&&paved[id(r)];
+   for(let j=1;j<=16;j++){
+    const t=j/16,v=1-t,p={x:v*v*l.x+2*t*v*b.x+t*t*r.x,y:v*v*l.y+2*t*v*b.y+t*t*r.y};
+    if(!clear(candidate[j-1],p,road))break;
+    candidate.push(p)
+   }
+   if(candidate.length===17){arc=candidate;break}
+  }
+  points.push(...arc)
+ }
+ if(turns.length>1)points.push(turns[turns.length-1]);
+ saved={points,hit,index:1};f.tracks.set(u,saved);return saved
+}
 function walk(u,f,speed,dt){
- const i=id(u),j=f.next[i];
- if((f===trade||f===orders)&&paved[i])speed*=1.5;
- if(j<0)return;
- const p=cells[j],d=dist(p,u);
- if(d>0){
-  const t=Math.min(1,speed*dt/d);
-  u.moved=performance.now();u.stride=(u.stride||0)+d*t;
-  if(Math.abs(p.x-u.x)>1)u.facing=Math.sign(p.x-u.x);
-  u.x+=(p.x-u.x)*t;u.y+=(p.y-u.y)*t}
+ const path=track(u,f);
+ let left=speed*dt*(f.roadBonus&&paved[id(u)]?1.5:1);
+ while(left>0&&path.index<path.points.length){
+  const p=path.points[path.index],d=dist(p,u),step=Math.min(left,d);
+  if(d>0){
+   u.moved=performance.now();u.stride=(u.stride||0)+step;
+   if(Math.abs(p.x-u.x)>.08*d)u.facing=Math.sign(p.x-u.x);
+   u.x+=(p.x-u.x)*step/d;u.y+=(p.y-u.y)*step/d
+  }
+  left-=step;if(step===d)path.index++
+ }
 }
 function nearest(p,list,range){
  let best=null;
@@ -1415,11 +1483,7 @@ function tick(dt){
 }
 function projectMid(w){return {x:(w.a.x+w.b.x)/2,y:(w.a.y+w.b.y)/2}}
 function trail(p,f,color){
- let i=id(p),points=[],hit;
- for(let n=0;n<600&&i!==f.goal&&i>=0;n++){
-  if(f.wallAt[i]){hit=cells[i];break}
-  points.push([cells[i].x,cells[i].y]);i=f.next[i]
- }
+ const {points:curve,hit}=track(p,f),points=curve.map(q=>[q.x,q.y]);
  c.setLineDash([6,8]);line(points,color,3);c.setLineDash([]);
  if(hit)label(hit.x,hit.y,'✦','#ffdc6f',24)
 }
