@@ -291,6 +291,16 @@ function keep(level){
   for(const x of [-27,-12,12,27])line([[x,9],[x,-21]],'#61391e',4);
   for(const x of [-20,20])slit(x,0,11);
   for(let i=0;i<6;i++)block(0,0,36+i*4,76-i*3,48-i*7,5,level===1?tile:teal,0,72-i*3,41-i*7);
+  for(let row=0;row<6;row++){
+   const y=-14-row*6,w=37-row*1.45;
+   line([[-w,y],[w,y]],level===1?'#864621':'#164851',1.6);
+   line([[-w,y-1],[w,y-1]],'#ffecaf60',.9);
+   for(let x=-w+5+row%2*4;x<w-1;x+=9)line([[x,y],[x+.5,y-5]],'#3b21163b',.8)
+  }
+  block(21,-4,43,9,10,18,stone,0);block(21,-4,61,11,12,3,iron,0);
+  poly([[-14,-12],[0,-27],[14,-12]],'#5f321f');
+  poly([[-10,-13],[0,-24],[10,-13]],'#edbe76');
+  oval(0,-17,2.8,2.8,'#654016');
   block(0,14,0,16,8,23,oak,0);line([[0,16],[0,-5]],'#462916',2);
   block(0,20,0,23,9,4,stone,0);flag(0,-51);
   if(level===2)for(const x of [-35,35])bastion(x,12,10,18,false);
@@ -890,6 +900,7 @@ function routes(){
 let rally;
 function income(){return buildings.reduce((n,b)=>n+(b.type===2?harvest(b):0),0)}
 function init(){
+ zoom=1;viewX=viewY=0;keys.clear();
  paths=[];refreshPaths();walls=[];buildings=[];gold=54;focus=0;used.clear();effects=[];targets=[];delivered=lost=0;march=escort=0;hallLevel=1;hp=100;day=1;night=false;ended=false;
  units=Array.from({length:5},(_,i)=>({x:740+i*10,y:517,hp:42,cool:0}));
  enemies=[];shots=[];carts=[];historyStack=[];rally={x:825,y:507};routes();magnify(1.5);showGroup(0);select(0);notice='';update()
@@ -1169,9 +1180,12 @@ mini.onpointerdown=e=>{
  viewY=H*((e.clientY-r.top)/r.height-.5/zoom);
  clampView();mouse=null
 };
+const terrainMini=document.createElement('canvas');
+terrainMini.width=330;terrainMini.height=186;
+terrainMini.getContext('2d').drawImage(land,0,0,330,186);
 function overviewMap(){
  const m=miniPen;
- m.drawImage(land,0,0,330,186);
+ m.drawImage(terrainMini,0,0);
  m.fillStyle='#192b2288';m.fillRect(0,0,330,186);
  for(const p of [...buildings,hall,...enemies,...carts,...units]){
   m.fillStyle=p===hall?'white':enemies.includes(p)?'#ff4837':carts.includes(p)||p.type===2?'#ffdc55':'#55e9dd';
@@ -1192,7 +1206,9 @@ function moveView(dt){
 }
 window.onkeydown=e=>{
  const key=e.key.toLowerCase();
- if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['w','a','s','d'].includes(key)){keys.add(key);return}
+ if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&['w','a','s','d'].includes(key)){
+  keys.add(key);if(!e.repeat)moveView(.045);return
+ }
  if(key===' '&&!el('box').open&&e.target===document.body){e.preventDefault();viewX=hall.x-W/zoom/2;viewY=hall.y-H/zoom/2;clampView()}
  if(el('box').open)return;
  if(e.ctrlKey&&e.key==='z'){e.preventDefault();undo()}
@@ -1497,6 +1513,7 @@ function draw(){
   label(effect.x,effect.y,buttons[effect.type])
  }
  for(const b of buildings){
+  if(!night&&b.type===2&&day>=3&&harvest(b)&&buildings.filter(f=>f.type===2&&harvest(f)&&dist(f,hall)>dist(b,hall)).length<(day>=10?2:1))label(b.x,b.y-51,'Raid risk','#ffcb7c',13);
   if(night&&b.type===2&&b.cargo&&!b.sent)label(b.x,b.y+25,b.raided?'Raided':b.durability+' HP',b.raided?'#ff9a78':'#fff4b2',13);
   if(!night&&b.type===2)label(b.x,b.y+28,harvest(b)?'+'+harvest(b):'Blocked','#ffeb97',12);
   if((mode===16&&(!mouse||dist(mouse,b)>23))||(!construction(mode)&&mode!==16&&mouse&&dist(mouse,b)<23))label(b.x,b.y-46,buttons[b.type]+' '+b.level)
@@ -1534,9 +1551,14 @@ function draw(){
   }
  }
 }
+// Advance in bounded steps even when the browser draws fewer frames.
 let last=0,lastUI=0;
 function frame(t){
- moveView(Math.min(.05,(t-last)/1000));tick(Math.min(.05,(t-last)/1000));last=t;c.save();c.scale(zoom*1100/W,zoom*620/H);c.translate(-viewX,-viewY);draw();c.restore();
+ const elapsed=last?Math.min(.5,(t-last)/1000):0;
+ last=t;
+ moveView(Math.min(.12,elapsed));
+ for(let left=elapsed;left>0;left-=.04)tick(Math.min(.04,left));
+ c.save();c.scale(zoom*1100/W,zoom*620/H);c.translate(-viewX,-viewY);draw();c.restore();
  if(t-lastUI>180){overviewMap();update();lastUI=t}
  requestAnimationFrame(frame)
 }
