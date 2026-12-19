@@ -121,6 +121,7 @@ dialog article{padding:10px 0;border-top:1px solid #ba905966}
 #intel{font:13px/1.45 Georgia;color:#f0e2c5;background:linear-gradient(100deg,#0e2223aa,#0d202033);border-left:2px solid #bc975a;padding:8px 10px;margin:auto 0}
 #intel b{display:block;color:#f4ca83;font:700 10px/1.6 system-ui;text-transform:uppercase;letter-spacing:.13em}
 @media(max-width:980px),(max-height:729px){#intel{display:none}}
+.iphone button{touch-action:manipulation}
 </style>
 <main><header><div class="brand"><canvas id="crest" width="100" height="110"></canvas><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford</small></div></div>
 <div id="stats"></div><button id="help" aria-label="How to play" title="How to play">?</button><button id="pauseRaid" aria-label="Pause or resume">Ⅱ</button><button id="pace" title="Battle speed (T)">1×</button><button id="sun">Start night</button></header>
@@ -128,6 +129,21 @@ dialog article{padding:10px 0;border-top:1px solid #ba905966}
 <footer><div id="tip"></div><span id="report"></span><button id="undoBuild" title="Undo construction (Ctrl+Z)">↶ Undo</button><button id="reset">Restart</button></footer></main>
 <dialog id="box"><h2 id="title"></h2><div id="copy"></div><button id="close">Continue</button></dialog>
 <script>
+// Keep Safari's page scale fixed during play. The camera has independent controls.
+if (/iPhone/i.test(navigator.userAgent)) {
+ document.documentElement.classList.add('iphone');
+ document.documentElement.style.touchAction='pan-x pan-y';
+ const preventZoom=e=>e.preventDefault();
+ for(const name of ['gesturestart','gesturechange','gestureend']){
+  document.addEventListener(name,preventZoom,{capture:true,passive:false});
+ }
+ document.addEventListener('touchmove',e=>{
+  if(e.touches.length>1)e.preventDefault();
+ },{capture:true,passive:false});
+ document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='touch'&&!e.isPrimary)e.stopPropagation();
+ },true);
+}
 const el=id=>document.getElementById(id), canvas=el('map'), ctx=canvas.getContext('2d');
 const W=1650,H=930,cols=W/10,rows=H/10, hall={x:825,y:465},dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let c=ctx,seed=343;
@@ -1542,7 +1558,7 @@ canvas.onpointermove=e=>{
  viewX=pan.viewX+(pan.x-e.clientX)*W/r.width/zoom;
  viewY=pan.viewY+(pan.y-e.clientY)*H/r.height/zoom;clampView()
 };
-canvas.onpointerup=e=>{pan=null;if(start)build(point(e))};
+canvas.onpointerup=e=>{if(e.pointerType==='touch'&&e.isPrimary===false&&/iPhone/i.test(navigator.userAgent))return;pan=null;if(start)build(point(e))};
 canvas.onpointercancel=()=>{pan=null;start=null};
 canvas.onpointerleave=()=>{if(!start)mouse=null};
 const mini=el('overviewMap'),miniPen=mini.getContext('2d');
