@@ -1123,12 +1123,10 @@ function tradeStart(){
   const guard=10*tradeAura(farm,'granary',16);
   const load={farm,value,guard,hp:24+guard,done:false};convoy.loads.push(load);
   if(!risky.includes(farm))continue;
-  const f=route(farm,true);
-  let i=starts.map(id).sort((a,b)=>f.scores[a]-f.scores[b])[0];
-  if(!Number.isFinite(f.scores[i]))continue;
-  // Approach from a real entrance, never spawn inside an enclosing wall.
-  while(D(cells[i],farm)>13&&f.next[i]>=0&&!blocks[f.next[i]])i=f.next[i];
-  const e=troop('Guards',cells[i],true);
+  const sides=waves[round-1],lane=sides[(size()-risky.indexOf(farm))%sides.length];
+  const entry=starts[lane],e=troop('Guards',entry,true);
+  // Risky shipments wait for the opening push. Distant farms still benefit from distance.
+  load.depart=clamp(D(entry,farm)/5.4+3.4,8,20);
   e.loot=true;e.load=load;e.hp=e.max=28+round*3;foes.push(e);
   const mark=tradeSign('Raid',true);mark.position.set(farm.x,5.7,farm.z);scene.add(mark);load.marker=mark;
   const badge=tradeSign('Loot',true);badge.position.y=3.7;e.mesh.add(badge)
@@ -1150,13 +1148,13 @@ function lootMove(e,dt){
   return true
  }
  if(load.done||escort>0)return false;
- walk(e,farm,4.8*dt);return true
+ walk(e,farm,5.4*dt);return true
 }
 function tradeTick(dt){
  convoy.clock+=dt;
  if(convoy.clock>=8||(!waiting&&!foes.some(e=>e.hp>0))){
   for(const load of convoy.loads){
-   if(load.done)continue;
+   if(load.done||convoy.clock<(load.depart||8)&&(waiting||foes.some(e=>e.hp>0)))continue;
    load.done=true;if(load.marker)scene.remove(load.marker);
    const mesh=templates.cart.clone(),p=load.farm,max=18+load.guard+(has(2)?8:0);
    const badge=tradeSign('+'+load.value+'g');badge.position.y=2.85;mesh.add(badge);scene.add(mesh);
@@ -1213,18 +1211,53 @@ function joint(p){
  const matches=walls.filter(w=>wall(w)&&(D(p,w.a)<.1||D(p,w.b)<.1));
  return !tower(p)&&matches.length>1&&matches.some(w=>Math.abs(Math.sin(angle(w)-angle(matches[0])))>.76)
 }
-function foot(w){
- if(w.a)return approach(w,4.6);
- const phi=Math.atan2(-w.z,-w.x);
- for(let offset of [0,.65,-.65,1.3,-1.3,pi,pi/2,-pi/2]){
-  const p=at(w,2.8,phi+offset);
-  if(!wet(p)&&!walls.some(a=>wall(a)&&near(p,a)<1.15))return p
- }
- return at(w,2.8,phi)
-}
+// A short flight serves up to two neighbouring parapets.
+let access=new Map();
 function approach(w,r){return at(mid(w),r,pi/2-angle(w))}
+function clearLanding(p){
+ return Math.abs(p.x)<83.8&&Math.abs(p.z)<53.8&&!wet(p)&&!blocks[id(p)]&&
+ !walls.some(w=>wall(w)&&near(p,w)<1.28)&&!lots.some(l=>D(l,p)<(l.t==='tower'?2.14:3.2))&&D(p,center)>5
+}
+function planStairs(){
+ const old=access;access=new Map();
+ const available=walls.filter(w=>w.t==='wall');
+ const home=route(center,false).scores;
+ const choices=new Map();
+ for(let w of available){
+  let opts=[];
+  for(let sign of [1,-1])for(let offset of [0,-.2,.2]){
+   let top=mix(w.a,w.b,.5+offset),base=at(top,3.12*sign,pi/2-angle(w));
+   if(!clearLanding(base)||tower(top)||walls.some(o=>o!==w&&wall(o)&&near(mix(top,base,.62),o)<1.05))continue;
+   let score=D(base,center)+Math.abs(offset)*5+(Number.isFinite(home[id(base)])?0:200);
+   opts.push({top,base,sign,source:w,score})
+  }
+  choices.set(w,opts.sort((a,b)=>a.score-b.score)[0])
+ }
+ for(let w of available.filter(w=>choices.get(w)).sort((a,b)=>choices.get(a).score-choices.get(b).score)){
+  if(access.has(w))continue;
+  let entry=choices.get(w);access.set(w,entry);
+  for(let p of [w.a,w.b]){
+   if(tower(p))continue;
+   let other=available.find(o=>!access.has(o)&&Math.min(D(p,o.a),D(p,o.b))<.18&&D(mid(o),entry.top)<14&&Math.abs(Math.sin(angle(o)-angle(w)))<.85);
+   if(other){access.set(other,{...entry,joint:p});break}
+  }
+ }
+ for(let s of squads)if(s.post?.a){
+  if(!access.has(s.post)){release(s);continue}
+  s.goal=foot(s.post);
+  for(let u of s.men)if(u.y<3){u.via=0;if(u.y>0&&old.get(s.post)?.source!==access.get(s.post).source)u.y=0}
+ }
+}
+function foot(w){
+ if(w.a)return access.get(w)?.base||approach(w,D(approach(w,3),center)<D(approach(w,-3),center)?3:-3);
+ const phi=Math.atan2(-w.z,-w.x);
+ const options=Array.from({length:24},(_,i)=>at(w,2.95,phi+i*pi/12)).filter(clearLanding);
+ const home=route(center,false).scores;
+ return options.sort((a,b)=>home[id(a)]-home[id(b)])[0]||at(w,2.95,phi)
+}
 let leaves=[];
 function rebuild(){
+ invalidate();planStairs();
  for(let item of leaves)scene.remove(item.obj);
  leaves=[];renderer.shadowMap.needsUpdate=true;
  if(fort){scene.remove(fort);fort.geometry.dispose()}
@@ -1249,7 +1282,12 @@ function rebuild(){
    if(w.t==='gate'){
     const obj=group(scene,p.x,0,p.z);obj.rotation.y=angle(w);leaves.push({obj,w,p,leaf:bridgeLeaf(obj)})
    }
-   if(w.t==='wall'&&D(w.a,w.b)>4)stair(o)
+   const entry=access.get(w);
+   if(entry?.source===w){
+    const flight=group(g,entry.top.x,0,entry.top.z);
+    flight.rotation.y=angle(w)+(entry.sign<0?pi:0);
+    const steps=group(flight,0,0,.41);steps.scale.set(.77,1,.59);stair(steps)
+   }
   }
  });scene.add(fort);invalidate()
 }
@@ -1324,10 +1362,13 @@ function release(s){
 }
 function postMove(s,u,i,v){
  const w=s.post,isTower=w.t==='tower',p=isTower?at(w,1,i*pi/2):mix(w.a,w.b,.5+(i-1.5)*Math.min(.21,1.45/D(w.a,w.b))),base=foot(w);
- if(!u.y&&D(u,base)>.82){walk(u,base,v);return}
+ const entry=access.get(w);
+ if(!u.y&&D(u,base)>.55){walk(u,base,v);return}
  let h=isTower?5:3;
- if(u.y<h){u.y=Math.min(h,u.y+v*.85);let q=mix(base,isTower?mix(base,w,.29):approach(w,1),u.y/h);u.x=q.x;u.z=q.z}
- else advance(u,p,v)
+ if(u.y<h){u.y=Math.min(h,u.y+v*.85);let q=mix(base,isTower?mix(base,w,.29):mix(base,entry.top,.68),u.y/h);u.x=q.x;u.z=q.z}
+ else if(entry?.joint&&!u.via){
+  advance(u,entry.joint,v);if(D(u,entry.joint)<.15)u.via=1
+ }else advance(u,p,v)
 }
 function closest(u,list,r){let best;for(let a of list)if(a.hp>0&&D(a,u)<r){best=a;r=D(a,u)}return best}
 function hit(u,e,dmg,delay){
@@ -1498,7 +1539,7 @@ function ui(){
  let maxSquads=cap();
  $('army').innerHTML='<small>Watch · '+squads.length+' / '+maxSquads+'</small>';
  squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chosen=i;tab='Orders';tool='Hold';ui()},chosen===i));
- $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move.</p>');
+ $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move or post archers.</p>');
  for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=menu[n][0];ui()},n===tab,night&&!['Orders','Powers'].includes(n));
  btn('tabs','Undo',back,false,!undo.length||night);
  populate();mapDraw()
@@ -1531,22 +1572,34 @@ function pick(e){
 }
 function order(e,p,t){
  let s=squads[chosen],u=s.men.find(a=>a.hp>0);if(!u)return notice('Squad returns at dawn.');
- if(wet(p)||Math.abs(p.x)>84||Math.abs(p.z)>54)return notice('Choose dry ground inside the valley.');
+ if(t!=='Post'&&(wet(p)||Math.abs(p.x)>84||Math.abs(p.z)>54))return notice('Choose dry ground inside the valley.');
  let post;
  if(t==='Post'){
   post=pick(e);
   if(!['Archers','Crossbows'].includes(s.t))return notice('Only foot archers and crossbows can climb.');
-  if(!post||!['wall','tower'].includes(post.t)||post.a&&D(post.a,post.b)<4.1)return notice('Choose a tower or a long wall with stairs.');
+  if(!post||!['wall','tower'].includes(post.t)||post.a&&!access.has(post))return notice('Choose a tower or a wall with space for stair access.');
   if(squads.some(a=>a!==s&&a.post===post))return notice('Already occupied.');
   p=foot(post)
  }
- if(!isFinite(route(p,false).scores[id(s.post?foot(s.post):u.down?.exit||u)])||blocks[id(p)]?.t==='wall'||wet(p))return notice('Route blocked · Fit a gate or choose another point.');
+ const from=s.post?foot(s.post):u.down?.exit||u;
+ const pass=q=>!wet(q)&&(!blocks[id(q)]||blocks[id(q)].t==='gate'&&D(project(q,blocks[id(q)]),mid(blocks[id(q)]))<1.25);
+ const around=q=>cells.filter(v=>D(v,q)<2.6&&pass(v)).sort((a,b)=>D(a,q)-D(b,q));
+ const start=pass(from)?from:around(from)[0];
+ if(!start)return notice('Give the squad a clear starting point.');
+ const reach=route(start,false).scores;
+ if(!post&&!pass(p))p=around(p).find(v=>Number.isFinite(reach[id(v)]))||p;
+ if(!pass(p)||!Number.isFinite(reach[id(p)]))return notice('No open route · Check for a closed enclosure or missing gate.');
  if(t==='Patrol'&&patrolStart&&D(p,patrolStart)<4)return notice('Choose points farther apart.');
  if(t==='Patrol'&&!patrolStart){patrolStart=p;return notice('Now choose the second patrol point.')}
- if(s.post)release(s);s.goal=p;s.order=t;s.post=post;s.other=patrolStart;ui()
+ if(s.post)release(s);for(let m of s.men)m.via=0;s.goal=p;s.order=t;s.post=post;s.other=patrolStart;ui()
 }
 function place(e,p){
- if(tab==='Orders'||e.button===2)return order(e,p,e.button===2?'Hold':tool);
+ if(tab==='Orders'||e.button===2){
+  const hit=pick(e),archer=['Archers','Crossbows'].includes(squads[chosen].t);
+  const onDeck=hit&&(hit.t==='tower'?D(ground(e,5),hit)<2.35:hit.t==='wall'&&near(ground(e,3),hit)<1.45);
+  if(archer&&onDeck&&(e.button===2||tool==='Hold'))return order(e,p,'Post');
+  return order(e,p,e.button===2?'Hold':tool)
+ }
  if(tab==='Powers'){if(!night)return notice('Use powers during raids.');if(castSpell(tool,p)){tab='Orders';tool='Hold';ui()}return}
  if(night||tab==='Recruit'||!tool)return;
  if(tool==='Path')return layRoad(p);
@@ -1626,7 +1679,7 @@ function decoration(m,l){
 const storageKey='bracken.3d.1';
 function save(){
  if(!saving||night||over)return;
- const watch=squads.map(s=>({t:s.t,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,down:u.down}))}));
+ const watch=squads.map(s=>({t:s.t,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,via:u.via,down:u.down}))}));
  try{localStorage.setItem(storageKey,JSON.stringify({level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
  catch{saving=false;notice('Storage unavailable · keep this tab open')}
 }
@@ -1757,7 +1810,7 @@ function popup(title,msg){
  $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restart()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · 18 raids','Click the minimap to move. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids.<p>Build a tower near the western wall and protect a farm. Carts depart eight seconds into an attack. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep in Village from days 3, 6, 10 and 14. Press U to improve structures and walls. Hold Shift to target the underlying wall. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
+$('help').onclick=()=>popup('Bracken Ford · 18 raids','Click the minimap to move. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids.<p>Build a tower near the western wall and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep in Village from days 3, 6, 10 and 14. Press U to improve structures and walls. Hold Shift to target the underlying wall. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u){
  const y=u.y||((Math.abs(u.x+33)<6&&Math.abs(u.z)<3)?.22+.32*Math.cos((u.x+33)*pi/12):.06);
  u.mesh.visible=u.hp>0;u.mesh.position.set(u.x,y+(u.moving?.12*Math.abs(Math.sin(u.stride)):0),u.z)
