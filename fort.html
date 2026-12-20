@@ -8,9 +8,10 @@ footer{bottom:14px;left:50%;transform:translateX(-50%);max-width:98vw;flex-direc
 dialog{max-width:min(480px,94vw);color:inherit;line-height:1.5;padding:24px!important}dialog::backdrop{background:#14262180}dialog h2{margin:0;color:#ffda8a}dialog button{margin:6px 3px}#fatal{position:absolute;top:44%;left:25%;width:50%;text-align:center}
 @media(max-width:1030px){#view{top:92px;bottom:auto}#stats{gap:9px}#stats span{min-width:0;font-size:14px}#army{width:135px}#army img{width:28px}header{gap:4px}h1{font-size:16px}#tabs button{white-space:nowrap;padding:5px}#tools button{min-width:74px}}
 @media(max-width:720px){header{left:2px;right:2px;top:2px;flex-wrap:wrap;padding:5px!important}header>div:first-child,#army p,#army img{display:none}#army{left:3px;width:100px;padding:4px;top:104px}#view{right:3px;top:104px;width:62px}#tools img{height:34px}#tabs{overflow:auto;max-width:94vw}#hint{bottom:156px}footer{bottom:4px}#toast{top:82px}}
+#army{max-height:calc(100vh - 310px);overflow:auto}#atlas{position:absolute;top:99px;right:14px;width:186px;text-align:center;padding:6px}#mini{width:100%;cursor:crosshair;border-radius:6px;margin-bottom:4px}#tools strong{font-size:32px;display:block;color:#e7b76f}#tools button.active strong{color:#12413f}#tools .muted{opacity:.66}#tools button{min-height:47px}#tools,#tabs{max-width:min(96vw,calc(100vw - 290px));overflow-x:auto}#tabs button{white-space:nowrap} @media(max-width:1030px){#atlas{right:8px;top:250px;width:122px}#tabs,#tools{max-width:94vw}}@media(max-width:720px){#atlas{display:none}#tools button{min-width:67px}}
 </style>
 <header class=panel><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford · 3D</small></div><div id=stats></div><button id=help>Guide</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></header>
-<div id=army class=panel></div><div id=toast hidden></div><div id=hint></div>
+<div id=atlas class=panel><canvas id=mini width=360 height=240></canvas><small id=mapText></small></div><div id=army class=panel></div><div id=toast hidden></div><div id=hint></div>
 <footer class=panel><div id=tabs></div><div id=tools></div></footer>
 <div id=view class=panel><button id=left title="Rotate left">↶</button><button id=right title="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=home>Centre</button></div>
 <dialog class=panel id=modal></dialog><div id=fatal class=panel>Carving the valley…</div>
@@ -29,18 +30,19 @@ function shape(parent,x,y,z,color,key,make){
 function box(parent,x,y,z,w,h,d,color){let m=shape(parent,x,y,z,color,'cube',()=>new T.BoxGeometry());m.scale.set(w,h,d);return m}
 function cyl(parent,x,y,z,rt,rb,h,n,color){let r=Math.max(rt,rb)||1;let m=shape(parent,x,y,z,color,[rt/r,rb/r,n].join(','),()=>new T.CylinderGeometry(rt/r,rb/r,1,n));m.scale.set(r,h,r);return m}
 // Bracken Ford. Shared, deterministic relief and surface colours for the valley.
-function landscape(parent){
+function landscape(parent,clearings=[]){
  let seed=19831;
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rnd()*a.length)],{sin,cos,PI,abs,max,min}=Math;
  const river=z=>-33+3*sin(z*.16);
- const west=x=>x<-39?2.3*sin((x+39)*.30)**2:x<-27?0:-3.3*sin((x+27)*PI/27)**2;
- const east=x=>3.2*sin(x*.133)*sin(x*.095);
- const south=z=>-3.7*sin(z*.14)*sin(z*.089);
- const lane=(x,z)=>abs(z-(x<=0?west(x):east(x)))<2.05||z>0&&abs(x-south(z))<2;
+ const taper=t=>min(1,max(0,(81-abs(t))*.1));
+ const west=x=>x<-39?taper(x)*2.3*sin((x+39)*.25)**2:x<-27?0:-3.3*sin((x+27)*PI/27)**2;
+ const east=x=>taper(x)*3.2*sin(x*.133)*sin(x*.095);
+ const route=z=>min(1,max(0,(52-abs(z))*.1))*(z<0?4.3*sin(z*.14)*sin(z*.078):-3.7*sin(z*.14)*sin(z*.089));
+ const lane=(x,z)=>abs(z-(x<=0?west(x):east(x)))<2.05||abs(x-route(z))<2;
  const height=(x,z)=>{
-  const v=max(0,abs(x)-55,abs(z)-34);
-  return v*v*.092*(1+.33*sin(x*.49+z*.23)+.15*sin(x*1.22-z*.41))*min(1,max(0,(abs(x-river(z))-3.8)*.5),max(0,(abs(z-(x<=0?west(x):east(x)))-2.5)*.33),z>0?max(0,(abs(x-south(z))-2.5)*.36):1);
+  const v=max(0,abs(x)-84,abs(z)-54);
+  return v*v*.092*(1+.33*sin(x*.49+z*.23)+.15*sin(x*1.22-z*.41))*min(1,max(0,(abs(x-river(z))-3.8)*.5),max(0,(abs(z-(x<=0?west(x):east(x)))-2.5)*.33),max(0,(abs(x-route(z))-2.5)*.36));
  };
  const pos=[],rgb=[],colour=new THREE.Color();
  function tri(a,b,d,tone,gain=1){
@@ -53,21 +55,24 @@ function landscape(parent){
  function strip(prev,next,palette){
   for(let k=0;k<palette.length;k++)quad(prev[k],next[k],next[k+1],prev[k+1],palette[k],.94+rnd()*.12)
  }
- const grass=[0x7da44a,0x8eaf51,0x9cbc58,0xa5c05c,0xacc462];
+ const grass=[0x729644,0x83a547,0x97b552,0x9fbb55,0xaac45d];
+ const heath=[0x668b4a,0x79a359,0x8db05b,0x97b761,0xabc96d];
+ const orchard=[0x8d9344,0xa6aa49,0xb3b956,0xbabd5c,0xc3c565];
  for(let side of [-1,1]){
   let prev;
-  const cols=side===1?58:15;
-  for(let j=0;j<=64;j++){
-   const z=j*1.25-40,row=[];
+  const cols=side===1?67:31;
+  for(let j=0;j<=80;j++){
+   const z=j*1.5-60,row=[];
    for(let k=0;k<=cols;k++){
     const shore=river(z)+side*3.48;
-    const x=shore+(side*60-shore)*k/cols;
+    const x=shore+(side*90-shore)*k/cols;
     const edge=k===0||k===cols;
-    const X=x+(edge?0:(rnd()-.5)*.82),Z=z+(edge||!j||j===64?0:(rnd()-.5)*.77);
+    const X=x+(edge?0:(rnd()-.5)*.82),Z=z+(edge||!j||j===80?0:(rnd()-.5)*.77);
     row.push([X,height(X,Z),Z]);
     if(j&&k){
      const noise=2.6+.61*sin(x*.31+z*.22)+.5*sin(z*.49-x*.11)+.31*cos(x*.97+z*.4)+rnd()*.68;
-     const tone=grass[min(4,max(0,Math.floor(noise-height(X,Z)*1.28)))];
+     const biome=(X<-37||Z<-32+sin(X*.17)*3)?heath:(X>35&&Z>16+sin(X*.2)*4)?orchard:grass;
+     const tone=biome[min(4,max(0,Math.floor(noise-height(X,Z)*1.28)))];
      const a=prev[k-1],b=row[k-1],d=row[k],e=prev[k];
      if(side===1)quad(a,b,d,e,tone,.95+rnd()*.1);else quad(e,d,b,a,tone,.95+rnd()*.1)
     }
@@ -77,16 +82,16 @@ function landscape(parent){
  }
  // The banks slope into a jade channel, with lighter shoals.
  let prev;
- for(let j=0;j<=64;j++){
-  const z=j*1.25-40,x=river(z),s=sin(z*1.6)*.13;
+ for(let j=0;j<=80;j++){
+  const z=j*1.5-60,x=river(z),s=sin(z*1.6)*.13;
   const row=[[-3.48,0],[-3.16+s,.03],[-2.95,-.21],[-2.53+s,-.23],[-1.64+s,-.23],[.82+s,-.23],[2.24+s,-.23],[2.96,-.21],[3.18+s,.04],[3.48,0]].map(([u,y])=>[x+u,y,z]);
   if(j)strip(prev,row,[0x7b9f47,0xc8af75,0x97d3b7,0x54bcb3,0x308fa1,0x399eaa,0x71c6b7,0xc3ae78,0x7f9c40]);
   prev=row;
  }
  // Cutaway soil and timber frame.
  for(let i=0;i<4;i++){
-  const edge=t=>i===0?[-60,t*80-40]:i===1?[t*120-60,40]:i===2?[60,40-t*80]:[60-t*120,-40];
-  const n=i%2?90:64;
+  const edge=t=>i===0?[-90,t*120-60]:i===1?[t*180-90,60]:i===2?[90,60-t*120]:[90-t*180,-60];
+  const n=i%2?120:80;
   for(let j=0;j<n;j++){
    const [x,z]=edge(j/n),[u,v]=edge((j+1)/n);
    const h=(a,b)=>abs(a-river(b))<3?-.23:height(a,b);
@@ -94,9 +99,9 @@ function landscape(parent){
    quad(top,next,[u,-2,v],[x,-2,z],pick([0x91704a,0x926946,0x886747]));
   }
  }
- box(parent,0,-2.23,0,120.65,.55,80.65,0x623923);
- box(parent,0,-2.58,0,121,.17,81,0xc79146);
- box(parent,0,-3.09,0,121.4,.9,81.4,0x4e3326);
+ box(parent,0,-2.23,0,180.65,.55,120.65,0x623923);
+ box(parent,0,-2.58,0,181,.17,121,0xc79146);
+ box(parent,0,-3.09,0,181.4,.9,121.4,0x4e3326);
  function road(a,b,curve,vertical=false){
   let prev;
   for(let j=0;j<=b-a;j++){
@@ -111,20 +116,20 @@ function landscape(parent){
    }
   }
  }
- road(-60,-38,west);road(-28,0,west);road(0,60,east);road(0,40,south,true);
+ road(-90,-38,west);road(-28,0,west);road(0,90,east);road(-60,60,route,true);
  const stone=[0x827e6a,0xa59c82,0xc3b999];
  function rock(x,y,z,r){
   const pebble=cyl(parent,x,y+.19*r,z,.49*r,r,r*.82,6,pick(stone));
-  pebble.rotation.set(rnd()*.4,rnd()*6,rnd()*.6-.3);pebble.scale.z=.69
+  pebble.rotation.set(rnd()*.4,rnd()*6,rnd()*.6-.3);pebble.scale.z*=.69
  }
- for(let i=0;i<260;i++){
-  const z=rnd()*78-39,x=river(z)+(rnd()-.5)*5;
+ for(let i=0;i<390;i++){
+  const z=rnd()*118-59,x=river(z)+(rnd()-.5)*5;
   if(abs(z)<3)continue;
   const w=.011+rnd()*.048,d=.13+rnd()*.89,l=.48*cos(z*.16);
   quad([x-w,-.2,z],[x+l*d,-.2,z+d],[x+w,-.2,z],[x-l*d*.4,-.2,z-d*.4],pick([0xb3f1d9,0x79bfc2,0x5ebcbe]))
  }
- for(let i=0;i<110;i++){
-  const z=rnd()*79-39,x=river(z)+(rnd()<.5?-1:1)*(2.4+rnd()*1.1);
+ for(let i=0;i<165;i++){
+  const z=rnd()*118-59,x=river(z)+(rnd()<.5?-1:1)*(2.4+rnd()*1.1);
   if(abs(z)<3.4)continue;
   if(i%3===0)rock(x,-.15,z,.24+rnd()*.53);
   else if(i%3===1){
@@ -136,8 +141,8 @@ function landscape(parent){
   }
  }
  // Wildflower drifts and tapered grass blades.
- for(let i=0;i<850;i++){
-  const X=rnd()*118-59,Z=rnd()*78-39;
+ for(let i=0;i<1460;i++){
+  const X=rnd()*178-89,Z=rnd()*118-59;
   const flower=pick([0xffefb7,0xf9c244,0xfff6db,0xe58a64,0xb48bd9]);
   for(let k=0;k<7;k++){
    const x=X+(rnd()-.5)*2,z=Z+(rnd()-.5)*1.5;
@@ -145,7 +150,7 @@ function landscape(parent){
    const y=height(x,z)+.035,h=.1+rnd()*.34;
    const tone=pick([0x739537,0x86a83d,0xc9da72,0xb8ca5d]);
    const a=[x-.075,y,z],b=[x+.075,y,z],d=[x+.15,y+h,z+.05];
-   tri(a,d,b,tone);tri(a,b,d,tone);
+   tri(a,d,b,tone);
    if(k<4&&i%4===0){
     const r=.062+rnd()*.06;
     quad([x-r,y+h,z],[x,y+h,z+r],[x+r,y+h,z],[x,y+h,z-r],flower);
@@ -153,7 +158,7 @@ function landscape(parent){
   }
  }
  function tree(x,z,r){
-  const y=height(x,z)-.14;
+  const y=height(x,z)-.22;
   cyl(parent,x,y+r*.8,z,.13*r,.23*r,1.6*r,7,0x754627);
   if(rnd()<.56){
    const tones=pick([[0x254e3c,0x31694a,0x508349],[0x235849,0x2d7556,0x488454],[0x456332,0x568037,0x799c3d]]);
@@ -167,11 +172,63 @@ function landscape(parent){
    }
   }
  }
+ // River moorings lie entirely within the unbuildable bank strip.
+ for(const [z,dir] of [[-23,1],[31,-1]]){
+  const dock=group(parent,river(z),0,z);dock.rotation.y=dir<0?PI:0;
+  for(let j=0;j<7;j++)box(dock,1.21+j*.36,.012,0,.342,.16,1.73,pick([0x855432,0xab7640,0xb88c58]));
+  for(let x of [1.24,2.84])for(let dz of [-.79,.79]){
+   cyl(dock,x,-.02,dz,.107,.125,.83,7,0x63472d);
+   cyl(dock,x,.372,dz,.13,.13,.09,7,0xe2cf88)
+  }
+  const boat=group(dock,.14,-.195,.19);boat.rotation.y=-.18;
+  for(let j of [-1,1]){
+   box(boat,j*.48,.17,0,.12,.34,2.13,0x783d29);
+   box(boat,j*.48,.35,0,.13,.064,2.13,0xd79852);
+   for(let k of [-1,1])box(boat,j*.24,.16,k*1.47,.13,.34,1.03,0x975731).rotation.y=-k*j*.5
+  }
+  box(boat,0,.07,0,.94,.15,2.32,0x613923);
+  for(let dz of [-.63,0,.63])box(boat,0,.28,dz,.91,.086,.2,0xe2b06d);
+  box(boat,.02,.43,.15,.072,.081,3.33,0xf2d490).rotation.y=.52
+ }
+ // Brass-bound waystones signal all four passes.
+ for(const [x,z,angle] of [[-86,0,PI/2],[86,0,-PI/2],[0,-56,0],[0,56,PI]]){
+  const pass=group(parent,x,0,z);pass.rotation.y=angle;
+  for(const side of [-1,1]){
+   const pillar=group(pass,side*3.16,0,0);
+   box(pillar,0,.21,0,1.47,.62,1.47,0x81725c);
+   box(pillar,0,1.31,0,1.1,1.88,1.1,0xd5b98b);
+   box(pillar,0,2.23,0,1.41,.21,1.41,0xf2d49f);
+   box(pillar,0,2.43,0,1.25,.19,1.25,0x665340);
+   cyl(pillar,0,2.85,0,.39,.42,.72,6,0xffbe54);
+   cyl(pillar,0,3.39,0,.05,.77,.49,6,0x33434a);
+   for(let i of [-1,1]){
+    box(pillar,0,1.52,i*.58,.72,1.15,.07,0x9c3828);
+    box(pillar,0,1.52,i*.62,.32,.32,.05,0xf5c65e).rotation.z=PI/4
+   }
+   for(let j=1;j<6;j++){
+    const s=3.18+j*.72,b=angle===0||angle===PI?height(x+side*s*cos(angle),z):height(x,z-side*s*sin(angle));
+    rock(x+side*s*cos(angle),b,z-side*s*sin(angle),.45+rnd()*.53)
+   }
+  }
+ }
+ // Folded high-country outcrops above the northern firs.
+ for(const [cx,cz] of [[-65,-57],[24,-57],[59,-57],[87,33],[-87,22]]){
+  for(let j=-4;j<=4;j++){
+   const north=cz<0,x=cx+(north?j*1.56:rnd()),z=cz+(north?rnd():j*1.56);
+   const r=1.14+rnd()*1.29,h=2.8+rnd()*3.3+2.4*(1-abs(j)*.25);
+   const g=group(parent,x,height(x,z)-.92,z);g.rotation.y=rnd()*2;
+   cyl(g,0,h*.37,0,r*.62,r,h*.74,6,pick([0x77796d,0x68716b,0x89908a]));
+   cyl(g,0,h*.87,0,r*.29,r*.62,h*.26,6,pick([0xa8a38c,0xb6b3a3,0xc8bfa8]));
+   if(h>6.1)cyl(g,0,h*1.02,0,.07,r*.38,h*.14,6,0xe6e4cc)
+  }
+ }
  const trees=[];
- for(let i=0;i<800;i++){
-  const x=rnd()*116-58,z=rnd()*76-38,r=.53+rnd()**1.6*1.47;
-  if(abs(x)<31+r&&abs(z)<24+r||abs(x-river(z))<4.2+r||abs(z)<5||z>0&&abs(x)<7)continue;
-  if(abs(x)<48&&abs(z)<30&&rnd()<.83)continue;
+ for(let i=0;i<2400;i++){
+  const x=rnd()*176-88,z=rnd()*116-58,r=.59+rnd()**1.65*1.32;
+  if(abs(x-river(z))<4.2+r||abs(z)<5||abs(x)<7)continue;
+  if(clearings.some(p=>(p.x-x)**2+(p.z-z)**2<((p.r||4)+r)**2))continue;
+  const inset=min(84-abs(x),54-abs(z));
+  if(inset>9||inset>0&&rnd()<.84)continue;
   if(sin(x*.29+z*.19)+cos(z*.54)<-.35||trees.some(([X,Z,R])=>(x-X)**2+(z-Z)**2<(r+R)**2*.91))continue;
   trees.push([x,z,r]);tree(x,z,r);
   if(rnd()<.34)rock(x+r,height(x+r,z),z,r*.68)
@@ -629,6 +686,216 @@ function soldier(parent,type,enemy=false){
  }
  return base
 }
+// Carved craft halls, engines and supply wagons. Local front faces +Z.
+function extraModel(parent,t,level=1){
+ const g=group(parent),pi=Math.PI,wood='#70432d',oak='#b27442',tan='#d6a365',slate='#174855',teal='#1a8988',sea='#54c2b9',red='#b13c24',clay='#e57736',cream='#fff0c7',stone='#d8bd93',ash='#917461',iron='#333d49',steel='#8ca7b0',gold='#faba42',pale='#ffe995',dark='#27242a';
+ const b=(...a)=>box(g,...a),c=(...a)=>cyl(g,...a);
+ const wheel=(x,y,z,r,side=false)=>{
+  const axle=group(g,x,y,z);axle.rotation[side?'z':'x']=pi/2;
+  for(let [i,col] of [iron,tan,wood].entries())cyl(axle,0,0,0,r*(1-.13*i),r*(1-.13*i),.1+i*.022,12,col);
+  for(let i=0;i<4;i++)box(axle,0,0,0,1.57*r,.17,r*.13,oak).rotation.y=i*pi/4;
+  cyl(axle,0,0,0,.21*r,.21*r,.21,8,gold)
+ };
+ function barrel(x,z,r,col=oak,y=0){
+  c(x,y+.65*r,z,r,r*.93,r*1.3,10,col);
+  for(let h of [.24,1.16])c(x,y+h*r,z,r*1.012,r*1.012,.15*r,10,wood)
+ }
+ function pennant(x,y,z){
+  b(x,y+.67,z,.09,1.54,.09,wood);c(x,y+1.54,z,0,.13,.24,6,gold);
+  b(x+.48,y+1.14,z,.95,.57,.084,teal);b(x+.45,y+1.14,z,.27,.27,.106,pale).rotation.z=pi/4
+ }
+ if(t==='cart'){
+  b(0,.38,0,1.06,.2,1.31,wood);
+  for(let s of [-1,1]){
+   wheel(s*.586,.36,-.04,.34,true);
+   b(s*.497,.65,0,.1,.45,1.32,tan);
+   b(0,.647,s*.61,.96,.45,.1,oak);
+   for(let k of [-1,1])b(s*.48,.66,k*.6,.12,.59,.114,iron)
+  }
+  for(let i of [-1,1])barrel(i*.206,-.24,.21,gold,.75);
+  b(0,.94,.22,.83,.39,.48,cream);
+  b(0,.969,.22,.12,.38,.51,red);
+  return g
+ }
+ if(t==='spikes'||t==='tar'){
+  const tar=t==='tar';
+  c(0,.09,0,2.86,3,.16,12,tar?ash:wood);
+  c(0,.18,0,2.62,2.7,.07,12,tar?'#312b36':oak);
+  for(let i=0;i<12;i++){
+   let a=i*pi/6;
+   b(Math.sin(a)*2.77,.25,Math.cos(a)*2.77,1.34,.21,.29,i%2?tan:ash).rotation.y=a
+  }
+  for(let i=0;i<19;i++){
+   let a=i*2.4,r=Math.sqrt(i)*.5,x=r*Math.sin(a),z=r*Math.cos(a);
+   if(tar)c(x,.22,z,.08+(i%4)*.038,.25,.05,8,i%4?'#514654':'#bc783e');
+   else{
+    c(x,.55,z,.112,.17,.82,6,wood);
+    c(x,.98,z,.006,.18,.46+level*.11,5,level===1?cream:steel)
+   }
+  }
+  if(tar)for(let s of [-1,1])barrel(s*1.77,-1.3,.46,iron);
+  return g
+ }
+ const magic={frost:['#67def4','#e4ffff','#208cad'],coil:['#ba99ff','#ffe9ff','#694596'],venom:['#9edd4c','#f1ff93','#548931'],beacon:['#ff962b','#ffef84','#bc4220']};
+ if(magic[t]||['longbow','ballista','catapult','mortar'].includes(t)){
+  const h=(t==='longbow'?4.7:magic[t]?3.2:1.3)+.52*(level-1);
+  c(0,.27,0,1.84,2.08,.54,10,ash);
+  c(0,h*.5,0,1.37,1.77,h,10,level===1?stone:cream);
+  for(let y of [.55,h-.26,h])c(0,y,0,y===h?1.94:1.73,1.72,.22,10,y===h?oak:level===3?gold:ash);
+  if(h>2)for(let i=0;i<5;i++){
+   const m=group(g);m.rotation.y=i*2*pi/5;
+   box(m,0,h-.98,1.57,.19,.72,.13,slate);
+   box(m,0,h-.54,1.58,.45,.11,.18,cream)
+  }
+  if(level>1)for(let i=0;i<8;i++){
+   let a=pi*i/4;
+   b(1.72*Math.sin(a),h+.33,1.72*Math.cos(a),.61,.53,.31,level===3?cream:stone).rotation.y=a
+  }
+  if(magic[t]){
+   const [glint,shine,shade]=magic[t];
+   c(0,h+.38,0,1.22,.71,.66,10,iron);
+   c(0,h+.74,0,1.29,1.29,.15,12,gold);
+   if(t==='beacon'){
+    for(let i=0;i<7;i++){
+     let a=2.4*i,r=i?.66:0,f=1.14+.46*(i%3);
+     c(Math.sin(a)*r,h+.82+f/2,Math.cos(a)*r,.01,.56,f,6,i%2?glint:shade)
+    }
+    c(0,h+2.07,0,0,.57,2.72,6,shine)
+   }else if(t==='coil'){
+    c(0,h+1.62,0,.32,.5,2,8,iron);
+    for(let i=0;i<5;i++)c(0,h+.95+i*.34,0,.96-.08*i,.96-.08*i,.18,10,i%2?glint:gold);
+    c(0,h+2.85,0,.72,.24,.78,8,shade);c(0,h+3.52,0,.06,.72,.63,8,shine)
+   }else if(t==='venom'){
+    c(0,h+1.1,0,1.26,.88,.7,10,shade);c(0,h+1.5,0,1.29,1.29,.2,10,iron);
+    c(0,h+1.61,0,1.07,1.07,.12,10,glint);
+    for(let j=0;j<6;j++)c(Math.sin(j*2)*.66,h+1.75+j*.19,Math.cos(j*2)*.55,.12,.23,.29,7,j%2?glint:shine)
+   }else{
+    for(let j=-1;j<=1;j++){
+     let m=group(g,j*.59,h+.81,0);m.rotation.z=-j*.33;
+     const len=j?1.34:2.22;
+     cyl(m,0,len*.5,0,.49,.31,len,5,j?shade:glint);cyl(m,0,len+.45,0,.02,.49,.9,5,shine)
+    }
+   }
+  }else if(t==='longbow'){
+   for(let i of [-1,1])for(let j of [-1,1])b(i*1.07,h+1.25,j*1.07,.2,2.5,.2,wood);
+   for(let k=0;k<4;k++){
+    const a=k*pi/2;
+    b(Math.sin(a)*1.13,h+.69,Math.cos(a)*1.13,2.58,.86,.15,oak).rotation.y=a
+   }
+   c(0,h+2.4,0,1.31,2.41,1.02,4,teal).rotation.y=pi/4;
+   c(0,h+3.45,0,.04,1.52,1.14,4,slate).rotation.y=pi/4;
+   pennant(0,h+3.82,0)
+  }else{
+   c(0,h+.29,0,1.16,1.31,.44,10,iron);
+   for(let k of [-1,1]){
+    b(.78*k,h+.87,0,.29,1.43,1.24,wood);
+    wheel(k*.99,h+1.25,0,.45,true)
+   }
+   const m=group(g,0,h+1.31,0);
+   if(t==='ballista'){
+    m.rotation.x=-.24;
+    box(m,0,0,0,.55,.41,3.79,oak);
+    box(m,0,.32,.26,.13,.15,4.13,steel);
+    for(let s of [-1,1]){
+     box(m,s*1.14,.04,.97,.25,.23,2.39,wood).rotation.y=-s*1.19;
+     box(m,s*1.13,.11,-.46,.061,.06,3,cream).rotation.y=s*.85
+    }
+    cyl(m,0,.33,2.48,0,.32,.72,4,iron).rotation.x=pi/2
+   }else if(t==='mortar'){
+    m.rotation.x=.66;
+    cyl(m,0,.89,0,.72,.84,2.36,10,iron);
+    for(let j of [.22,1.83])cyl(m,0,j,0,.81,.81,.19,10,gold);
+    cyl(m,0,2.09,0,.52,.52,.04,10,dark)
+   }else{
+    m.rotation.x=-.66;
+    box(m,0,.82,0,.32,4.49,.36,oak);
+    box(m,0,-1.02,0,1.17,.86,.79,iron);
+    cyl(m,0,2.96,0,.63,.32,.49,8,wood);
+    cyl(m,0,3.22,0,.41,.52,.55,8,steel)
+   }
+  }
+  return g
+ }
+ // Service yards share the same joinery; badges and machinery identify trades.
+ c(0,.08,0,2.98,3.04,.18,12,'#c7aa73');
+ if(t==='granary'){
+  for(let s of [-1,1]){
+   let x=s*1.07,h=(s===1?3.27:2.45)+level*.44;
+   c(x,h*.5,0,1,1,h,12,s<0?tan:cream);
+   for(let y of [.41,h*.56,h-.19])c(x,y,0,1.055,1.055,.17,12,wood);
+   c(x,h+.49,0,.08,1.25,1.22,12,level===3?teal:clay);
+   c(x,h+1.12,0,.08,.2,.22,8,gold);
+   b(x,1.17,1,.85,1.65,.15,wood);b(x,1.24,1.11,.6,1.39,.12,oak)
+  }
+  for(let j=-1;j<=1;j++)barrel(j*.82,1.79,.43,gold,.14)
+ }else if(t==='drill'){
+  for(let s of [-1,1]){
+   b(s*1.26,1.27,-1.06,.18,2.6,.2,wood);
+   for(let j=0;j<4;j++)c(s*1.26,1.83,-.93+.09*j,.91-.23*j,.91-.23*j,.14,12,[wood,red,cream,gold][j]).rotation.x=pi/2
+  }
+  b(0,1.14,1.09,.19,2.12,.21,wood);b(0,1.56,1.09,2.22,.21,.21,wood);
+  barrel(0,1.09,.5,tan,.78);c(0,2.01,1.09,.32,.4,.64,8,gold);
+  for(let s of [-1,1])pennant(s*1.72-.45,0,1.54)
+ }else{
+  const h=2.16+(level-1)*.37,slateRoof=['garrison','armoury','infirmary'].includes(t);
+  b(0,.35,-.42,3.95,.58,2.94,ash);
+  b(0,h*.5+.27,-.42,3.74,h-.4,2.79,level>=2?cream:stone);
+  for(let s of [-1,1]){
+   for(let z of [-1.8,.98])b(s*1.84,h*.5,z,.18,h,.18,wood);
+   b(0,h-.13,s*1.41-.42,3.91,.2,.16,wood);
+   b(s*1.88,h*.52,-.48,.09,.84,.61,dark);
+   b(s*1.93,h*.52,-.48,.06,.61,.35,pale);
+   b(0,h+.68,s*.79-.42,4.21,.19,2.26,slateRoof?teal:clay).rotation.x=s*.69;
+   for(let j=0;j<3;j++)b(0,h+.2+j*.405,s*(1.39-.49*j)-.42,4.27,.12,.2,slateRoof?slate:red).rotation.x=s*.69;
+   b(s*1.15,h*.56,1,.66,1,.13,t==='stables'?wood:slate)
+  }
+  b(0,h+1.45,-.42,4.31,.16,.21,slateRoof?sea:gold);
+  for(let j=0;j<4;j++)b(0,h+.15+.36*j,-.42,3.76,.37,2.75-.72*j,stone);
+  b(0,1.08,1,1.08,1.88,.14,wood);b(0,1.13,1.1,.09,1.7,.09,oak);
+  if(t==='infirmary'){
+   for(let j=0;j<2;j++)b(0,h+.88,.61,j?.34:1.33,.16,j?1.33:.34,'#d72c25').rotation.x=.69;
+   b(0,h+.75,.524,1.55,.16,1.55,cream).rotation.x=.69;
+   for(let s of [-1,1]){barrel(s*1.24,1.61,.42,oak);c(1.24*s,.91,1.61,.22,.48,.76,7,'#62923e')}
+  }else if(t==='cartwright'){
+   for(let s of [-1,1])wheel(s*1.12,1.04,1.53,.9);
+   wheel(0,h+.79,.57,.59)
+  }else if(t==='smithy'||t==='workshop'){
+   b(-1.12,h+.38,-.83,.85,3.04,.84,ash);b(-1.12,h+1.87,-.83,1.04,.29,1,stone);
+   if(t==='smithy'){
+    b(.79,.59,1.75,1.42,.94,.98,iron);b(.79,1.16,1.75,1.47,.25,1.04,red);
+    for(let i=0;i<4;i++)c(.33+.27*i,1.36,1.75,.02,.22,.81,(i%2)+5,i%2?gold:clay);
+    b(-1.1,.64,1.84,.63,.82,.6,iron);b(-1.1,1.02,1.84,1.31,.31,.75,steel)
+   }else{
+    wheel(.83,h+.69,.62,.63);
+    for(let j=0;j<3;j++)b(-.54,.39+j*.36,1.74,2.12,.3,.78,j%2?tan:oak);
+    barrel(1.37,1.83,.47,wood,.16)
+   }
+  }else if(t==='stables'){
+   for(let s of [-1,1]){
+    b(s*1.13,1.27,1.28,.52,.93,.54,s>0?wood:tan).rotation.x=.28;
+    b(s*1.13,1.72,1.55,.56,.54,.95,s>0?wood:tan).rotation.x=.36;
+    b(s*1.13,1.68,1.78,.58,.55,.1,iron).rotation.x=.36;
+    for(let k of [-1,1])b(s*1.13+k*.17,2,1.36,.14,.34,.15,wood);
+    b(s*1.83,.7,1.96,.17,1.54,.17,wood)
+   }
+   for(let y of [.58,1.05])b(0,y,1.96,3.77,.2,.16,oak)
+  }else{
+   for(let s of [-1,1]){
+    const x=s*1.22;
+    b(x,1.28,1.46,.15,2.56,.15,wood);
+    c(x,2.75,1.46,.02,.25,.47,4,steel);
+    c(x,1.37,1.59,.66,.66,.2,8,gold).rotation.x=pi/2;
+    c(x,1.37,1.72,.55,.55,.1,8,t==='armoury'?iron:teal).rotation.x=pi/2;
+    b(x,1.37,1.82,.43,.43,.08,pale).rotation.z=pi/4
+   }
+   if(t==='garrison')pennant(0,h+1.51,-.42);
+   else for(let s of [-1,1])b(0,h+.81,.69,.17,1.81,.18,steel).rotation.set(.69,0,s*.79)
+  }
+ }
+ if(level>=2)pennant(-2.05,0,.29);
+ if(level>=3)pennant(1.46,0,.25);
+ return g
+}
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z), P=(x,z)=>({x,z}),D=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),mix=(a,b,t)=>P(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),center=P(0,0),pi=Math.PI;
 const solid=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
 function bake(fn){
@@ -650,7 +917,7 @@ function bake(fn){
 }
 const terrain=bake(landscape);scene.add(terrain);
 const sky=new T.HemisphereLight(0xfff6eb,0xbdc6dc,.68),sun=new T.DirectionalLight(0xffebbd,.85);
-sun.position.set(-35,56,23);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-56,right:56,top:50,bottom:-50,near:1,far:155});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.04;sun.shadow.bias=-.00022;
+sun.position.set(-35,56,23);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-108,right:108,top:100,bottom:-100,near:1,far:155});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.04;sun.shadow.bias=-.00022;
 scene.add(sky,sun);scene.background=new T.Color('#baced0');
 let yaw=.42,tilt=.77,span=51,pan=P(0,2),targetSpan=51,targetYaw=yaw;
 function camera(){
@@ -664,13 +931,266 @@ function ground(e,y=0){
  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);
  let v=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-y),V());return P(v.x,v.z)
 }
-const types=['Archers','Guards','Pikes','Crossbows','Cavalry','Riders'],prices={wall:3,curve:3,gate:6,tower:14,moat:4,trench:2,farm:16,mill:20,barracks:22,chapel:20,keep:38,Archers:18,Guards:14,Pikes:16,Crossbows:22,Cavalry:25,Riders:28};
+// Battle powers. Use simulation time for both gameplay and the accompanying effects.
+const spellBook={
+ 'Volley':{cost:1,level:1,tip:'Strike raiders in the circle for 40 damage.',icon:'➶',tint:0xffd378},
+ 'Patch walls':{cost:1,level:1,tip:'Restore 80 health to damaged walls and gates in range.',icon:'⚒',tint:0xffc062},
+ 'Field aid':{cost:1,level:2,tip:'Restore 30 health to wounded troops and carts in range.',icon:'✚',tint:0x7affba},
+ 'Forced march':{cost:1,level:2,tip:'Click anywhere to double watch and cart speed for 8 seconds.',icon:'»',tint:0xffe586},
+ 'Cold snap':{cost:2,level:3,tip:'Freeze raiders in the circle for 4 seconds.',icon:'❄',tint:0x9eefff},
+ 'Escort':{cost:1,level:3,tip:'Click anywhere to shield every farm and cart for 10 seconds.',icon:'⬡',tint:0x61f1e2},
+ 'Firestorm':{cost:2,level:4,tip:'Burn raiders inside the circle for 24 damage per second for 6 seconds.',icon:'♨',tint:0xff8834},
+ 'Thunderbolt':{cost:3,level:5,tip:'Deal 450 damage to the strongest raider in range.',icon:'ϟ',tint:0xdcd6ff}
+};
+let focus=0,used=new Set(),march=0,escort=0;
+const activeSpells=[];
+function removeSpell(fx){
+ scene.remove(fx.root);
+ fx.root.traverse(m=>{
+  if(m.isInstancedMesh)m.dispose();
+  if(m.geometry)m.geometry.dispose();
+  if(m.material)m.material.dispose()
+ })
+}
+function spellClear(){
+ activeSpells.forEach(removeSpell);activeSpells.length=0;
+ march=escort=focus=0;used.clear()
+}
+function resetSpells(){
+ spellClear();focus=Math.min(5,level+1)+(has(5)?1:0)
+}
+function castSpell(name,p){
+ const power=spellBook[name];
+ if(!power||!night||over)return false;
+ const fail=s=>{notice(s);return false};
+ if(level<power.level)return fail('Requires keep level '+power.level+'.');
+ if(used.has(name))return fail('Already used this raid.');
+ if(focus<power.cost)return fail('Insufficient focus.');
+ const inside=u=>u.hp>0&&D(u,p)<=10,raid=foes.filter(inside);
+ let marks=[],life=1.2;
+ switch(name){
+  case 'Volley':
+  case 'Cold snap':
+  case 'Thunderbolt':
+   if(!raid.length)return fail('Aim at a raider.');
+   if(name==='Volley')for(const e of raid)e.hp-=40;
+   if(name==='Cold snap'){life=4;marks=raid;for(const e of raid)e.frozen=4}
+   if(name==='Thunderbolt'){
+    const target=raid.reduce((a,b)=>b.hp>a.hp?b:a);target.hp-=450;p= P(target.x,target.z);life=.65
+   }
+   break;
+  case 'Patch walls':
+   for(const w of walls)if(wall(w)&&near(p,w)<=10&&w.hp>0&&w.hp<wallMax(w)){
+    w.hp=Math.min(wallMax(w),w.hp+80);marks.push({...project(p,w),y:3})
+   }
+   if(!marks.length)return fail('Aim at a damaged wall or gate.');
+   break;
+  case 'Field aid':
+   marks=[...squads.flatMap(s=>s.men),...carts].filter(u=>inside(u)&&u.hp<u.max);
+   if(!marks.length)return fail('Aim at wounded troops or a damaged cart.');
+   for(const u of marks)u.hp=Math.min(u.max,u.hp+30);
+   break;
+  case 'Forced march':march=life=8;break;
+  case 'Escort':escort=life=10;break;
+  case 'Firestorm':life=6;break
+ }
+ focus-=power.cost;used.add(name);
+ const root=group(scene),fx={name,p,life,age:0,root,marks};
+ activeSpells.push(fx);spellVisual(fx);ui();notice(name+' · '+focus+' focus left');return true
+}
+function spellVisual(fx){
+ const {name,p,life,root,marks}=fx,tint=spellBook[name].tint;
+ const marchFX=name==='Forced march',shield=name==='Escort',fire=name==='Firestorm',ice=name==='Cold snap',bolt=name==='Thunderbolt',volley=name==='Volley';
+ const material=color=>new T.MeshBasicMaterial({color,transparent:true,depthWrite:false,side:T.DoubleSide});
+ const pulse=new T.Mesh(new T.RingGeometry(.98,1,64),material(tint));root.add(pulse);
+ pulse.rotation.x=-Math.PI/2;pulse.position.set(p.x,.24,p.z);
+ const count=fire?90:volley?46:bolt?22:180;
+ const geo=fire||ice?new T.OctahedronGeometry(1):new T.BoxGeometry();
+ const particles=new T.InstancedMesh(geo,material(0xffffff),count);particles.frustumCulled=false;root.add(particles);
+ const pose=new T.Object3D(),paint=new T.Color(tint);
+ let ix;
+ function piece(x,y,z,w,h,d,tilt=0,spin=0){
+  if(ix>=count)return;
+  pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(0,spin,tilt,'YXZ');pose.updateMatrix();
+  particles.setMatrixAt(ix,pose.matrix);particles.setColorAt(ix,paint);ix++
+ }
+ fx.update=()=>{
+  ix=0;
+  const t=fx.age,fade=Math.min(1,(life-t)*3);
+  pulse.scale.setScalar((bolt?4:10)*Math.min(1,.25+t*3));
+  pulse.material.opacity=.85*fade*(marchFX||shield?Math.max(0,1-t*1.6):1);
+  particles.material.opacity=fade;
+  if(bolt){
+   let x=p.x,z=p.z,y=.2;
+   const phase=Math.floor(t*16);
+   for(let j=1;j<=11;j++){
+    const dx=p.x+Math.sin(j*23+phase)*1.15-x,dy=1.48,dz=p.z+Math.cos(j*14+phase)*.65-z;
+    const theta=-Math.atan2(Math.hypot(dx,dz),dy),phi=Math.atan2(-dz,dx),len=Math.hypot(dx,dy,dz)+.12;
+    for(const size of [.37,.18]){
+     paint.set(size>.2?0x9781ff:0xffffff);piece(x+dx/2,y+dy/2,z+dz/2,size,len,size,theta,phi)
+    }
+    x+=dx;y+=dy;z+=dz
+   }
+  }else if(fire||volley){
+   for(let j=0;j<count;j++){
+    const a=j*2.4,r=Math.sqrt((j+.5)/count)*9.6,x=p.x+r*Math.cos(a),z=p.z+r*Math.sin(a);
+    if(fire){
+     const u=(t*1.45+j*.367)%1;
+     paint.set(u<.37?0xff5217:u<.7?0xffab36:0xffe389);
+     piece(x+.38*Math.sin(a+t*6),.25+u*2.2,z,.46*(1-u),1.22*(1-u),.42*(1-u),.22*Math.sin(a+t*7))
+    }else{
+     const y=Math.max(.35,12+Math.sin(a)*6-29*t);
+     piece(x-.44*y,y,z,.085,2,.085,.412)
+    }
+   }
+  }else{
+   const targets=shield?[...lots.filter(l=>l.t==='farm'),...carts]:marchFX?[...squads.flatMap(s=>s.men),...carts]:marks;
+   for(const u of targets){
+    if(u.hp<=0)continue;
+    const y=(u.y||0)+.18;
+    if(shield||ice){
+     const radius=shield?(u.t==='farm'?3.6:1.45):.9,n=shield?12:3;
+     for(let i=0;i<n;i++){
+      const a=i*2*Math.PI/n+(ice?.5:t*1.3);
+      piece(u.x+Math.cos(a)*radius,y+.55+.25*Math.sin(t*4+a),u.z+Math.sin(a)*radius,.17,ice?1.4:.43,ice?.28:radius*.35,ice?-.25:0,-a)
+     }
+    }else if(marchFX){
+     const a=u.mesh?.rotation.y||0;
+     for(const side of [-1,1])piece(u.x-Math.sin(a)*1.1+side*.35*Math.cos(a),y+.27,u.z-Math.cos(a)*1.1-side*.35*Math.sin(a),.065,.075,1.4+.5*Math.sin(t*15),0,a)
+    }else{
+     const a=cam.rotation.y;
+     piece(u.x,y+1.6+t*2,u.z,.26,1.16,.26);
+     piece(u.x,y+1.6+t*2,u.z,1.16,.26,.26,0,a)
+    }
+   }
+  }
+  particles.count=ix;particles.instanceMatrix.needsUpdate=true;
+  if(particles.instanceColor)particles.instanceColor.needsUpdate=true
+ };
+ fx.update()
+}
+function spellTick(dt){
+ march=Math.max(0,march-dt);escort=Math.max(0,escort-dt);
+ for(const e of foes)if(e.frozen>0)e.frozen=Math.max(0,e.frozen-dt);
+ for(let i=activeSpells.length-1;i>=0;i--){
+  const f=activeSpells[i],step=Math.min(dt,f.life-f.age);f.age+=step;
+  if(f.name==='Firestorm')for(const e of foes)if(D(e,f.p)<=10)e.hp-=24*step;
+  if(f.age>=f.life){removeSpell(f);activeSpells.splice(i,1)}
+  else f.update()
+ }
+}
+
+// Farm cargo stays at risk until the cart reaches the keep.
+let carts=[],delivered=0,lost=0;
+const convoy={clock:0,loads:[],signs:new Map()};
+function tradeAura(p,t,r){
+ let best=0;
+ for(const l of lots)if(l.t===t&&D(p,l)<=r+1.5*((l.rank||1)-1))best=Math.max(best,l.rank||1);
+ return best
+}
+function cargo(l){
+ if(l.t!=='farm'||!Number.isFinite(route(center,false).scores[id(l)]))return 0;
+ return 4+2*((l.rank||1)-1)+(Math.abs(l.x+33-3*Math.sin(l.z*.16))<16.6?3:0)+tradeAura(l,'mill',15.5)
+}
+function totalCargo(){return lots.reduce((n,l)=>n+cargo(l),0)}
+function riskFarms(){
+ return round<3?[]:lots.filter(l=>cargo(l)>0).sort((a,b)=>D(b,center)-D(a,center)).slice(0,round>=10?2:1)
+}
+function tradeReady(){return !carts.length&&convoy.loads.every(load=>load.done)}
+function tradeSign(word,warning=false){
+ const key=String(warning)+word;
+ if(!convoy.signs.has(key)){
+  const c=document.createElement('canvas');c.width=192;c.height=72;
+  const ctx=c.getContext('2d');
+  ctx.fillStyle=warning?'#672b24':'#133738';ctx.strokeStyle=warning?'#ffbb78':'#f3cb72';
+  ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(5,5,182,62,22);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#fff3c4';ctx.font='bold 37px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(word,96,38);
+  const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
+  convoy.signs.set(key,new T.SpriteMaterial({map:tex,depthWrite:false,transparent:true}))
+ }
+ const sprite=new T.Sprite(convoy.signs.get(key));sprite.scale.set(3.85,1.45,1);return sprite
+}
+function tradeEnd(){
+ for(const load of convoy.loads)if(load.marker)scene.remove(load.marker);
+ for(const cart of carts)scene.remove(cart.mesh);
+ convoy.loads=[];carts=[]
+}
+function tradeStart(){
+ tradeEnd();delivered=lost=0;convoy.clock=0;
+ const risky=riskFarms();
+ for(const farm of lots){
+  const value=cargo(farm);if(!value)continue;
+  const guard=10*tradeAura(farm,'granary',16);
+  const load={farm,value,guard,hp:24+guard,done:false};convoy.loads.push(load);
+  if(!risky.includes(farm))continue;
+  const f=route(farm,true);
+  let i=starts.map(id).sort((a,b)=>f.scores[a]-f.scores[b])[0];
+  if(!Number.isFinite(f.scores[i]))continue;
+  // Approach from a real entrance, never spawn inside an enclosing wall.
+  while(D(cells[i],farm)>13&&f.next[i]>=0&&!blocks[f.next[i]])i=f.next[i];
+  const e=troop('Guards',cells[i],true);
+  e.loot=true;e.load=load;e.hp=e.max=28+round*3;foes.push(e);
+  const mark=tradeSign('Raid',true);mark.position.set(farm.x,5.7,farm.z);scene.add(mark);load.marker=mark;
+  const badge=tradeSign('Loot',true);badge.position.y=3.7;e.mesh.add(badge)
+ }
+}
+function lootMove(e,dt){
+ const load=e.load,farm=load.farm;
+ const cart=closest(e,carts,2.6);
+ const victim=cart||(!load.done&&D(e,farm)<3.4?farm:null);
+ if(victim&&escort<=0&&!walls.some(w=>wall(w)&&[.25,.5,.75].some(n=>near(mix(e,victim,n),w)<.82))){
+  face(e,victim);
+  if(e.cool<=0){
+   e.cool=.9;
+   if(cart)cart.hp-=6;
+   else if((load.hp-=6)<=0){
+    load.done=true;lost+=load.value;scene.remove(load.marker);notice('Harvest raided · '+load.value+'g lost')
+   }
+  }
+  return true
+ }
+ if(load.done||escort>0)return false;
+ walk(e,farm,4.8*dt);return true
+}
+function tradeTick(dt){
+ convoy.clock+=dt;
+ if(convoy.clock>=8||(!waiting&&!foes.some(e=>e.hp>0))){
+  for(const load of convoy.loads){
+   if(load.done)continue;
+   load.done=true;if(load.marker)scene.remove(load.marker);
+   const mesh=templates.cart.clone(),p=load.farm,max=18+load.guard+(has(2)?8:0);
+   const badge=tradeSign('+'+load.value+'g');badge.position.y=2.85;mesh.add(badge);scene.add(mesh);
+   carts.push({x:p.x,z:p.z,y:0,t:'cart',cart:true,value:load.value,mesh,hp:max,max,stride:0,stalled:0,best:Infinity})
+  }
+ }
+ if(!carts.length)return;
+ const boost=lots.reduce((n,l)=>l.t==='cartwright'?n+(l.rank||1):n,0);
+ const step=dt*4.5*(1+.15*boost)*(has(2)?1.3:1)*(march>0?2:1);
+ carts=carts.filter(c=>{
+  if(c.hp>0){
+   walk(c,center,step);
+   const bridge=Math.abs(c.x+33)<6&&Math.abs(c.z)<3;
+   c.y=bridge?.22+.32*Math.cos((c.x+33)*pi/12):.06;
+   c.mesh.position.set(c.x,c.y+.028*Math.sin(c.stride*2),c.z);
+   if(D(c,center)<4.5){
+    coins+=c.value;delivered+=c.value;scene.remove(c.mesh);notice('Cart delivered · +'+c.value+' gold');return false
+   }
+   const score=route(center,false).scores[id(c)];
+   if(score<c.best){c.best=score;c.stalled=0}else c.stalled+=dt;
+   if(c.stalled<12)return true
+  }
+  lost+=c.value;scene.remove(c.mesh);notice((c.hp<=0?'Cart lost':'Route blocked')+' · '+c.value+'g lost');return false
+ })
+}
+
+const types=['Archers','Guards','Pikes','Crossbows','Cavalry','Riders'],prices={wall:3,curve:3,gate:6,tower:22,moat:4,trench:2,farm:20,mill:28,barracks:22,chapel:20,keep:38,Archers:18,Guards:14,Pikes:16,Crossbows:22,Cavalry:25,Riders:28};
+Object.assign(prices,{granary:28,cartwright:24,workshop:30,garrison:25,infirmary:28,smithy:35,stables:24,armoury:32,drill:38,beacon:24,ballista:42,catapult:50,frost:32,longbow:34,mortar:48,coil:52,venom:36,spikes:12,tar:15,cart:0});
 const templates={},pics={};
 function model(g,t){
  if(types.includes(t))soldier(g,t);
  else if(t==='tower')turret(g);
  else if(['wall','curve','gate','moat','trench'].includes(t))rampart(g,t==='curve'?'wall':t,7);
- else building(g,t,t==='keep'?4:1)
+ else if(['keep','mill','chapel','barracks','farm'].includes(t))building(g,t,t==='keep'?4:1);else extraModel(g,t)
 }
 function icons(){
  const stage=new T.Scene,eye=new T.OrthographicCamera(-1,1,1,-1,.01,120);
@@ -684,7 +1204,7 @@ function icons(){
  for(let t of ['Guards','Pikes','Cavalry'])templates['red'+t]=bake(g=>soldier(g,t,true))
 }
 icons();resize();window.onresize=resize;
-let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=115,level=3,hp=240,night=false,round=1,paused=false,speed=1,tab='Fortify',tool='wall',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
+let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=54,level=1,hp=160,night=false,round=1,paused=false,speed=1,tab='Fortify',tool='wall',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
 const mid=w=>mix(w.a,w.b,.5),angle=w=>-Math.atan2(w.b.z-w.a.z,w.b.x-w.a.x),wall=w=>w.t==='wall'||w.t==='gate',at=(p,r,a)=>P(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r);
 function project(p,w){return mix(w.a,w.b,clamp(((p.x-w.a.x)*(w.b.x-w.a.x)+(p.z-w.a.z)*(w.b.z-w.a.z))/(D(w.a,w.b)**2||1),0,1))}
 const near=(p,w)=>D(p,project(p,w)),tower=p=>lots.find(l=>l.t==='tower'&&D(l,p)<2.4);
@@ -709,13 +1229,13 @@ function rebuild(){
  leaves=[];renderer.shadowMap.needsUpdate=true;
  if(fort){scene.remove(fort);fort.geometry.dispose()}
  fort=bake(g=>{
-  building(g,'keep',level);
+  building(g,'keep',level);roadwork(g);
   for(let l of lots){const m=group(g,l.x,0,l.z);if(l.t==='tower'){
     turret(m);
     const p=foot(l),ladder=group(m);ladder.rotation.y=Math.atan2(p.x-l.x,p.z-l.z);
     for(let x of [-.44,.44])box(ladder,x,2.55,2.43,.12,5.22,.12,'#754729').rotation.x=-.14;
     for(let j=0;j<12;j++)box(ladder,0,.27+.43*j,2.78-.06*j,1,.1,.14,'#bd8751')
-   }else building(m,l.t,1)}
+   }else if(['farm','mill','barracks','chapel'].includes(l.t))building(m,l.t,rank(l));else extraModel(m,l.t,rank(l));decoration(m,l)}
   const joints=[];
   for(let w of walls){
    if(wall(w))for(let p of [w.a,w.b])if(joint(p)&&!joints.some(q=>D(q,p)<.1)){
@@ -725,7 +1245,7 @@ function rebuild(){
     for(let i=0;i<8;i++){let a=i*pi/4;box(j,1.3*Math.sin(a),3.48,1.3*Math.cos(a),.58,.78,.49,'#ead2aa').rotation.y=a}
    }
    const p=mid(w),o=group(g,p.x,0,p.z);o.rotation.y=angle(w);
-   rampart(o,w.t,D(w.a,w.b),true);
+   rampart(o,w.t,D(w.a,w.b),true);decoration(o,w);
    if(w.t==='gate'){
     const obj=group(scene,p.x,0,p.z);obj.rotation.y=angle(w);leaves.push({obj,w,p,leaf:bridgeLeaf(obj)})
    }
@@ -734,28 +1254,27 @@ function rebuild(){
  });scene.add(fort);invalidate()
 }
 function initial(){
- let pts=[[-15,9],[-15,-3],[-12,-12],[11,-12],[15,-5],[15,9],[5,12],[-3,12],[-15,9]].map(([x,z])=>P(x,z));
- for(let i=1;i<pts.length;i++)if(i!==4)walls.push(segment(pts[i-1],pts[i],i===7?'gate':'wall'));
- lots=[{x:-15,z:9,t:'tower'},{x:15,z:9,t:'tower'},{x:-12,z:-12,t:'tower'},{x:8,z:-5,t:'barracks'},{x:-21,z:5,t:'farm'},{x:21,z:-8,t:'mill'}];
- rebuild();addSquad('Archers',P(-9,6));addSquad('Guards',P(1,16));addSquad('Pikes',P(9,6));chosen=0
+ if(restore())return;
+ walls=[segment(P(-14,6),P(-14,-6),'wall')];lots=[];
+ rebuild();addSquad('Archers',P(-9,4));addSquad('Guards',P(0,8));chosen=0
 }
-const cells=Array.from({length:111*69},(_,i)=>P(i%111-55,Math.floor(i/111)-34)),id=p=>clamp(Math.round(p.x)+55,0,110)+111*clamp(Math.round(p.z)+34,0,68);
+const cells=Array.from({length:169*109},(_,i)=>P(i%169-84,Math.floor(i/169)-54)),id=p=>clamp(Math.round(p.x)+84,0,168)+169*clamp(Math.round(p.z)+54,0,108);
 const wet=p=>Math.abs(p.x+33-3*Math.sin(p.z*.16))<3.3&&Math.abs(p.z)>2;
 let fields=new Map(),blocks=[],mud=[];
 function invalidate(){
  fields.clear();blocks=cells.map(p=>walls.find(w=>wall(w)&&near(p,w)<1.07));mud=cells.map(p=>walls.find(w=>!wall(w)&&near(p,w)<1.6))
 }
 function route(end,enemy){
- let first=id(end),key=first+(enemy?10000:0);if(fields.has(key))return fields.get(key);
+ let first=id(end),key=first+(enemy?20000:0);if(fields.has(key))return fields.get(key);
  const scores=new Float32Array(cells.length).fill(Infinity),next=new Int16Array(cells.length).fill(-1),queue=[first],queued=new Set(queue);
  scores[first]=0;
  for(let k=0;k<queue.length;k++){
   let i=queue[k];queued.delete(i);
-  for(let step of [1,-1,111,-111,110,-110,112,-112]){
+  for(let step of [1,-1,169,-169,168,-168,170,-170]){
    let j=i+step,q=cells[j];if(!q||wet(q)||Math.abs(q.x-cells[i].x)>1)continue;
    let b=blocks[j];if(b&&!enemy&&(b.t!=='gate'||D(project(q,b),mid(b))>1.26))continue;
-   const delta=step===1||step===-1||Math.abs(step)===111?10:14;
-   let cost=scores[i]+delta+(enemy&&b?(b.t==='gate'?52:100):0)+(mud[j]?12:0);
+   const delta=step===1||step===-1||Math.abs(step)===169?10:14;
+   let cost=scores[i]+(!enemy&&paved[j]?Math.round(delta/1.5):delta)+(enemy&&b?(b.t==='gate'?52:100):0)+(mud[j]?12:0);
    if(cost>=scores[j])continue;
    scores[j]=cost;next[j]=i;if(!queued.has(j)){queue.push(j);queued.add(j)}
   }
@@ -766,7 +1285,7 @@ const mounted=t=>['Cavalry','Riders'].includes(t),ranged=t=>['Archers','Crossbow
 function troop(t,p,enemy=false){
  let mesh=templates[(enemy?'red':'')+t].clone();mesh.castShadow=false;scene.add(mesh);
  const shadow=cyl(mesh,0,.025,0,.65,.65,.022,10,'#454428');shadow.scale.z*=.77;
- let max=enemy?29+round*10+(t==='Cavalry'?32:0):ranged(t)?54:105;
+ let max=enemy?22+round*4+Math.max(0,round-6)**2*.39+(t==='Cavalry'?32:0):ranged(t)?54:105;
  return {...p,t,mesh,enemy,hp:max,max,y:0,cool:0,stride:0}
 }
 function addSquad(t,p){const s={t,rank:1,order:'Hold',goal:p,men:[]};for(let i=0;i<4;i++)s.men.push(troop(t,P(p.x+(i%2-.5)*1.6,p.z+Math.floor(i/2)*1.6)));chosen=squads.push(s)-1}
@@ -779,7 +1298,7 @@ function walk(u,p,v){
  const f=route(p,u.enemy),i=id(u);
  if(!isFinite(f.scores[i])){
   let free=Infinity,best;
-  for(let n of [i-1,i+1,i-111,i+111,i+2,i-2,i-222,i+222])if(f.scores[n]<free){best=cells[n];free=f.scores[n]}
+  for(let n of [i-1,i+1,i-169,i+169,i+2,i-2,i-338,i+338])if(f.scores[n]<free){best=cells[n];free=f.scores[n]}
   if(best)advance(u,best,v);return
  }
  let j=f.next[i],q=p;
@@ -796,7 +1315,7 @@ function walk(u,p,v){
    if(!clear)break;j=n;q=cells[n]
   }
  }
- const slow=mud[i];advance(u,q,v*(slow?slow.t==='moat'?.33:.55:1))
+ const slow=mud[i];advance(u,q,v*(!u.enemy&&paved[i]?1.5:1)*(slow?slow.t==='moat'?.33:.55:1))
 }
 function release(s){
  const exit=foot(s.post);
@@ -813,28 +1332,37 @@ function postMove(s,u,i,v){
 function closest(u,list,r){let best;for(let a of list)if(a.hp>0&&D(a,u)<r){best=a;r=D(a,u)}return best}
 function hit(u,e,dmg,delay){
  if(u.cool>0)return;
- u.cool=delay;e.hp-=dmg;
+ u.cool=delay;e.hp-=dmg*(e.captain&&u.t==='tower'?.45:1);
  if(u.mesh)face(u,e);
  if(D(u,e)>3){
  let m=box(scene,u.x,1,u.z,.09,.09,1.2,u.enemy?'#ff5533':'#fff2ae');bolts.push({m,a:V(u.x,(u.y||0)+1.5,u.z),b:V(e.x,e.y+1,e.z),life:0})
  }
 }
-const waves=[[0],[2],[0,1],[1,2],[0,1,2],[0,2,1]],starts=[P(-54,0),P(54,0),P(0,33)];
+const waves=[[0],[2],[0,1],[1,2],[3],[0,2,1],[1,3],[0,2],[0,3,2],[1,2],[0,1,3],[0,1,2,3],[0,1],[3,2],[0,2,1],[1,3,2],[0,2,3],[0,1,2,3]],starts=[P(-83,0),P(83,0),P(0,53),P(0,-53)];
+const size=()=>[8,11,13,16,19,24,29,32,36,39,43,47,50,54,59,65,71,80][round-1];
 function tick(dt){
+ if(choosing||over)return;
+ if(night){spellTick(dt);tradeTick(dt)}
+
  let all=squads.flatMap(s=>s.men).filter(u=>u.hp>0);
  if(night&&waiting&&(spawn-=dt)<=0){
   let sides=waves[round-1],p=starts[sides[waiting%sides.length]];
-  foes.push(troop(round>=3&&waiting%4===0?'Cavalry':waiting%3?'Guards':'Pikes',p,true));waiting--;spawn=.93-round*.07
+  const captain=round%6===0&&waiting===Math.floor(size()/2);
+  let e=troop(captain||round>=3&&waiting%4===0?'Cavalry':waiting%3?'Guards':'Pikes',p,true);
+  if(captain){e.captain=true;e.hp=e.max*=4;e.mesh.scale.setScalar(1.45);const tag=tradeSign('Captain',true);tag.position.y=3; e.mesh.add(tag)}
+  e.runner=round>=5&&!captain&&waiting%5===2;
+  foes.push(e);waiting--;spawn=Math.max(.43,.96-round*.032)
  }
  for(let s of squads){
   for(let [i,u] of s.men.entries()){
-   if(u.hp<=0)continue;u.cool-=dt;u.moving=false;
+   if(u.hp<=0)continue;u.cool-=dt*(1+.1*bonus('drill'));u.moving=false;
+   if(night)u.hp=Math.min(u.max,u.hp+dt*4*aura3(u,'infirmary'));
    if(u.down){
     const a=u.down;u.y=Math.max(0,u.y-4.6*dt);let q=mix(a.exit,a.from,u.y/a.h);u.x=q.x;u.z=q.z;if(!u.y)delete u.down;continue
    }
    let reach=({Archers:14,Crossbows:16,Riders:11,Pikes:3.4,Guards:2.3,Cavalry:2.8})[u.t]+(u.y>2?5:0),e=closest(u,foes,reach);
-   if(e)hit(u,e,({Archers:9,Crossbows:21,Riders:10,Pikes:14,Guards:11,Cavalry:19})[u.t]*(1+.32*(s.rank-1)),u.t==='Crossbows'?1.7:.94);
-   let v=dt*(mounted(u.t)?9:5.5);
+   if(e)hit(u,e,(({Archers:9,Crossbows:21,Riders:10,Pikes:14,Guards:11,Cavalry:19})[u.t]+bonus('smithy')*2+(u.t==='Archers'&&has(0)?2:0))*(1+.32*(s.rank-1)),u.t==='Crossbows'?1.7:.94);
+   let v=dt*(mounted(u.t)?9:5.5)*(march>0?2:1)*(1+.12*bonus('stables'));
    if(s.post)postMove(s,u,i,v);
    else{
     let q=s.goal;
@@ -852,34 +1380,114 @@ function tick(dt){
   }
  }
  if(!night)return;
- const intruder=closest(center,foes,12);center.cool=(center.cool||0)-dt;center.y=6;if(intruder)hit(center,intruder,level*5,1);
- for(let l of lots)if(l.t==='tower'){
-  l.y=5;l.cool=(l.cool||0)-dt;let e=closest(l,foes,14);if(e)hit(l,e,16,1)
- }
+ const intruder=closest(center,foes,12);center.cool=(center.cool||0)-dt;center.y=6;if(intruder&&level>=3)hit(center,intruder,level*5,1);
+ defend(dt);
  for(let e of foes){
   if(e.hp<=0)continue;e.cool-=dt;e.moving=false;
+  if(e.poison>0){e.hp-=dt*e.venom;e.poison-=dt}
+  e.hp-=dt*16*aura3(e,'spikes');
+  if(e.hp<=0||e.frozen>0||e.loot&&lootMove(e,dt))continue;
   let target=closest(e,all.filter(a=>a.y<1),2.4);
-  if(target)hit(e,target,10+round,.85);
-  else if(D(e,center)<5){if(e.cool<=0){hp=Math.max(0,hp-9);e.cool=.9}}
-  else walk(e,center,dt*(e.t==='Cavalry'?5.7:3.4))
+  if(target)hit(e,target,Math.max(2,10+round-bonus("armoury")),.85);
+  else if(D(e,center)<5){if(e.cool<=0){hp=Math.max(0,hp-7);e.cool=.9}}
+  else walk(e,center,dt*(e.runner?7:e.t==='Cavalry'?5.7:3.7)*Math.min([1,.75,.6,.45][aura3(e,'frost')],[1,.65,.55,.45][aura3(e,'tar')]))
  }
  foes=foes.filter(e=>{if(e.hp>0)return true;scene.remove(e.mesh);return false});
- if(hp<=0||(!waiting&&!foes.length&&round===6)){over=true;popup(hp?'Bracken Ford stands':'The keep has fallen','You reached raid '+round+' with '+hp+' keep health.');return}
- if(!waiting&&!foes.length){
-  const gain=income();coins+=gain;round++;night=false;hp=Math.min(120+level*40,hp+count('chapel')*24);
+ if(hp<=0||(!waiting&&!foes.length&&tradeReady()&&round===18)){over=true;try{localStorage.removeItem(storageKey)}catch{}popup(hp?'Bracken Ford stands':'The keep has fallen','You reached raid '+round+' with '+hp+' keep health.');return}
+ if(!waiting&&!foes.length&&tradeReady()){
+  const gain=income();coins+=gain;round++;night=false;hp=Math.min(120+level*40,hp+bonus('chapel')*8+(has(4)?12:0));
   for(let s of squads)for(let u of s.men)u.hp=u.max;
-  for(let w of walls)w.hp=w.t==='gate'?115:155;
-  ui();notice('Dawn · +'+gain+' gold · Watch replenished')
+  for(let w of walls)w.hp=wallMax(w);
+  spellClear();tradeEnd();tab='Fortify';tool='wall';
+  ui();if([4,8,13].includes(round))council();else save();
+  notice('Dawn · +'+gain+' base · '+delivered+'g delivered · '+lost+'g lost')
  }
 }
-const count=t=>lots.filter(l=>l.t===t).length,income=()=>23+count('farm')*(6+Math.min(2,count('mill'))*2),names={wall:'Wall',gate:'Gate',curve:'Curve',tower:'Tower',moat:'Moat',trench:'Trench',farm:'Farm',mill:'Mill',barracks:'Barracks',chapel:'Chapel',keep:'Keep'};
-const menu={Fortify:['wall','curve','tower','gate','moat','trench','Remove'],Village:['farm','mill','barracks','chapel','keep'],Recruit:types,Orders:['Hold','Patrol','Intercept','Post','Train']};
+const count=t=>lots.filter(l=>l.t===t).length,income=()=>[0,14,20,28,37,46][level],names={wall:'Wall',gate:'Gate',curve:'Curve',tower:'Tower',moat:'Moat',trench:'Trench',farm:'Farm',mill:'Mill',barracks:'Barracks',chapel:'Chapel',keep:'Keep'};
+const menu={Fortify:['wall','curve','tower','gate','moat','trench','Path','Upgrade','Remove'],Village:['farm','mill','granary','cartwright','workshop','chapel','keep'],Watch:['barracks','garrison','infirmary','smithy','stables','armoury','drill'],Siege:['ballista','catapult','frost','longbow','mortar','coil','venom','spikes','tar'],Recruit:types,Orders:['Hold','Patrol','Intercept','Post','Train'],Powers:Object.keys(spellBook)};
 const tips={wall:'Drag between points to build · Snap to a tower or wall end',curve:'Drag an arc · Hold Shift to reverse its bend',gate:'Choose a wall at least 5 long · Friendly troops pass through',tower:'Click a wall to snap or build independently · Fires at raiders',moat:'Drag to flood a strip · Slows movement by 67%',trench:'Drag to dig a trench · Slows movement by 45%',farm:'Produces 6 gold each dawn · Up to four farms',mill:'Adds 2 gold per farm each dawn · Up to two mills',barracks:'Adds two squad slots · Recruit from the keep',chapel:'Restores 24 keep health each dawn',keep:'Upgrade the keep · +40 health and one squad slot',Hold:'Click to defend a position · Right-click also moves the selected squad',Patrol:'Click two points to patrol between them',Intercept:'Click to guard an area and pursue nearby raiders',Post:'Choose a wall or tower for your archers or crossbows',Train:'Improve the selected squad’s attack by 32% per rank',Remove:'Choose a structure or wall to dismantle for half its price'};
+Object.assign(names,{drill:'Drill yard',coil:'Storm coil',venom:'Venom',frost:'Frost spire',tar:'Tar pit'});
+Object.assign(tips,{farm:'4g per cart · +3 near the river · Protect deliveries',mill:'Nearby farms gain 1 gold per mill tier. Strongest mill applies.',barracks:'Two extra squad slots per tier',garrison:'One extra squad slot per tier',chapel:'Restore 8 HP per tier at dawn',granary:'Nearby farms and carts gain 10 HP per tier',cartwright:'All carts move 15% faster per tier',workshop:'Repairs nearby walls during raids',infirmary:'Heals nearby troops in combat',smithy:'All troops gain 2 damage per tier',stables:'Watch movement +12% per tier',armoury:'Reduce damage to troops by 1 per tier',drill:'Increase attack speed by 10% per tier',beacon:'Nearby engines fire 25% faster per tier',ballista:'Long-range heavy bolts',catapult:'Hurls stones at groups',mortar:'Explosive area damage · Blind within 6',coil:'Lightning arcs to two more targets',venom:'Poison darts deal damage for 4 seconds',frost:'Slows nearby enemies',longbow:'Precision fire at extreme range',spikes:'Damages passing raiders',tar:'Slows passing raiders',Path:'Drag a road for faster carts and troops · Free',Upgrade:'Click a wall or building to upgrade · Shift targets the underlying wall'});
+for(let [key,v] of Object.entries(spellBook))tips[key]=v.tip;
+const labelOf=t=>names[t]||t[0].toUpperCase()+t.slice(1);
+const tierCost=o=>Math.max(4,Math.ceil((o.a?D(o.a,o.b)*.85:prices[o.t])*.65*rank(o)));
+function upgradeText(o){
+ const l=rank(o);return labelOf(o.t)+' '+l+' · '+(o.a&&!wall(o)?'Earthworks cannot be upgraded':l===3?'Fully upgraded':level<(l===1?2:4)?'Requires keep '+(l===1?2:4):'Tier '+(l+1)+' for '+tierCost(o)+'g')
+}
+function upgrade(o){
+ if(!o)return notice(tips.Upgrade);
+ if(o.a&&!wall(o)||rank(o)>=3||level<(rank(o)===1?2:4))return notice(upgradeText(o));
+ const cost=tierCost(o);if(coins<cost)return notice('You need '+cost+'g.');
+ snapshot();coins-=cost;o.paid=(o.paid||0)+cost;o.rank=rank(o)+1;if(o.a)o.hp=wallMax(o);rebuild();ui();notice(labelOf(o.t)+' upgraded to tier '+o.rank)
+}
+function populate(){
+ prices.keep=fees[level+1]||0;
+ for(let t of menu[tab]){
+  let spell=spellBook[t],need=spell?.level||unlock[t]||1,limited=prices[t]&&!types.includes(t)&&!['keep','gate'].includes(t)&&!['moat','trench','wall','curve'].includes(t);
+  let full=limited&&count(t)>=limit(t),locked=level<need;
+  let price=spell?(used.has(t)?'Used':spell.cost+' ◆'):t==='Train'?'18g':t==='keep'&&level===5?'Max':prices[t]?prices[t]+'g'+(['wall','curve','trench','moat'].includes(t)?' / 6':''):'';
+  if(locked)price='Keep '+need;
+  else if(limited)price=count(t)+'/'+limit(t)+' · '+price;
+  const help=t==='keep'?(level===5?'Grand castle complete':ranks[level+1]+' · Day '+days[level+1]+' · '+prices.keep+'g'):(tips[t]||'Recruit four '+t.toLowerCase());
+  const image=pics[t]?'<img src="'+pics[t]+'">':spell?'<strong>'+spell.icon+'</strong>':'';
+  btn('tools',image+labelOf(t)+(price?'<em>'+price+'</em>':''),()=>{
+   if(locked||full)return notice((locked?'Requires '+ranks[need]:'Limit reached')+' · '+help);
+   if(spell&&!night)return notice('Cast during a raid · '+help);
+   if(types.includes(t)){
+    if(coins<prices[t]||squads.length>=cap())return notice('Check gold or build a barracks for more slots.');
+    snapshot();coins-=prices[t];addSquad(t,P(0,7));tab='Orders';tool='Hold'
+   }else if(t==='Train'){
+    let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18g and a squad below rank III.');
+    snapshot();s.rank++;coins-=18
+   }else if(t==='keep'){
+    if(level===5||round<days[level+1]||coins<prices.keep)return notice(help);
+    snapshot();coins-=prices.keep;level++;hp+=40;rebuild();notice(ranks[level]+' founded')
+   }else tool=t;
+   ui()
+  },tool===t,night&&(t==='Train'||spell&&(used.has(t)||focus<spell.cost)));
+  let b=$('tools').lastChild;b.classList.toggle('muted',!!(locked||full));b.title=help;
+  b.onpointerenter=()=>{$('hint').textContent=help};b.onpointerleave=()=>{$('hint').textContent=tips[tool]||'Select a squad type'}
+ }
+ $('hint').textContent=tips[tool]||'Select a squad type';
+ if(!night&&!choosing)save()
+}
+const ringG=new T.RingGeometry(.988,1,80);
+function ringAt(p,r){let o=new T.Mesh(ringG,goldMat);o.rotation.x=-pi/2;o.position.set(p.x,.22,p.z);o.scale.setScalar(r);preview.add(o)}
+const mini=$('mini'),ink=mini.getContext('2d');
+mini.onpointerdown=e=>{let b=mini.getBoundingClientRect();pan=P(((e.clientX-b.left)/b.width-.5)*180,((e.clientY-b.top)/b.height-.5)*120);clearPreview()};
+function mapDraw(){
+ const c=ink;c.setTransform(2,0,0,2,180,120);c.fillStyle='#58774f';c.fillRect(-90,-60,180,120);
+ function line(points,col,w){
+  c.beginPath();for(let p of points)c.lineTo(p.x,p.z);c.strokeStyle=col;c.lineWidth=w;c.stroke()
+ }
+ function dot(p,col,r){c.fillStyle=col;c.beginPath();c.arc(p.x,p.z,r,0,2*pi);c.fill()}
+ line(Array.from({length:121},(_,i)=>P(-33+3*Math.sin((i-60)*.16),i-60)),'#55babc',6);
+ line([P(-39,0),P(-27,0)],'#e8d09c',4);
+ for(let road of roads)line(road,'#d5ab6c',1.6);
+ for(let w of walls)line([w.a,w.b],wall(w)?'#fff1bb':'#263638',2);
+ for(let p of lots)dot(p,p.t==='farm'?'#f6c757':'#eddfbb',2);
+ dot(center,'#ffdf87',4);
+ if(!night){
+  for(let i of waves[round-1]){
+   let p=starts[i],f=route(center,true),j=id(p),pts=[p];
+   for(let k=0;k<270&&j>=0&&!blocks[j];k++){pts.push(cells[j]);j=f.next[j]}
+   c.setLineDash([3,3]);line(pts,'#ffb08e',1.5);c.setLineDash([]);dot(p,'#fa563b',4)
+  }
+  for(let p of riskFarms())dot(p,'#ff7357',2.8)
+ }
+ for(let s of squads)for(let u of s.men)if(u.hp>0)dot(u,'#5bfff4',1.5);
+ for(let e of foes)dot(e,'#ff4836',2);
+ for(let a of carts)dot(a,'#ffe363',3);
+ const corners=[[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight],[0,0]].map(([clientX,clientY])=>ground({clientX,clientY}));
+ line(corners,'#fff5cf',1.2);
+ $('mapText').textContent=night?delivered+'g in · '+lost+'g lost':round%6===0?'Captain approaching':round>=3&&totalCargo()?'Red farms at risk':'Valley overview'
+}
+
 let timer,patrolStart;
 function notice(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3200)}
 function stats(){
- const sides=waves[round-1].map(i=>['West','East','South'][i]).join(' + ');
- $('stats').innerHTML=[['Raid '+round+' / 6',night?(waiting+foes.length)+' left':sides],['Treasury',coins+' g'],['Keep '+level,hp+' HP'],['Dawn','+'+income()+' g']].map(([a,b])=>'<span><small>'+a+'</small>'+b+'</span>').join('');
+ const sides=waves[round-1].map(i=>['West','East','South','North'][i]).join(' + ');
+ $('stats').innerHTML=[['Raid '+round+' / 18',night?(waiting+foes.length)+' left':sides],['Treasury',coins+' g'],['Keep '+level,hp+' HP'],[night?'Focus':'Dawn + cargo',night?focus+' ◆':income()+' + '+totalCargo()+'g']].map(([a,b])=>'<span><small>'+a+'</small>'+b+'</span>').join('');
  $('go').textContent=night?(paused?'Resume':'Pause'):'Start raid';
  $('speed').textContent=speed+'×'
 }
@@ -887,30 +1495,17 @@ function btn(node,text,fn,on=false,disabled=false){let b=document.createElement(
 function ui(){
  stats();clearPreview();patrolStart=null;
  for(let n of ['tabs','tools','army'])$(n).replaceChildren();
- let cap=level+count('barracks')*2;
- $('army').innerHTML='<small>Watch · '+squads.length+' / '+cap+'</small>';
+ let maxSquads=cap();
+ $('army').innerHTML='<small>Watch · '+squads.length+' / '+maxSquads+'</small>';
  squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chosen=i;tab='Orders';tool='Hold';ui()},chosen===i));
  $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move.</p>');
- for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=menu[n][0];ui()},n===tab,night&&n!=='Orders');
+ for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=menu[n][0];ui()},n===tab,night&&!['Orders','Powers'].includes(n));
  btn('tabs','Undo',back,false,!undo.length||night);
- for(let t of menu[tab])btn('tools',(pics[t]?'<img src="'+pics[t]+'">':'')+(names[t]||t)+(prices[t]?'<em>'+prices[t]+(t==='wall'||t==='curve'||t==='moat'||t==='trench'?'g / 6':'g')+'</em>':t==='Train'?' · 18g':''),()=>{
- if(types.includes(t)){
-  if(coins<prices[t]||squads.length>=cap)return notice('Check your gold and available squad slots.');
-  snapshot();coins-=prices[t];addSquad(t,P(0,7));tab='Orders';tool='Hold'
- }else if(t==='Train'){
-  let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18g and a squad below rank III.');
-  snapshot();s.rank++;coins-=18
- }else if(t==='keep'){
-  if(level===5||coins<38)return notice('Keep upgrades cost 38g up to level V.');
-  snapshot();coins-=38;level++;hp+=40;rebuild()
- }else tool=t;
- ui()
- },t===tool,night&&t==='Train');
- $('hint').textContent=tips[tool]||'Choose a squad to recruit four soldiers'
+ populate();mapDraw()
 }
-function snapshot(){undo.push({walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
+function snapshot(){undo.push({roads:structuredClone(roads),walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
 function back(){let a=undo.pop();if(!a||night)return;
- walls=a.walls;lots=a.lots;coins=a.coins;level=a.level;hp=a.hp;
+ roads=a.roads;walls=a.walls;lots=a.lots;coins=a.coins;level=a.level;hp=a.hp;
  for(let s of squads.splice(a.ranks.length))for(let u of s.men)scene.remove(u.mesh);
  squads.forEach((s,i)=>{s.rank=a.ranks[i];if(s.post)release(s)});chosen=Math.min(chosen,squads.length-1);rebuild();ui()
 }
@@ -924,10 +1519,10 @@ function chain(a,b){
  return arr
 }
 const pathTool=()=>['wall','curve','moat','trench'].includes(tool),priceOf=arr=>Math.ceil(arr.reduce((n,w)=>n+D(w.a,w.b),0)*prices[tool]/6);
-function invalid(p,r=0){return Math.abs(p.x)>54-r||Math.abs(p.z)>33-r||Math.abs(p.x+33-3*Math.sin(p.z*.16))<4+r||D(p,center)<6+r}
+function invalid(p,r=0){return Math.abs(p.x)>83-r||Math.abs(p.z)>53-r||Math.abs(p.x+33-3*Math.sin(p.z*.16))<4+r||D(p,center)<6+r}
 function pick(e){
  let b=ground(e),top=ground(e,3),high=ground(e,5);
- const t=tower(high)||tower(b);if(t&&tool!=='gate')return t;
+ const t=tower(high)||tower(b);if(t&&tool!=='gate'&&!e.shiftKey)return t;
  for(let p of [top,b]){
   const w=walls.filter(w=>wall(w)||p===b).sort((a,c)=>near(p,a)-near(p,c))[0];
   if(w&&near(p,w)<1.9)return w
@@ -936,7 +1531,7 @@ function pick(e){
 }
 function order(e,p,t){
  let s=squads[chosen],u=s.men.find(a=>a.hp>0);if(!u)return notice('Squad returns at dawn.');
- if(wet(p)||Math.abs(p.x)>55||Math.abs(p.z)>34)return notice('Choose dry ground inside the valley.');
+ if(wet(p)||Math.abs(p.x)>84||Math.abs(p.z)>54)return notice('Choose dry ground inside the valley.');
  let post;
  if(t==='Post'){
   post=pick(e);
@@ -952,18 +1547,26 @@ function order(e,p,t){
 }
 function place(e,p){
  if(tab==='Orders'||e.button===2)return order(e,p,e.button===2?'Hold':tool);
- if(night||tab==='Recruit')return;
+ if(tab==='Powers'){if(!night)return notice('Use powers during raids.');if(castSpell(tool,p)){tab='Orders';tool='Hold';ui()}return}
+ if(night||tab==='Recruit'||!tool)return;
+ if(tool==='Path')return layRoad(p);
+ if(tool==='Upgrade')return upgrade(pick(e));
+ if(level<(unlock[tool]||1))return notice('Upgrade the keep first.');
  let hit=pick(e),cost=prices[tool],arr;
  if(pathTool()){
   if(!drag||D(drag.a,snap(p))<4.3)return notice('Drag farther to build a section.');
   arr=chain(drag.a,snap(p));cost=priceOf(arr);
+  if(walls.length+arr.length>level*16)return notice('Section limit · '+level*16+' at this keep level.');
   for(let w of arr)for(let j=0;j<=20;j++){
    let q=mix(w.a,w.b,j/20);
    if(invalid(q,1)||lots.some(l=>l.t!=='tower'&&D(q,l)<4)||walls.some(a=>near(q,a)<1.6&&Math.min(D(q,w.a),D(q,w.b))>2&&wall(a)===wall(w)))return notice('Leave space around structures and the river.')
   }
  }else if(tool==='Remove'){
-  if(!hit)return notice('Click a structure to remove it.');
-  if(hit.t==='barracks'&&squads.length>level+2*(count('barracks')-1))return notice('Barracks in use by your watch.');
+  if(!hit){
+   const j=roads.findIndex(path=>path.some((b,k)=>k&&near(p,{a:path[k-1],b})<1.6));
+   if(j<0)return notice('Click a structure or a drawn path.');snapshot();roads.splice(j,1);rebuild();ui();return
+  }
+  if(['barracks','garrison'].includes(hit.t)&&squads.length>cap()-(hit.t==='barracks'?2:1)*rank(hit))return notice('Barracks in use by your watch.');
   cost=-Math.floor((hit.paid||0)/2)
  }else if(tool==='gate'){
   if(hit?.t!=='wall'||D(hit.a,hit.b)<5)return notice('Choose a plain wall at least 5 long.')
@@ -971,18 +1574,120 @@ function place(e,p){
   const r=tool==='tower'?2.2:3.5;
   if(tool==='tower'){p=snap(p);if(hit?.t==='wall')p=project(p,hit)}
   if(invalid(p,r)||lots.some(l=>D(l,p)<r+(l.t==='tower'?2.2:3.5))||walls.some(w=>near(p,w)<r+1&&(tool!=='tower'||w.t!=='wall')))return notice('Choose clear ground.');
-  if(count(tool)>=({farm:4,mill:2,barracks:3,chapel:1,tower:12}[tool]))return notice('Building limit reached.')
+  if(count(tool)>=limit(tool))return notice('Building limit reached.')
  }
  if(cost>coins)return notice('You need '+cost+' gold.');
  snapshot();coins-=cost;
- if(arr)walls.push(...arr.map(w=>({...w,paid:cost/arr.length})));
+ if(arr)walls.push(...arr.map(w=>({...w,hp:wallMax(w),paid:cost/arr.length})));
  else if(tool==='Remove'||tool==='gate'){
   for(let s of squads)if(s.post===hit)release(s);
   if(tool==='Remove'){walls=walls.filter(w=>w!==hit);lots=lots.filter(l=>l!==hit)}
-  else Object.assign(hit,{t:'gate',hp:115,paid:(hit.paid||0)+cost})
+  else Object.assign(hit,{t:'gate',hp:wallMax({...hit,t:'gate'}),paid:(hit.paid||0)+cost})
  }else lots.push({...p,t:tool,paid:cost});
  rebuild();ui()
 }
+const ranks=['','Timber hall','Palisade fort','Stone keep','Citadel','Grand castle'],fees=[0,0,26,44,65,80],days=[0,1,3,6,10,14];
+const guilds=[['Fletchers','Archers gain 2 damage'],['Stonecutters','Walls gain 25% health'],['Drovers','Carts gain 30% speed and 8 HP'],['Scouts','Towers gain 3 range'],['Wardens','Recover 12 keep HP each dawn'],['Oracles','One more focus each raid']];
+let perks=[],roads=[],saving=true,choosing=false;
+const has=i=>perks.includes(i),rank=o=>o.rank||1,wallMax=w=>Math.round((w.t==='gate'?115:155)*[0,1,1.65,2.5][rank(w)]*(has(1)?1.25:1));
+const bonus=t=>lots.reduce((n,l)=>n+(l.t===t?rank(l):0),0);
+const cap=()=>level+1+2*bonus('barracks')+bonus('garrison');
+const limits={farm:[1,2,3,4,5],mill:[0,1,1,2,2],tower:[2,3,5,7,10],barracks:[1,1,2,2,2],ballista:[0,1,2,3,4],spikes:[3,5,7,9,12],tar:[0,3,5,7,9]};
+const unlock={mill:2,granary:2,cartwright:2,garrison:2,workshop:2,infirmary:2,beacon:2,ballista:2,longbow:2,tar:2,stables:2,chapel:3,armoury:3,smithy:3,catapult:3,frost:3,mortar:3,venom:3,coil:4,drill:4,Cavalry:3,Riders:4,Crossbows:2,Pikes:2,moat:2};
+const limit=t=>limits[t]?.[level-1]??(['smithy','drill','chapel','armoury','stables','cartwright','garrison'].includes(t)?1:Math.ceil(level/2));
+const siege={tower:[15,16,.92],ballista:[22,58,1.9],longbow:[29,32,1.34],catapult:[18,38,2.25],mortar:[23,56,3.2],coil:[16,29,1.4],venom:[17,14,.92]};
+const radius=l=>(siege[l.t]?.[0]||({frost:11,tar:4,spikes:3,beacon:14,infirmary:13,granary:16,workshop:12,mill:15.5}[l.t]||0))+(rank(l)-1)*1.5+(has(3)&&l.t==='tower'?3:0);
+function aura3(p,t){let n=0;for(let l of lots)if(l.t===t&&D(p,l)<=radius(l))n=Math.max(n,rank(l));return n}
+function defend(dt){
+ for(const l of lots){
+  const spec=siege[l.t];if(!spec)continue;
+  l.cool=(l.cool||0)-dt*(1+.25*aura3(l,'beacon'));if(l.cool>0)continue;
+  const pool=l.t==='mortar'?foes.filter(e=>D(e,l)>6):foes,e=closest(l,pool,radius(l));if(!e)continue;
+  let dmg=spec[1]*rank(l);l.y=l.t==='tower'?5:3;
+  if(['catapult','mortar'].includes(l.t))for(const f of foes)if(f!==e&&D(f,e)<(l.t==='mortar'?5.8:4.2))f.hp-=dmg;
+  if(l.t==='coil')for(let f of foes.filter(f=>f!==e&&D(f,e)<8).slice(0,2))f.hp-=dmg*.75;
+  if(l.t==='venom'){e.poison=4;e.venom=6*rank(l)}
+  hit(l,e,dmg,spec[2])
+ }
+ for(let w of walls)if(wall(w)&&w.hp<wallMax(w))w.hp=Math.min(wallMax(w),w.hp+dt*5*aura3(mid(w),'workshop'))
+}
+function decoration(m,l){
+ const n=rank(l);
+ if(n>1){
+  const h=l.a?3.7:l.t==='tower'?5.7:2.8;
+  for(let side of [-1,1]){
+   const x=side*(l.a?D(l.a,l.b)*.35:1.9),z=l.a?-.85:1.5;
+   cyl(m,x,h*.5,z,.08,.13,h,6,'#73503c');box(m,x,h-.55,z,.7,1,.12,'#0b7281');box(m,x,h-1,z,.73,.13,.14,'#ffe48d');
+   if(n===3){cyl(m,x,h+.16,z,0,.28,.54,6,'#ffd26e');box(m,x,h-.42,z+.1,.36,.36,.1,'#ffe696').rotation.z=.78}
+  }
+  if(!l.a&&l.t!=='tower')for(let side of [-1,1])box(m,side*2.48,.29,0,.4,.57,4.6,n===3?'#e6c994':'#a57442')
+ }
+}
+const storageKey='bracken.3d.1';
+function save(){
+ if(!saving||night||over)return;
+ const watch=squads.map(s=>({t:s.t,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,down:u.down}))}));
+ try{localStorage.setItem(storageKey,JSON.stringify({level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
+ catch{saving=false;notice('Storage unavailable · keep this tab open')}
+}
+function restore(){
+ let data;try{data=JSON.parse(localStorage.getItem(storageKey))}catch{}
+ if(!data)return false;
+ ({level,hp,coins,round,walls,lots,perks,roads,choosing}=data);
+ rebuild();
+ for(let d of data.watch){
+  addSquad(d.t,d.goal);const s=squads.at(-1);
+  Object.assign(s,{rank:d.rank,order:d.order,other:d.other,post:walls[d.post]||lots[d.deck]});
+  s.men.forEach((u,i)=>Object.assign(u,d.men[i]))
+ }
+ chosen=data.chosen;return true
+}
+function restart(){
+ if(!over&&!confirm('Start a new 3D campaign and clear this checkpoint?'))return;
+ saving=false;try{localStorage.removeItem(storageKey)}catch{}location.reload()
+}
+function council(){
+ choosing=true;save();const ids=({4:[0,1],8:[2,3],13:[4,5]})[round];
+ const m=$('modal');m.innerHTML='<small>Dawn · Day '+round+'</small><h2>Village council</h2><p>Choose one ally for the rest of your campaign.</p>';
+ m.oncancel=e=>e.preventDefault();
+ for(let n of ids)btn('modal','<b>'+guilds[n][0]+'</b>'+guilds[n][1],()=>{
+  perks.push(n);for(let w of walls)w.hp=wallMax(w);choosing=false;m.close();ui();save()
+ });
+ m.showModal()
+}
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(night)paused=true}});
+const paved=new Uint8Array(169*109);
+function roadwork(g){
+ paved.fill(0);
+ for(let p of cells)if(Math.abs(p.z-(p.x<-39?2.3*Math.sin((p.x+39)*.30)**2:p.x<-27?0:p.x<0?-3.3*Math.sin((p.x+27)*pi/27)**2:3.2*Math.sin(p.x*.133)*Math.sin(p.x*.095)))<1.7||Math.abs(p.x+3.7*Math.sin(p.z*.14)*Math.sin(p.z*.089))<1.7)paved[id(p)]=1;
+ for(let path of roads)for(let j=1;j<path.length;j++){
+  const w={a:path[j-1],b:path[j]},p=mid(w),len=D(w.a,w.b);
+  box(g,p.x,.06,p.z,len+.4,.065,2.25,'#ce995d').rotation.y=angle(w);
+  for(let i=0;i<=Math.ceil(len);i++){
+   const a=mix(w.a,w.b,i/Math.ceil(len));
+   for(let x=-1;x<=1;x++)for(let z=-1;z<=1;z++)paved[id(P(a.x+x,a.z+z))]=1
+  }
+ }
+}
+function pathPlan(p){
+ const raw=[...drag.points,p],pts=[raw[0]];
+ for(let i=1;i<raw.length-1;i++)pts.push(mix(raw[i],raw[i-1],.3),mix(raw[i],raw[i+1],.3));
+ pts.push(p);return pts
+}
+function layRoad(p){
+ const path=pathPlan(p);let len=0;
+ for(let j=1;j<path.length;j++){
+  let d=D(path[j],path[j-1]);len+=d;
+  for(let i=0;i<=Math.ceil(d);i++){
+   const q=mix(path[j-1],path[j],i/(Math.ceil(d)||1));
+   if(Math.abs(q.x)>83||Math.abs(q.z)>53||Math.abs(q.x+33-3*Math.sin(q.z*.16))<4.5)return notice('Join the existing road on the bank.')
+  }
+ }
+ if(len<2)return notice('Drag to lay a path.');
+ snapshot();roads.push(path);rebuild();ui()
+}
+
 const keys=new Set,markers=group(scene),goldMat=new T.MeshBasicMaterial({color:0xffeb87,side:T.DoubleSide});
 for(let i=0;i<4;i++){let r=new T.Mesh(new T.RingGeometry(.79,.94,32),goldMat);r.rotation.x=-pi/2;markers.add(r)}
 function clearPreview(){if(preview){scene.remove(preview);preview.traverse(m=>{if(m.isLine){m.geometry.dispose();m.material.dispose()}});preview=null}}
@@ -990,15 +1695,22 @@ const ghost=new T.MeshBasicMaterial({color:0xffefae,transparent:true,opacity:.38
 function show(e){
  clearPreview();if(tab==='Recruit')return;let p=ground(e);
  preview=group(scene);
+ if(tool==='Path'&&drag){
+  if(D(p,drag.points.at(-1))>1.5)drag.points.push(p);
+  const geo=new T.BufferGeometry().setFromPoints(pathPlan(p).map(a=>V(a.x,.22,a.z)));
+  preview.add(new T.Line(geo,new T.LineBasicMaterial({color:0xffef98})));return
+ }
+ if(tab==='Powers'){ringAt(p,10);return}
+ if(tool==='Upgrade'){const h=pick(e);$('hint').textContent=h?upgradeText(h):tips.Upgrade;if(h&&radius(h))ringAt(h,radius(h))}
  if(pathTool()&&drag){
   let arr=chain(drag.a,snap(p));for(let w of arr){
    let q=mid(w),m=box(preview,q.x,1,q.z,D(w.a,w.b),2,2,'#fff0ae');m.material=ghost;m.rotation.y=angle(w)
   }
   $('hint').textContent=priceOf(arr)+' gold · Release to build';return
  }
- if(['farm','mill','barracks','chapel','tower'].includes(tool)){
+ if(templates[tool]&&tool!=='gate'&&!pathTool()){
   if(tool==='tower'){p=snap(p);let w=pick(e);if(w?.t==='wall')p=project(p,w)}
-  let m=templates[tool].clone();m.material=ghost;m.position.set(p.x,0,p.z);preview.add(m)
+  if(radius({t:tool}))ringAt(p,radius({t:tool}));let m=templates[tool].clone();m.material=ghost;m.position.set(p.x,0,p.z);preview.add(m)
  }else{
   let w=pick(e);
   if(w&&['Post','gate','Remove'].includes(tool)){p=w.a?mid(w):w}
@@ -1009,7 +1721,7 @@ function show(e){
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
  if(over||drag)return;canvas.setPointerCapture(e.pointerId);let p=ground(e);
- drag={a:pathTool()?snap(p):p,pan:e.altKey||e.button===1,origin:pan,x:e.clientX,y:e.clientY,button:e.button};
+ drag={points:[p],a:pathTool()?snap(p):p,pan:e.altKey||e.button===1,origin:pan,x:e.clientX,y:e.clientY,button:e.button};
  if(drag.pan)clearPreview()
 };
 canvas.onpointermove=e=>{
@@ -1020,14 +1732,14 @@ canvas.onpointermove=e=>{
 };
 canvas.onpointerup=e=>{if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();$('hint').textContent=tips[tool]||'Select a squad type'};
 canvas.onpointercancel=()=>{drag=null;clearPreview()};canvas.onpointerleave=clearPreview;
-function zoom(n){targetSpan=clamp(targetSpan*n,20,100);clearPreview()}
+function zoom(n){targetSpan=clamp(targetSpan*n,20,160);clearPreview()}
 canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.12:.89)};
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
 $('home').onclick=()=>{pan=P(0,2);targetSpan=51;targetYaw=.42};
 $('left').onclick=()=>targetYaw-=pi/4;$('right').onclick=()=>targetYaw+=pi/4;
 $('go').onclick=()=>{
  if(night)paused=!paused;
- else{night=true;paused=false;undo=[];waiting=6+round*4+Math.max(0,round-3)*3;spawn=0;tab='Orders';tool='Hold';ui()}
+ else{save();night=true;paused=false;undo=[];waiting=size();resetSpells();tradeStart();spawn=0;tab='Orders';tool='Hold';ui()}
  stats()
 };
 $('speed').onclick=()=>{speed=speed===1?2:1;stats()};
@@ -1036,15 +1748,16 @@ window.onkeydown=e=>{
  if(k==='escape'){drag=null;tool='Hold';tab='Orders';ui()}
  if(e.ctrlKey&&k==='z')back();
  if(k===' '){e.preventDefault();if(!e.repeat&&night)$('go').click()}
+ if(!night&&['u','p'].includes(k)){tab='Fortify';tool=k==='u'?'Upgrade':'Path';ui()}
  if(k==='q')targetYaw-=.22;if(k==='e')targetYaw+=.22;
  if(+k>0&&squads[k-1]){chosen=k-1;tab='Orders';tool='Hold';ui()}
 };
 window.onkeyup=e=>keys.delete(e.key.toLowerCase());window.onblur=()=>{keys.clear();if(night)paused=true};
 function popup(title,msg){
- $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="location.reload()">New fort</button> <a href="./">Classic game</a>';
+ $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restart()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · Six raids','Build in daylight. Drag walls in either direction to put stairs on the side you want. Snap endpoints to towers and fit gates for the watch. Moats and trenches slow both sides.<p>Pick a squad, then an order. Post archers or crossbows on a wall or tower. Patrol takes two clicks. Recruit at the keep and train each squad twice. Fallen soldiers return at dawn.</p><p>WASD or Alt-drag pans · Q/E rotates · Scroll zooms · Space pauses a raid · Number keys select squads. The 3D trial starts fresh each visit.</p>');
+$('help').onclick=()=>popup('Bracken Ford · 18 raids','Click the minimap to move. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids.<p>Build a tower near the western wall and protect a farm. Carts depart eight seconds into an attack. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep in Village from days 3, 6, 10 and 14. Press U to improve structures and walls. Hold Shift to target the underlying wall. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u){
  const y=u.y||((Math.abs(u.x+33)<6&&Math.abs(u.z)<3)?.22+.32*Math.cos((u.x+33)*pi/12):.06);
  u.mesh.visible=u.hp>0;u.mesh.position.set(u.x,y+(u.moving?.12*Math.abs(Math.sin(u.stride)):0),u.z)
@@ -1063,7 +1776,7 @@ function bars(){
   }
  }
  if(night){
-  for(let w of walls)if(wall(w)){let ratio=w.hp/(w.t==='wall'?155:115);if(ratio<1)mark(mid(w),4.9,ratio,4,1)}
+  for(let w of walls)if(wall(w)){let ratio=w.hp/wallMax(w);if(ratio<1)mark(mid(w),4.9,ratio,4,1)}
   for(let u of [...foes,...squads.flatMap(s=>s.men)])if(u.hp>0&&u.hp<u.max)mark(u,u.y+2.65,u.hp/u.max,1.8,u.enemy?2:3)
  }
  for(;ix<indicators.children.length;ix++)indicators.children[ix].visible=false
@@ -1075,7 +1788,7 @@ function frame(time){
  const dt=Math.min(.18,(time-last)/1000);last=time;
  if(!$('modal').open&&!over){
   let x=(keys.has('d')-keys.has('a'))*span*dt*.75,z=(keys.has('s')-keys.has('w'))*span*dt*.75;
-  pan.x=clamp(pan.x+x*Math.cos(yaw)+z*Math.sin(yaw),-52,52);pan.z=clamp(pan.z-x*Math.sin(yaw)+z*Math.cos(yaw),-31,31);
+  pan.x=clamp(pan.x+x*Math.cos(yaw)+z*Math.sin(yaw),-84,84);pan.z=clamp(pan.z-x*Math.sin(yaw)+z*Math.cos(yaw),-54,54);
   yaw+=(targetYaw-yaw)*Math.min(1,dt*10);span+=(targetSpan-span)*Math.min(1,dt*12);camera();
   if(!paused){
    for(let t=dt*speed;t>0&&!over;t-=.04)tick(Math.min(.04,t));
@@ -1084,15 +1797,15 @@ function frame(time){
  }
  for(let u of [...foes,...squads.flatMap(s=>s.men)])animate(u);
  markers.children.forEach((m,i)=>{let u=squads[chosen].men[i];m.visible=u.hp>0;m.position.copy(u.mesh.position);m.position.y+=.04});
- if(time-lastUI>350){stats();lastUI=time;squads.forEach((s,i)=>{$('army').querySelectorAll('em')[i].textContent=s.order+' · '+s.men.filter(u=>u.hp>0).length+'/4'})}
+ if(time-lastUI>350){stats();lastUI=time;mapDraw();squads.forEach((s,i)=>{$('army').querySelectorAll('em')[i].textContent=s.order+' · '+s.men.filter(u=>u.hp>0).length+'/4'})}
  sky.intensity+=((night?.49:.68)-sky.intensity)*dt*2;sun.color.lerp(new T.Color(night?0xffac72:0xffebbd),dt*2);
  for(let {p,leaf} of leaves){
-  const open=!night||squads.some(s=>s.men.some(u=>u.hp>0&&u.y<1&&D(u,p)<6));
+  const open=!night||carts.some(c=>D(c,p)<6)||squads.some(s=>s.men.some(u=>u.hp>0&&u.y<1&&D(u,p)<6));
   leaf.rotation.x+=((open?0:1.38)-leaf.rotation.x)*Math.min(1,dt*6)
  }
  const selected=squads[chosen],goal=patrolStart||selected.goal;
  beacon.visible=tab==='Orders'&&!selected.post;beacon.position.set(goal.x,0,goal.z);
  bars();renderer.render(scene,cam);requestAnimationFrame(frame)
 }
-renderer.shadowMap.autoUpdate=false;initial();ui();$('fatal').remove();requestAnimationFrame(frame)
+renderer.shadowMap.autoUpdate=false;initial();ui();if(choosing)council();$('fatal').remove();requestAnimationFrame(frame)
 </script></html>
