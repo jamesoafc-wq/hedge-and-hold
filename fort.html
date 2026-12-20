@@ -9,6 +9,10 @@ dialog{max-width:min(480px,94vw);color:inherit;line-height:1.5;padding:24px!impo
 @media(max-width:1030px){#view{top:92px;bottom:auto}#stats{gap:9px}#stats span{min-width:0;font-size:14px}#army{width:135px}#army img{width:28px}header{gap:4px}h1{font-size:16px}#tabs button{white-space:nowrap;padding:5px}#tools button{min-width:74px}}
 @media(max-width:720px){header{left:2px;right:2px;top:2px;flex-wrap:wrap;padding:5px!important}header>div:first-child,#army p,#army img{display:none}#army{left:3px;width:100px;padding:4px;top:104px}#view{right:3px;top:104px;width:62px}#tools img{height:34px}#tabs{overflow:auto;max-width:94vw}#hint{bottom:156px}footer{bottom:4px}#toast{top:82px}}
 #army{max-height:calc(100vh - 310px);overflow:auto}#atlas{position:absolute;top:99px;right:14px;width:186px;text-align:center;padding:6px}#mini{width:100%;cursor:crosshair;border-radius:6px;margin-bottom:4px}#tools strong{font-size:32px;display:block;color:#e7b76f}#tools button.active strong{color:#12413f}#tools .muted{opacity:.66}#tools button{min-height:47px}#tools,#tabs{max-width:min(96vw,calc(100vw - 290px));overflow-x:auto}#tabs button{white-space:nowrap} @media(max-width:1030px){#atlas{right:8px;top:250px;width:122px}#tabs,#tools{max-width:94vw}}@media(max-width:720px){#atlas{display:none}#tools button{min-width:67px}}
+#tools .castleUpgrade{order:-1;min-width:165px;padding:9px 13px;background:linear-gradient(140deg,#38534b,#152f30);border-color:#d5ae69;text-align:left;line-height:1.65;margin-right:6px}
+#tools .castleUpgrade.ready{background:linear-gradient(#ffdf91,#dba152);color:#222d25}
+#tools .castleUpgrade.ready small{color:#57401f}
+#tools .castleUpgrade:hover{border-color:#fff1c2}
 </style>
 <header class=panel><div><h1>Hedge &amp; Hold</h1><small>Bracken Ford · 3D</small></div><div id=stats></div><button id=help>Guide</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></header>
 <div id=atlas class=panel><canvas id=mini width=360 height=240></canvas><small id=mapText></small></div><div id=army class=panel></div><div id=toast hidden></div><div id=hint></div>
@@ -1206,7 +1210,7 @@ let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=54,level=1,hp=160,
 const mid=w=>mix(w.a,w.b,.5),angle=w=>-Math.atan2(w.b.z-w.a.z,w.b.x-w.a.x),wall=w=>w.t==='wall'||w.t==='gate',at=(p,r,a)=>P(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r);
 function project(p,w){return mix(w.a,w.b,clamp(((p.x-w.a.x)*(w.b.x-w.a.x)+(p.z-w.a.z)*(w.b.z-w.a.z))/(D(w.a,w.b)**2||1),0,1))}
 const near=(p,w)=>D(p,project(p,w)),tower=p=>lots.find(l=>l.t==='tower'&&D(l,p)<2.4);
-function segment(a,b,t){return {a,b,t,hp:t==='gate'?115:155}}
+function segment(a,b,t){return {a,b,t,hp:wallMax({t})}}
 function joint(p){
  const matches=walls.filter(w=>wall(w)&&(D(p,w.a)<.1||D(p,w.b)<.1));
  return !tower(p)&&matches.length>1&&matches.some(w=>Math.abs(Math.sin(angle(w)-angle(matches[0])))>.76)
@@ -1453,7 +1457,7 @@ for(let [key,v] of Object.entries(spellBook))tips[key]=v.tip;
 const labelOf=t=>names[t]||t[0].toUpperCase()+t.slice(1);
 const tierCost=o=>Math.max(4,Math.ceil((o.a?D(o.a,o.b)*.85:prices[o.t])*.65*rank(o)));
 function upgradeText(o){
- const l=rank(o);return labelOf(o.t)+' '+l+' · '+(o.a&&!wall(o)?'Earthworks cannot be upgraded':l===3?'Fully upgraded':level<(l===1?2:4)?'Requires keep '+(l===1?2:4):'Tier '+(l+1)+' for '+tierCost(o)+'g')
+ const l=rank(o);return labelOf(o.t)+' '+l+(o.a&&wall(o)?' · '+wallMax(o)+' HP'+(l<3?' → '+wallMax({...o,rank:l+1})+' HP':''):'')+' · '+(o.a&&!wall(o)?'Earthworks cannot be upgraded':l===3?'Fully upgraded':level<(l===1?2:4)?'Requires keep '+(l===1?2:4):'Tier '+(l+1)+' for '+tierCost(o)+'g')
 }
 function upgrade(o){
  if(!o)return notice(tips.Upgrade);
@@ -1464,6 +1468,19 @@ function upgrade(o){
 function populate(){
  prices.keep=fees[level+1]||0;
  for(let t of menu[tab]){
+  if(t==='keep'){
+   const max=level===5,next=level+1,cost=fees[next],day=days[next];
+   const ready=!max&&round>=day&&coins>=cost;
+   const detail=max?'Fully upgraded':round<day?'Day '+day+' · '+cost+'g':coins<cost?cost+'g · Need '+(cost-coins)+'g':cost+'g · Ready';
+   const help=max?'Your central castle is fully upgraded.':'Upgrade your central castle to '+ranks[next]+' · +40 HP · +1 squad slot · '+detail;
+   btn('tools','<small>Central castle · Lv '+level+'</small>'+(max?'Grand castle':'↑ Upgrade Keep to Lv '+next)+'<em>'+detail+'</em>',()=>{
+    if(!ready)return notice(help);
+    snapshot();coins-=cost;level++;hp+=40;rebuild();pan=P(0,2);tool='';ui();notice('Central castle upgraded · '+ranks[level])
+   },false,max);
+   const b=$('tools').lastChild;b.className='castleUpgrade'+(ready?' ready':'');b.title=help;
+   b.onpointerenter=()=>{$('hint').textContent=help};b.onpointerleave=()=>{$('hint').textContent=tips[tool]||'Choose a village building'};
+   continue
+  }
   let spell=spellBook[t],need=spell?.level||unlock[t]||1,limited=prices[t]&&!types.includes(t)&&!['keep','gate'].includes(t)&&!['moat','trench','wall','curve'].includes(t);
   let full=limited&&count(t)>=limit(t),locked=level<need;
   let price=spell?(used.has(t)?'Used':spell.cost+' ◆'):t==='Train'?'18g':t==='keep'&&level===5?'Max':prices[t]?prices[t]+'g'+(['wall','curve','trench','moat'].includes(t)?' / 6':''):'';
@@ -1480,14 +1497,11 @@ function populate(){
    }else if(t==='Train'){
     let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18g and a squad below rank III.');
     snapshot();s.rank++;coins-=18
-   }else if(t==='keep'){
-    if(level===5||round<days[level+1]||coins<prices.keep)return notice(help);
-    snapshot();coins-=prices.keep;level++;hp+=40;rebuild();notice(ranks[level]+' founded')
    }else tool=t;
    ui()
   },tool===t,night&&(t==='Train'||spell&&(used.has(t)||focus<spell.cost)));
   let b=$('tools').lastChild;b.classList.toggle('muted',!!(locked||full));b.title=help;
-  b.onpointerenter=()=>{$('hint').textContent=help};b.onpointerleave=()=>{$('hint').textContent=tips[tool]||'Select a squad type'}
+  b.onpointerenter=()=>{$('hint').textContent=help};b.onpointerleave=()=>{$('hint').textContent=tips[tool]||(tab==='Village'?'Choose a village building':'Select a squad type')}
  }
  $('hint').textContent=tips[tool]||'Select a squad type';
  if(!night&&!choosing)save()
@@ -1528,7 +1542,7 @@ let timer,patrolStart;
 function notice(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3200)}
 function stats(){
  const sides=waves[round-1].map(i=>['West','East','South','North'][i]).join(' + ');
- $('stats').innerHTML=[['Raid '+round+' / 18',night?(waiting+foes.length)+' left':sides],['Treasury',coins+' g'],['Keep '+level,hp+' HP'],[night?'Focus':'Dawn + cargo',night?focus+' ◆':income()+' + '+totalCargo()+'g']].map(([a,b])=>'<span><small>'+a+'</small>'+b+'</span>').join('');
+ $('stats').innerHTML=[['Raid '+round+' / 18',night?(waiting+foes.length)+' left':sides],['Treasury',coins+' g'],['Castle · Lv '+level,hp+' HP'],[night?'Focus':'Dawn + cargo',night?focus+' ◆':income()+' + '+totalCargo()+'g']].map(([a,b])=>'<span><small>'+a+'</small>'+b+'</span>').join('');
  $('go').textContent=night?(paused?'Resume':'Pause'):'Start raid';
  $('speed').textContent=speed+'×'
 }
@@ -1540,7 +1554,7 @@ function ui(){
  $('army').innerHTML='<small>Watch · '+squads.length+' / '+maxSquads+'</small>';
  squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chosen=i;tab='Orders';tool='Hold';ui()},chosen===i));
  $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move or post archers.</p>');
- for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=menu[n][0];ui()},n===tab,night&&!['Orders','Powers'].includes(n));
+ for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=n==='Village'?'':menu[n][0];ui()},n===tab,night&&!['Orders','Powers'].includes(n));
  btn('tabs','Undo',back,false,!undo.length||night);
  populate();mapDraw()
 }
@@ -1642,7 +1656,7 @@ function place(e,p){
 const ranks=['','Timber hall','Palisade fort','Stone keep','Citadel','Grand castle'],fees=[0,0,26,44,65,80],days=[0,1,3,6,10,14];
 const guilds=[['Fletchers','Archers gain 2 damage'],['Stonecutters','Walls gain 25% health'],['Drovers','Carts gain 30% speed and 8 HP'],['Scouts','Towers gain 3 range'],['Wardens','Recover 12 keep HP each dawn'],['Oracles','One more focus each raid']];
 let perks=[],roads=[],saving=true,choosing=false;
-const has=i=>perks.includes(i),rank=o=>o.rank||1,wallMax=w=>Math.round((w.t==='gate'?115:155)*[0,1,1.65,2.5][rank(w)]*(has(1)?1.25:1));
+const has=i=>perks.includes(i),rank=o=>o.rank||1,wallMax=w=>Math.round((w.t==='gate'?[0,165,270,415]:[0,220,365,550])[rank(w)]*(has(1)?1.25:1));
 const bonus=t=>lots.reduce((n,l)=>n+(l.t===t?rank(l):0),0);
 const cap=()=>level+1+2*bonus('barracks')+bonus('garrison');
 const limits={farm:[1,2,3,4,5],mill:[0,1,1,2,2],tower:[2,3,5,7,10],barracks:[1,1,2,2,2],ballista:[0,1,2,3,4],spikes:[3,5,7,9,12],tar:[0,3,5,7,9]};
@@ -1687,6 +1701,8 @@ function restore(){
  let data;try{data=JSON.parse(localStorage.getItem(storageKey))}catch{}
  if(!data)return false;
  ({level,hp,coins,round,walls,lots,perks,roads,choosing}=data);
+ // Daylight checkpoints contain fully repaired defences.
+ for(const w of walls)if(wall(w))w.hp=wallMax(w);
  rebuild();
  for(let d of data.watch){
   addSquad(d.t,d.goal);const s=squads.at(-1);
@@ -1746,7 +1762,7 @@ for(let i=0;i<4;i++){let r=new T.Mesh(new T.RingGeometry(.79,.94,32),goldMat);r.
 function clearPreview(){if(preview){scene.remove(preview);preview.traverse(m=>{if(m.isLine){m.geometry.dispose();m.material.dispose()}});preview=null}}
 const ghost=new T.MeshBasicMaterial({color:0xffefae,transparent:true,opacity:.38,depthWrite:false});
 function show(e){
- clearPreview();if(tab==='Recruit')return;let p=ground(e);
+ clearPreview();if(tab==='Recruit'||!tool)return;let p=ground(e);
  preview=group(scene);
  if(tool==='Path'&&drag){
   if(D(p,drag.points.at(-1))>1.5)drag.points.push(p);
