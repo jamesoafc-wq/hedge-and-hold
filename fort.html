@@ -68,10 +68,11 @@ dialog article{padding:9px 0;border-bottom:1px solid #f2db9a35}dialog article st
 @media(max-width:780px){header{top:4px;left:4px;right:4px;flex-wrap:wrap;gap:4px}#clock,#stats{min-height:40px;height:auto;padding:4px}#clock button{height:30px}#go{min-width:78px}#stats>span{font-size:13px}#stats i,#army img,#atlas,#scout{display:none}#army{left:2px;top:112px;width:110px;max-height:40vh}#army button{padding-left:18px}#view{top:112px;bottom:auto;right:4px;width:80px}footer{max-width:98vw;bottom:2px}#tools button{height:78px}#tools img,#tools strong{height:35px;line-height:35px}#tools{min-height:90px}#hint{bottom:138px;max-width:96vw}#toast{top:95px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #exitTour{display:none;position:fixed;bottom:16px;right:16px;z-index:8}body.watching #exitTour{display:block;opacity:.72}body.watching :is(header,footer,#view,#army,#hint,#atlas,#scout,#toast){display:none}#tools .castleUpgrade{font-size:12px}#atlas #tour{width:100%;padding:4px;font-size:12px;margin-top:4px}#army{max-height:calc(100dvh - 314px)}
+#mini{cursor:grab;touch-action:none}#mini:active{cursor:grabbing}#modal table{width:100%;border-collapse:collapse;text-align:center;font:13px system-ui;margin-bottom:15px}#modal th{color:#edd392}#modal td,#modal th{padding:6px 4px;border-bottom:1px solid #b5976155}#modal tr:nth-child(even){background:#ffffff06}#modal hr{border:0;border-top:1px solid #b5976155;margin:16px 0}#modal{width:470px}#clock button{padding-inline:8px}@media(max-width:1150px){#brand{display:none}}@media(max-width:900px){#clock{gap:3px}#clock button{padding-inline:5px}#go{min-width:80px}}
 </style>
-<header><button id=brand title="Village ledger"><span id=crest>♜</span><div><h1>Bracken Ford</h1><small>Hedge &amp; Hold</small></div></button><button id=stats title="Open village ledger"></button><div id=clock><button id=heroes>Heroes</button><button id=help aria-label=Guide>?</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></div></header>
+<header><button id=brand title="Village ledger"><span id=crest>♜</span><div><h1>Bracken Ford</h1><small>Hedge &amp; Hold</small></div></button><button id=stats title="Open village ledger"></button><div id=clock><button id=mainMenu>☰ Menu</button><button id=reports>Stats</button><button id=heroes>Heroes</button><button id=help aria-label=Guide>?</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></div></header>
 <button id=scout class=panel title="Scout report"><small id=raidNo></small><strong id=approach></strong><div id=intel></div><div id=phase><i></i></div></button>
-<div id=atlas class=panel><canvas id=mini width=360 height=240></canvas><small id=mapText></small><button id=tour title="Hide controls (H)">Village view · H</button></div><div id=army></div><div id=toast hidden></div><div id=hint></div>
+<div id=atlas class=panel><canvas title="Click to jump or drag the camera frame" id=mini width=360 height=240></canvas><small id=mapText></small><button id=tour title="Hide controls (H)">Village view · H</button></div><div id=army></div><div id=toast hidden></div><div id=hint></div>
 <footer><div id=tabs></div><div id=tools></div></footer>
 <div id=view><button id=left title="Rotate left">↶</button><button id=right title="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=home>Centre</button></div>
 <button id=exitTour>Return · H</button><dialog class=panel id=modal></dialog><div id=fatal class=panel>Carving the valley…</div>
@@ -1347,7 +1348,7 @@ function rebuild(){
      if(!walls.some(v=>v!==w&&v.t==='moat'&&near(end,v)<.15))box(o,sign*D(w.a,w.b)/2,.35,0,.15,.77,3,'#866e51')
     }
    }
-   rampart(o,w.t,D(w.a,w.b),true);decoration(o,w);
+   rampart(o,w.t,D(w.a,w.b),true);if(w.t==='wall')roundStone(o,w,walls);decoration(o,w);
    if(w.t==='gate'){
     const obj=group(scene,p.x,0,p.z);obj.rotation.y=angle(w);leaves.push({obj,w,p,leaf:bridgeLeaf(obj)})
    }
@@ -1412,7 +1413,7 @@ function walk(u,p,v){
  if(j>=0){
   if(u.enemy&&(blocks[j]||blocks[i])){
    let w=blocks[j]||blocks[i];face(u,project(u,w));
-   if(u.cool<=0){u.cool=.9;w.hp-=14+round;if(w.hp<=0){walls.splice(walls.indexOf(w),1);for(let s of squads)if(s.post===w)release(s);rebuild();notice('Breach! Reinforce the gap.')}}
+   if(u.cool<=0){u.cool=.9;w.hp-=14+round;if(w.hp<=0){if(currentRaid)currentRaid.breaches++;walls.splice(walls.indexOf(w),1);for(let s of squads)if(s.post===w)release(s);rebuild();notice('Breach! Reinforce the gap.')}}
    return
   }
   q=cells[j];
@@ -1502,10 +1503,10 @@ function tick(dt){
   else if(D(e,center)<5){if(e.cool<=0){hp=Math.max(0,hp-7);e.cool=.9}}
   else walk(e,center,dt*(e.runner?7:e.t==='Cavalry'?5.7:3.7)*Math.min([1,.75,.6,.45][aura3(e,'frost')],[1,.65,.55,.45][aura3(e,'tar')]))
  }
- foes=foes.filter(e=>{if(e.hp>0)return true;scene.remove(e.mesh);return false});
- if(hp<=0||(!waiting&&!foes.length&&tradeReady()&&round===18)){over=true;try{localStorage.removeItem(storageKey)}catch{}popup(hp?'Bracken Ford stands':'The keep has fallen','You reached raid '+round+' with '+hp+' keep health.');return}
+ foes=foes.filter(e=>{if(e.hp>0)return true;if(currentRaid){currentRaid.kills++;if(e.wasSiege)currentRaid.siege++}scene.remove(e.mesh);return false});
+ if(hp<=0||(!waiting&&!foes.length&&tradeReady()&&round===18)){closeReport(0);over=true;try{localStorage.removeItem(storageKey)}catch{}mainMenu();return}
  if(!waiting&&!foes.length&&tradeReady()){
-  const gain=income();coins+=gain;round++;night=false;hp=Math.min(120+level*40,hp+bonus('chapel')*8+(has(4)?12:0));
+  const gain=income();closeReport(gain);coins+=gain;round++;night=false;hp=Math.min(120+level*40,hp+bonus('chapel')*8+(has(4)?12:0));
   for(let s of squads)for(let u of s.men)u.hp=u.max;
   for(let w of walls)w.hp=wallMax(w);
   spellClear();tradeEnd();siegeDawn();heroDawn();tab='Fortify';tool='wall';
@@ -1575,7 +1576,29 @@ function populate(){
 const ringG=new T.RingGeometry(.988,1,80);
 function ringAt(p,r){let o=new T.Mesh(ringG,goldMat);o.rotation.x=-pi/2;o.position.set(p.x,.22,p.z);o.scale.setScalar(r);preview.add(o)}
 const mini=$('mini'),ink=mini.getContext('2d');
-mini.onpointerdown=e=>{let b=mini.getBoundingClientRect();pan=P(((e.clientX-b.left)/b.width-.5)*180,((e.clientY-b.top)/b.height-.5)*120);clearPreview()};
+let mapGrab=null;
+function miniPoint(e){
+ const b=mini.getBoundingClientRect();
+ return P(((e.clientX-b.left)/b.width-.5)*180,((e.clientY-b.top)/b.height-.5)*120)
+}
+function mapPan(e){
+ if(mapGrab?.id!==e.pointerId)return;
+ const p=miniPoint(e);
+ pan=P(clamp(p.x-mapGrab.x,-84,84),clamp(p.z-mapGrab.z,-54,54));
+ camera();mapDraw()
+}
+mini.onpointerdown=e=>{
+ if(mapGrab||e.button!==0)return;
+ e.preventDefault();clearPreview();
+ const p=miniPoint(e),x=p.x-pan.x,z=p.z-pan.z,c=Math.cos(yaw),s=Math.sin(yaw);
+ const inside=Math.abs(x*c-z*s)<=span*innerWidth/innerHeight/2+1&&Math.abs(x*s+z*c)<=span/Math.sin(tilt)/2+1;
+ mapGrab={id:e.pointerId,x:inside?x:0,z:inside?z:0};
+ mini.setPointerCapture(e.pointerId);mapPan(e)
+};
+mini.onpointermove=mapPan;
+mini.onpointerup=e=>{mapPan(e);if(mapGrab?.id===e.pointerId)mapGrab=null};
+mini.onpointercancel=mini.onlostpointercapture=e=>{if(mapGrab?.id===e.pointerId)mapGrab=null};
+
 function mapDraw(){
  const c=ink;c.setTransform(2,0,0,2,180,120);c.fillStyle='#58774f';c.fillRect(-90,-60,180,120);
  function line(points,col,w){
@@ -1600,7 +1623,7 @@ function mapDraw(){
  for(let e of foes)dot(e,'#ff4836',2);
  for(let a of carts)dot(a,'#ffe363',3);
  const corners=[[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight],[0,0]].map(([clientX,clientY])=>ground({clientX,clientY}));
- line(corners,'#fff5cf',1.2);
+ line(corners,'#fff5cf',1.2);c.fillStyle=mapGrab?'#fbe99b44':'#fff9d320';c.fill();
  $('mapText').textContent=night?delivered+'g in · '+lost+'g lost':round%6===0?'Captain approaching':round>=3&&totalCargo()?'Red farms at risk':'Valley overview'
 }
 
@@ -1691,12 +1714,48 @@ function back(){let a=undo.pop();if(!a||night)return;
  squads.forEach((s,i)=>{s.hero=a.heroes[i];s.rank=a.ranks[i];if(s.post)release(s)});chosen=Math.min(chosen,squads.length-1);rebuild();ui()
 }
 function snap(p){let best=2.5;let q=p;for(let a of [...walls.filter(wall).flatMap(w=>[w.a,w.b]),...lots.filter(l=>l.t==='tower')])if(D(a,p)<best){best=D(a,p);q=P(a.x,a.z)}return q}
+
+// Share the tangent at shallow joints. Sharp corners retain their stone bastions.
+function profile(w,list){
+ const L=D(w.a,w.b),dx=(w.b.x-w.a.x)/L,dz=(w.b.z-w.a.z)/L;
+ function slope(p,sign){
+  if(tower(p))return 0;
+  const adjoining=list.filter(other=>other!==w&&wall(other)&&Math.min(D(other.a,p),D(other.b,p))<.1);
+  if(adjoining.length!==1||adjoining[0].t!=='wall')return 0;
+  const o=adjoining[0],far=D(o.a,p)<.1?o.b:o.a;
+  let x=(far.x-p.x)*sign/D(far,p),z=(far.z-p.z)*sign/D(far,p),dot=x*dx+z*dz;
+  if(dot<.65)return 0;
+  return (z*dx-x*dz)/(1+dot)
+ }
+ const a=slope(w.a,-1),b=slope(w.b,1);
+ return [a||w.bow||0,b||-(w.bow||0)]
+}
+function roundStone(o,w,list){
+ const [a,b]=profile(w,list);
+ if(!a&&!b)return;
+ const L=D(w.a,w.b);
+ o.traverse(m=>{
+  if(!m.isMesh)return;
+  m.updateMatrix();
+  const g=m.geometry.type==='BoxGeometry'&&m.scale.x>2?new T.BoxGeometry(1,1,1,Math.ceil(m.scale.x/.65),1,1):m.geometry.clone();
+  g.applyMatrix4(m.matrix);
+  const p=g.attributes.position;
+  for(let k=0;k<p.count;k++){
+   const x=p.getX(k),z=p.getZ(k),t=clamp(x/L+.5,0,1),u=1-t;
+   const offset=L*t*u*(a*u-b*t),d=a*(1-4*t+3*t*t)-b*(2*t-3*t*t),f=1/Math.hypot(1,d);
+   p.setXYZ(k,x-z*d*f,p.getY(k),offset+z*f)
+  }
+  m.geometry=g;m.position.set(0,0,0);m.scale.set(1,1,1);m.rotation.set(0,0,0)
+ })
+}
+
 function chain(a,b){
  let len=D(a,b),n=Math.max(1,Math.round(len/(tool==='curve'?6:10))),arr=[],last=a;
  for(let j=1;j<=n;j++){
   let t=j/n,p=mix(a,b,t),k=tool==='curve'?t*(1-t)*(keys.has('shift')?-1:1):0;
   p.x-=(b.z-a.z)*k;p.z+=(b.x-a.x)*k;arr.push(segment(last,p,tool==='curve'?'wall':tool));last=p
  }
+ if(tool==='curve'&&len>0){const sign=keys.has('shift')?-1:1;arr[0].bow=arr[n-1].bow=sign*(n===1?Math.min(.55,4/len):.58/n)}
  return arr
 }
 const pathTool=()=>['wall','curve','moat','trench'].includes(tool),priceOf=arr=>Math.ceil(arr.reduce((n,w)=>n+D(w.a,w.b),0)*prices[tool]/6);
@@ -1821,12 +1880,12 @@ const storageKey='bracken.3d.1';
 function save(){
  if(!saving||night||over)return;
  const watch=squads.map(s=>({t:s.t,hero:s.hero,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,via:u.via,cross:u.cross,down:u.down}))}));
- try{localStorage.setItem(storageKey,JSON.stringify({estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
+ try{localStorage.setItem(storageKey,JSON.stringify({history3,firstRecord,estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
  catch{saving=false;notice('Storage unavailable · keep this tab open')}
 }
 function restore(){
  let data;try{data=JSON.parse(localStorage.getItem(storageKey))}catch{}
- if(!data)return false;estate=data.estate||estate;
+ if(!data)return false;estate=data.estate||estate;history3=data.history3||[];firstRecord=data.firstRecord||data.round;
  ({level,hp,coins,round,walls,lots,perks,roads,choosing}=data);
  // Daylight checkpoints contain fully repaired defences.
  for(const w of walls)if(wall(w))w.hp=wallMax(w);
@@ -1838,6 +1897,70 @@ function restore(){
  }
  chosen=data.chosen;return true
 }
+
+// Daylight checkpoints contain completed raids only.
+let history3=[],currentRaid=null,firstRecord=1;
+function beginReport(){
+ currentRaid={day:round,kills:0,siege:0,breaches:0,health:hp,fallen:0,base:0,cargo:0,lost:0}
+}
+function measure(){
+ const r=currentRaid;
+ if(!r)return null;
+ return {...r,health:Math.max(0,r.health-hp),fallen:squads.reduce((n,s)=>n+s.men.filter(u=>u.hp<=0).length,0),cargo:delivered,lost}
+}
+function closeReport(base){
+ if(currentRaid)history3.push({...measure(),base});
+ currentRaid=null
+}
+function panel3(title){
+ keys.clear();clearPreview();drag=null;
+ const d=$('modal');
+ d.innerHTML='<small>Bracken Ford · '+(night?'Raid ':'Day ')+round+'</small><h2>'+title+'</h2>';
+ d.oncancel=e=>{if(over){e.preventDefault();mainMenu()}};
+ if(!d.open)d.showModal();
+ return d
+}
+function mainMenu(){
+ const d=panel3(over?(hp?'Bracken Ford stands':'The keep has fallen'):'Game menu');
+ const add=(label,act,on=false)=>btn('modal',label,act,on);
+ d.insertAdjacentHTML('beforeend','<p>'+ranks[level]+' · '+hp+' HP · '+coins+' gold</p>');
+ if(!over)add('Resume',()=>d.close(),true);
+ add('Campaign stats',statsMenu,over);
+ if(!over){
+  add('Village ledger',()=>{d.close();ledger()});
+  add('Guide',()=>{d.close();$('help').click()})
+ }
+ d.insertAdjacentHTML('beforeend','<hr>');
+ add('Restart campaign',restartPrompt);
+ d.insertAdjacentHTML('beforeend','<a href="./">Classic game</a>')
+}
+function restartPrompt(){
+ const d=panel3('Start again?');
+ d.insertAdjacentHTML('beforeend','<p>This clears your 3D campaign, village and raid history on this browser. The classic game is unaffected.</p>');
+ d.oncancel=e=>{e.preventDefault();mainMenu()};
+ btn('modal','Cancel',mainMenu,true);btn('modal','Restart from day 1',()=>{saving=false;try{localStorage.removeItem(storageKey)}catch{}location.reload()})
+}
+function statsMenu(){
+ const d=panel3('Campaign stats'),data=history3.slice();
+ if(currentRaid)data.push(measure());
+ const sum=k=>data.reduce((n,r)=>n+r[k],0);
+ d.insertAdjacentHTML('beforeend','<p>'+ (firstRecord>1?'Tracking since day '+firstRecord+' · ':'')+ (currentRaid?'Includes the current raid':'Through the last raid')+'</p>');
+ const row=(a,b)=>d.insertAdjacentHTML('beforeend','<article><strong>'+b+'</strong>'+a+'</article>');
+ row('Raids survived',round-1+(over&&hp>0?1:0));
+ row('Raiders defeated',sum('kills')+' · '+sum('siege')+' siege units');
+ row('Watch casualties',sum('fallen'));row('Walls and gates breached',sum('breaches'));
+ row('Keep damage taken',sum('health')+' HP');
+ row('Gold earned',sum('cargo')+sum('base')+'g');
+ row('Cargo delivered / lost',sum('cargo')+'g / '+sum('lost')+'g');
+ row('Current population',residentCount()+' · '+count('house')+' homes');
+ if(data.length){
+  d.insertAdjacentHTML('beforeend','<h3>Raid history</h3><table><thead><tr><th>Raid</th><th>Defeated</th><th>Breaches</th><th>HP lost</th><th>Cargo in</th></tr></thead><tbody>'+data.reverse().map(r=>'<tr><td>'+r.day+(currentRaid&&r.day===round?'*':'')+'</td><td>'+r.kills+'</td><td>'+r.breaches+'</td><td>'+r.health+'</td><td>'+r.cargo+'g</td></tr>').join('')+'</tbody></table>')
+ }
+ btn('modal','Menu',mainMenu);if(!over)btn('modal','Resume',()=>d.close(),true);
+ d.scrollTop=0
+}
+$('mainMenu').onclick=mainMenu;$('reports').onclick=statsMenu;
+
 function restart(){
  if(!over&&!confirm('Start a new 3D campaign and clear this checkpoint?'))return;
  saving=false;try{localStorage.removeItem(storageKey)}catch{}location.reload()
@@ -1886,7 +2009,7 @@ function layRoad(p){
 
 const keys=new Set,markers=group(scene),goldMat=new T.MeshBasicMaterial({color:0xffeb87,side:T.DoubleSide});
 for(let i=0;i<4;i++){let r=new T.Mesh(new T.RingGeometry(.79,.94,32),goldMat);r.rotation.x=-pi/2;markers.add(r)}
-function clearPreview(){if(preview){scene.remove(preview);preview.traverse(m=>{if(m.isLine){m.geometry.dispose();m.material.dispose()}});preview=null}}
+function clearPreview(){if(preview){scene.remove(preview);preview.traverse(m=>{if(m.userData.temporary)m.geometry.dispose();if(m.isLine){m.geometry.dispose();m.material.dispose()}});preview=null}}
 const ghost=new T.MeshBasicMaterial({color:0xffefae,transparent:true,opacity:.38,depthWrite:false});
 function show(e){
  clearPreview();if(watching||tab==='Recruit'||!tool)return;let p=ground(e);
@@ -1901,7 +2024,9 @@ function show(e){
  if(tool==='Upgrade'){const h=pick(e);$('hint').textContent=h?upgradeText(h):tips.Upgrade;if(h&&radius(h))ringAt(h,radius(h))}
  if(pathTool()&&drag){
   let arr=chain(drag.a,snap(p));for(let w of arr){
-   let q=mid(w),m=box(preview,q.x,1,q.z,D(w.a,w.b),2,2,'#fff0ae');m.material=ghost;m.rotation.y=angle(w)
+   let q=mid(w),o=group(preview,q.x,0,q.z);o.rotation.y=angle(w);
+   const m=box(o,0,1,0,D(w.a,w.b),2,2,'#fff0ae');m.material=ghost;
+   if(w.t==='wall'&&D(w.a,w.b)>.01){const original=m.geometry;roundStone(o,w,[...walls,...arr]);m.userData.temporary=m.geometry!==original}
   }
   $('hint').textContent=priceOf(arr)+' gold · Release to build';return
  }
@@ -1936,7 +2061,7 @@ $('home').onclick=()=>{pan=P(0,2);targetSpan=51;targetYaw=.42};
 $('left').onclick=()=>targetYaw-=pi/4;$('right').onclick=()=>targetYaw+=pi/4;
 $('go').onclick=()=>{
  if(night)paused=!paused;
- else{save();night=true;paused=false;undo=[];waiting=size();resetSpells();tradeStart();spawn=0;tab='Orders';tool='Hold';ui()}
+ else{save();night=true;paused=false;undo=[];waiting=size();beginReport();resetSpells();tradeStart();spawn=0;tab='Orders';tool='Hold';ui()}
  stats()
 };
 $('speed').onclick=()=>{speed=speed===1?2:1;stats()};
@@ -1945,6 +2070,8 @@ window.onkeydown=e=>{
  if(k==='h'&&!e.repeat){villageView();return}
  if(watching){if(k==='escape')villageView();else if(k==='q'||k==='e')targetYaw+=k==='e'?.22:-.22;return}
  if(k==='v'&&tool==='house'){houseStyle=(houseStyle+1)%4;notice('Cottage style '+(houseStyle+1));clearPreview()}
+ if(!e.repeat&&k==='m'){mainMenu();return}
+ if(!e.repeat&&k==='i'){statsMenu();return}
  if(k==='escape'){drag=null;tool='Hold';tab='Orders';ui()}
  if(e.ctrlKey&&k==='z')back();
  if(k===' '){e.preventDefault();if(!e.repeat&&night)$('go').click()}
@@ -1954,10 +2081,10 @@ window.onkeydown=e=>{
 };
 window.onkeyup=e=>keys.delete(e.key.toLowerCase());window.onblur=()=>{keys.clear();if(night)paused=true};
 function popup(title,msg){
- $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restart()">New fort</button> <a href="./">Classic game</a>';
+ $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restartPrompt()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · 18 raids','Press H for village view. Click the crest or resource strip for the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Click the minimap to move. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. The Castle tab offers wings, styles and tower refits. Post a squad on a connected tower to move along the wall.</p><p>Build a tower near the western wall and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep in Village from days 3, 6, 10 and 14. Press U to improve structures and walls. Hold Shift to target the underlying wall. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
+$('help').onclick=()=>popup('Bracken Ford · 18 raids','Press H for village view. Click the crest or resource strip for the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. The Castle tab offers wings, styles and tower refits. Post a squad on a connected tower to move along the wall.</p><p>Build a tower near the western wall and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep in Village from days 3, 6, 10 and 14. Press U to improve structures and walls. Hold Shift to target the underlying wall. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u){
  const y=u.y||(mud[id(u)]?.t==='moat'&&!bridgeAt(u)?-.45:0)||((Math.abs(u.x+33)<6&&Math.abs(u.z)<3)?.22+.32*Math.cos((u.x+33)*pi/12):.06);
  u.mesh.visible=u.hp>0;u.mesh.position.set(u.x,y+(u.moving?.12*Math.abs(Math.sin(u.stride)):0),u.z)
@@ -2184,7 +2311,7 @@ function siegeSpawn(e){
  const row=siegeRoster[round]||'';
  const index=[...row].findIndex((_,i)=>waiting===size()-2-i*6);
  if(index<0||e.captain)return;
- const ch=row[index];e.siege=ch;e.siegeTime=0;e.runner=false;e.salvos=3;
+ const ch=row[index];e.siege=ch;e.wasSiege=true;e.siegeTime=0;e.runner=false;e.salvos=3;
  e.max=e.hp=Math.round(e.max*({R:1.85,C:1.14,L:1,S:.94})[ch]);
  scene.remove(e.mesh);
  e.mesh=ch==='R'||ch==='C'?siegePiece(ch):templates.redGuards.clone();
@@ -2199,7 +2326,7 @@ function siegeBreak(w,amount){
  if(!walls.includes(w))return;
  w.hp-=amount;
  if(w.hp>0)return;
- walls.splice(walls.indexOf(w),1);
+ if(currentRaid)currentRaid.breaches++;walls.splice(walls.indexOf(w),1);
  for(const s of squads)if(s.post===w)release(s);
  rebuild();notice(w.t==='gate'?'Gate smashed!':'Wall breached!')
 }
