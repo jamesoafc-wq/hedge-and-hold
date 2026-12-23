@@ -112,14 +112,18 @@ body.watching #season{display:none}
 #actions button{color:#dbece5;border:1px solid transparent;background:#233d48;box-shadow:none}
 #actions button:hover:not(:disabled),#detail button:hover:not(:disabled){border-color:#f1d391}
 #actions button.active,#detail button.active{background:#226763;color:#fff1b3;border-color:#efd28a}
-#actions button:nth-child(5){color:#ffbaa7}
-#actions button:nth-child(n+7){background:#413833;color:#ffe1a3}
-#actions button:nth-child(7){margin-left:6px}
-#tabs{background:#112032ed;border-top:0}
-#tabs:before{content:'BUILD';color:#d8b97c;font:700 10px system-ui;letter-spacing:1px;padding:0 6px}
-#tabs button:nth-child(7){border-left:1px solid #967846;color:#8ee7da}
-#tabs button:nth-child(n+7){color:#8ee7da}
-#hint{bottom:209px;max-width:min(64vw,760px)}
+#actions{border-radius:9px;gap:4px;padding:5px}
+#actions button{font-size:13px;padding:8px clamp(8px,1vw,16px)}
+#actions button.repair{background:#754029;color:#fff3cb;border-color:#d69c58}
+#tabs{border:0;background:#112032ef;border-radius:0 0 7px 7px}
+#tabs:empty,#tools:empty{display:none}
+#tabs button:last-child{border:1px solid transparent;color:#eee2ca}
+#tabs button:last-child.active{border-bottom-color:#f0c873;color:#ffe7a4}
+#hint{bottom:224px;max-width:min(63vw,760px)}
+body[data-mode=Select] #hint{bottom:74px}
+body[data-mode=Edit] #hint{bottom:113px}
+body:is([data-mode=Recruit],[data-mode=Orders],[data-mode=Powers]) #hint{bottom:185px}
+body[data-mode=Edit] #tabs button:last-child{color:#ffb39d}
 #detail{position:fixed;z-index:4;right:14px;top:82px;width:min(295px,46vw);max-height:calc(100dvh - 284px);padding:14px;overflow:auto;scrollbar-width:thin;font:13px/1.42 system-ui;background:linear-gradient(150deg,#21394aFA,#101d2afb);border-top:3px solid #dcb878}
 #detail h2{font:22px Georgia;color:#ffdfa1;margin:5px 0 10px}
 #detail p{margin:8px 0;color:#e9e2cd}
@@ -142,6 +146,16 @@ body.designing #detail{max-height:calc(100dvh - 104px)}
 body.designing #view{right:50%;transform:translateX(50%);width:max-content;display:flex}
 body.designing #view :is(#home,#ranges,#front){display:none}
 @media(max-width:1100px){#actions button{padding:6px 5px}}
+body[data-mode=Select] #detail,body[data-mode=Edit] #detail{max-height:calc(100dvh - 217px)}
+body.designing[data-mode=Select] #detail{max-height:calc(100dvh - 104px)}
+#tools button:not(.castleUpgrade){flex-basis:clamp(93px,7.6vw,116px);height:102px}
+#tools button .bill{font:600 10.5px/14px 'Segoe UI',sans-serif;letter-spacing:0}
+#tools button:has(.bill) img{height:39px}
+#tools .muted em{font-size:11px}
+#tools{scrollbar-width:thin}
+@media(max-width:1100px){#actions button{font-size:12px;padding:6px 8px}#tools button:not(.castleUpgrade){flex-basis:91px}}
+@media(max-width:780px){body[data-mode] #hint{max-width:72vw}#actions button{padding:5px}}
+#actions{order:3}#tabs{order:2;border-radius:7px 7px 0 0}#tools{order:1}
 </style>
 <header><button id=brand title="Village ledger"><span id=crest>♜</span><div><h1>Bracken Ford</h1><small>Hedge &amp; Hold</small></div></button><button id=stats title="Open village ledger"></button><div id=clock><button id=mainMenu>☰ Menu</button><button id=reports>Stats</button><button id=heroes>Heroes</button><button id=help aria-label=Guide>?</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></div></header>
 <button id=season class=panel title="Calendar, village events and sound · Y"></button><button id=scout class=panel title="Scout report"><small id=raidNo></small><strong id=approach></strong><div id=intel></div><div id=phase><i></i></div></button>
@@ -1084,7 +1098,7 @@ function castSpell(name,p){
  const power=spellBook[name];
  if(!power||!night||over)return false;
  const fail=s=>{notice(s);return false};
- if(level<power.level)return fail('Requires keep level '+power.level+'.');
+ if(level<power.level)return fail('Requires castle level '+power.level+'.');
  if(used.has(name))return fail('Already used this raid.');
  if(focus<power.cost)return fail('Insufficient focus.');
  const inside=u=>u.hp>0&&D(u,p)<=10,raid=foes.filter(inside);
@@ -1201,7 +1215,7 @@ function spellTick(dt){
  }
 }
 
-// Farm cargo stays at risk until the cart reaches the keep.
+// Farm cargo stays at risk until the cart reaches the castle.
 let carts=[],delivered=0,lost=0;
 const convoy={clock:0,loads:[],signs:new Map()};
 function tradeAura(p,t,r){
@@ -1263,7 +1277,7 @@ function lootMove(e,dt){
    e.cool=.9;
    if(cart)cart.hp-=6;
    else if((load.hp-=6)<=0){
-    load.done=true;lost+=load.value;scene.remove(load.marker);notice('Harvest raided · '+load.value+'g lost')
+    load.done=true;lost+=load.value;scene.remove(load.marker);notice('Harvest raided · '+load.value+' gold lost')
    }
   }
   return true
@@ -1278,7 +1292,7 @@ function tradeTick(dt){
    if(load.done||convoy.clock<(load.depart||8)&&(waiting||foes.some(e=>e.hp>0)))continue;
    load.done=true;if(load.marker)scene.remove(load.marker);
    const mesh=templates.cart.clone(),p=load.farm,max=18+load.guard+(has(2)?8:0);
-   const badge=tradeSign('+'+load.value+'g');badge.position.y=2.85;mesh.add(badge);scene.add(mesh);
+   const badge=tradeSign('+'+load.value+' gold');badge.position.y=2.85;mesh.add(badge);scene.add(mesh);
    carts.push({x:p.x,z:p.z,y:0,t:'cart',cart:true,value:load.value,mesh,hp:max,max,stride:0,stalled:0,best:Infinity})
   }
  }
@@ -1298,7 +1312,7 @@ function tradeTick(dt){
    if(score<c.best){c.best=score;c.stalled=0}else c.stalled+=dt;
    if(c.stalled<12)return true
   }
-  lost+=c.value;scene.remove(c.mesh);notice((c.hp<=0?'Cart lost':'Route blocked')+' · '+c.value+'g lost');return false
+  lost+=c.value;scene.remove(c.mesh);notice((c.hp<=0?'Cart lost':'Route blocked')+' · '+c.value+' gold lost');return false
  })
 }
 
@@ -1324,7 +1338,7 @@ granary:{"tab":"Village","slot":3,"kind":"extra","price":28,"materials":{"wood":
 cartwright:{"tab":"Village","slot":4,"kind":"extra","price":24,"materials":{"wood":3,"stone":1},"need":2,"max":[1,1,1,1,1],"footprint":3.5,"tip":"All carts move 15% faster per tier"},
 workshop:{"tab":"Village","slot":5,"kind":"extra","price":30,"materials":{"wood":3,"stone":1},"need":2,"max":[1,1,2,2,3],"footprint":3.5,"tip":"Repairs nearby walls during raids"},
 chapel:{"tab":"Village","slot":6,"kind":"village","price":20,"materials":{"wood":3,"stone":1},"need":3,"max":[1,1,1,1,1],"footprint":3.5,"name":"Chapel","tip":"Restore 8 HP per tier at dawn"},
-keep:{"tab":"Village","slot":7,"kind":"village","price":38,"materials":{"wood":3,"stone":1},"need":1,"max":[1,1,2,2,3],"footprint":3.5,"name":"Keep","tip":"Upgrade the keep · +40 health and one squad slot"},
+keep:{"tab":"Village","slot":7,"kind":"village","price":38,"materials":{"wood":3,"stone":1},"need":1,"max":[1,1,2,2,3],"footprint":3.5,"name":"Keep","tip":"Upgrade the castle · +40 health and one squad slot"},
 barracks:{"tab":"Watch","slot":0,"kind":"village","price":22,"materials":{"wood":3,"stone":1},"need":1,"max":[1,1,2,2,2],"footprint":3.5,"name":"Barracks","tip":"Two extra squad slots per tier"},
 garrison:{"tab":"Watch","slot":1,"kind":"extra","price":25,"materials":{"wood":3,"stone":1},"need":2,"max":[1,1,1,1,1],"footprint":3.5,"tip":"One extra squad slot per tier"},
 infirmary:{"tab":"Watch","slot":2,"kind":"extra","price":28,"materials":{"wood":3,"stone":1},"need":2,"max":[1,1,2,2,3],"footprint":3.5,"tip":"Heals nearby troops in combat"},
@@ -1351,9 +1365,12 @@ for(const [t,d] of Object.entries(catalogue)){
  if(d.job)trades[t]=d;if(d.weapon)siege[t]=d.weapon
 }
 menu.Powers=Object.keys(spellBook);
+menu.Select=[];menu.Edit=[];
+const categories=['Fortify','Village','Trades','Castle','Watch','Siege'];
+let lastBuild='Fortify',lastOrder='Hold';
 for(const k in menu)menu[k]=menu[k].filter(t=>!['Inspect','Refit','Upgrade','Remove','Design','keep','Stores','Output','Plans'].includes(t));
 tips.Move='Select a building to relocate · Esc to cancel';
-tips.Inspect='Select a building, wall or the central castle';
+tips.Inspect='Click a squad, building or wall';
 const renderers={
  span:spanModel,home:houseModel,turret:(g,l)=>{turret(g);mountWeapon(g,l)},
  line:(g,l)=>rampart(g,l.t==='curve'?'wall':l.t,7),
@@ -1402,10 +1419,10 @@ function supply(t,n=1){
  if(t==='keep')return {wood:level*2,stone:level*3};
  return Object.fromEntries(Object.entries(catalogue[t]?.materials||{}).map(([k,v])=>[k,n*v]))
 }
-const billText=b=>Object.entries(b).map(([k,n])=>n+k[0].toUpperCase()).join(' ');
+const billText=b=>Object.entries(b).map(([k,n])=>n+' '+k).join(' · ');
 const lacks=b=>Object.keys(b).find(k=>town[k]<b[k]);
 function paid(g,b){
- if(coins<g||lacks(b)){notice('Requires '+g+'g '+billText(b)+' · Open Stores (L) to trade');return false}
+ if(coins<g||lacks(b)){notice('Requires '+costText(g,b)+' · Open Stores (L) to trade');return false}
  snapshot();coins-=g;for(const [k,n] of Object.entries(b))town[k]-=n;return true
 }
 function dawnTown(p){
@@ -1493,7 +1510,8 @@ function overlay(){
 }
 function locate(l){$('modal').close();pan=P(l.x,l.z);targetSpan=33;layer=true;overlay()}
 let moving=null,castleView=null,keepMesh=null;
-function dismiss(){document.body.classList.remove('designing');
+let repairHalo=null;
+function dismiss(){if(repairHalo){scene.remove(repairHalo);repairHalo=null}document.body.classList.remove('designing');
  $('detail').hidden=true;
  if(castleView){const c=castleView;castleView=null;pan=c.pan;targetSpan=c.span;targetYaw=c.yaw;paintKeep()}
 }
@@ -1509,7 +1527,7 @@ function moveIssue(l){
 }
 function startMove(l){
  const why=moveIssue(l);if(why)return notice(why);
- moving=l;tool='Move';if(['Recruit','Orders','Powers'].includes(tab))tab='Fortify';ui();
+ moving=l;tool='Move';tab='Edit';ui();
  $('hint').textContent='Relocate '+labelOf(l.t)+' · Choose new ground · Esc cancels'
 }
 function destination(e,p){
@@ -1518,7 +1536,7 @@ function destination(e,p){
 }
 function relocate(p){
  const why=moveIssue(moving)||lotProblem(p,moving);if(why)return notice(why);
- snapshot();const l=moving;l.x=p.x;l.z=p.z;tool='Inspect';rebuild();ui();inspectLot(l)
+ snapshot();const l=moving;l.x=p.x;l.z=p.z;tab='Select';tool='Inspect';rebuild();ui();inspectLot(l)
 }
 function inspectLot(l){
  dismiss();if(!l)return;if($('modal').open)$('modal').close();
@@ -1529,7 +1547,7 @@ function inspectLot(l){
  if(a){
   info.push(a.hands+'/'+a.need+' workers · '+(a.open?'Route open':'Needs a gate'),a.reason||'+'+a.output+' '+a.good+' per dawn');
   if(siteBonus(l))info.push('Location +'+siteBonus(l)+' '+a.good);
-  if(l.t==='farm')info.push('Cart value '+cargo(l)+'g'+(riskFarms().includes(l)?' · At risk':''));
+  if(l.t==='farm')info.push('Cart value '+cargo(l)+' gold'+(riskFarms().includes(l)?' · At risk':''));
   if(l.t==='market')info.push(a.hands?'Trade open · '+(3-(town.sold||0))+' sales left':'Trading closed')
  }
  if(l.t==='house')info.push(3*n+' beds · '+residentCount()+'/'+capacity()+' residents in town');
@@ -1540,10 +1558,11 @@ function inspectLot(l){
  if(info.length)add(info.join('<br>'),'readout');
  if(can)add(upgradeText(l)+(n<3?(a?'<br>Next tier · +2 '+a.good+' with 1 more worker':spec?'<br>Next tier · '+spec[1]*(n+1)+' damage · +1.5 range':l.t==='house'?'<br>Next tier · 3 extra beds':''):''));
  if(night)return;
- if(can&&n<3)btn('detail','Upgrade · '+tierCost(l)+'g '+billText(supply(l.t,n)),()=>{upgrade(l);inspectLot(l)},true,level<(n===1?2:4));
+ if(can&&n<3)btn('detail','Upgrade · '+costText(tierCost(l),supply(l.t,n)),()=>{upgrade(l);inspectLot(l)},true,level<(n===1?2:4));
  if(w)btn('detail','Upgrade stretch',()=>improveRun(l));
  if(l.t==='tower'||w)btn('detail','Refit',()=>{dismiss();refit(l)});
  if(!l.a&&l.t!=='bridge')btn('detail','Move',()=>startMove(l));
+ btn('detail','Remove…',()=>{tab='Edit';tool='Remove';ui();notice('Click again on the map to remove')});
  if(a){
   btn('detail','Staffing · '+({'-1':'Paused',0:'Auto',1:'First'}[l.priority||0]),()=>{snapshot();l.priority=l.priority===1?-1:l.priority===-1?0:1;villageRebuild();ui();inspectLot(l)});
   btn('detail',l.t==='market'?'Trade & stores':'Stores',()=>stores())
@@ -1554,28 +1573,29 @@ function stores(page='Stores'){
  d.classList.add('settlement');d.scrollTop=0;
  const html=h=>d.insertAdjacentHTML('beforeend',h);
  for(const k of ['Stores','Jobs','Plans','News'])btn('modal',k,()=>stores(k),k===page);
+ if(!night)btn('modal',layer?'Hide output':'Show output',()=>{d.close();layer=!layer;ui()});
  html('<p class="balance">'+coins+' gold · '+residentCount()+'/'+capacity()+' residents · '+p.available+' free</p>');
  if(page==='Stores'){
   html('<small>Stock & forecast per dawn</small>');
-  if(!p.sites.size)html('<p>The keep supplies essentials. Open Trades for timber and stone, or Village for farms. W = wood, S = stone, F = food.</p>');
+  if(!p.sites.size)html('<p>The castle supplies essentials. Open Trades for timber and stone, or Village for farms.</p>');
   for(const k of goods){
    const n=k==='food'?p.net:p.made[k];
    html('<div class="stock"><strong>'+labelOf(k)+'</strong><b>'+town[k]+'</b><span>'+signed(n)+'</span><i style="width:'+100*town[k]/Math.max(1,...goods.map(g=>town[g]))+'%"></i></div>')
   }
-  html('<p>Food +'+p.made.food+' produced, −'+p.meals+' for homes and troops. Up to two residents move in each dawn for 2 food each if there’s room. Shortages pause growth.</p><p>Keep +'+income()+'g · Market +'+p.made.gold+'g · Carts up to '+totalCargo()+'g</p><small>'+(trade?'Market · 3 sales per day':'Trade locked · Build a Market in Trades at Keep 2 and assign 3 workers')+'</small>');
+  html('<p>Food +'+p.made.food+' produced, −'+p.meals+' for homes and troops. Up to two residents move in each dawn for 2 food each if there’s room. Shortages pause growth.</p><p>Castle +'+income()+' gold · Market +'+p.made.gold+' gold · Carts up to '+totalCargo()+' gold</p><small>'+(trade?'Market · 3 sales per day':'Trade locked · Build a Market in Trades at Castle level 2 and assign 3 workers')+'</small>');
   if(trade)for(const k of goods){
    const buy=5,sell=3;
    html('<div class="deal"><span>'+labelOf(k)+' ×5</span></div>');
    const row=d.lastChild;
    for(const take of [true,false]){
-    const b=document.createElement('button');b.textContent=take?'Buy −'+buy+'g':'Sell +'+sell+'g';b.disabled=night||(take?coins<buy:town[k]<5||(town.sold||0)>=(trade?3:1));
+    const b=document.createElement('button');b.textContent=take?'Buy −'+buy+' gold':'Sell +'+sell+' gold';b.disabled=night||(take?coins<buy:town[k]<5||(town.sold||0)>=(trade?3:1));
     b.onclick=()=>{snapshot();if(!take)town.sold=(town.sold||0)+1;coins+=take?-buy:sell;town[k]+=take?5:-5;ui();stores()};row.append(b)
    }
   }
   if(trade){
    const k=goods[round%3],dest=['Alderwick','Greyfell','Lowmarsh'][round%3];
-   btn('modal',town.sent===round?'Delivered to '+dest:dest+' · Export 10 '+k+' for 9g',()=>{
-    snapshot();town[k]-=10;coins+=9;town.sent=round;town.log.unshift('Day '+round+' · '+dest+' bought 10 '+k+' for 9g');ui();stores()
+   btn('modal',town.sent===round?'Delivered to '+dest:dest+' · Export 10 '+k+' for 9 gold',()=>{
+    snapshot();town[k]-=10;coins+=9;town.sent=round;town.log.unshift('Day '+round+' · '+dest+' bought 10 '+k+' for 9 gold');ui();stores()
    },false,night||town.sent===round||town[k]<10)
   }
  }else if(page==='Jobs'){
@@ -1588,7 +1608,7 @@ function stores(page='Stores'){
  }else if(page==='Plans'){
   html('<p>Shift-click a building site to queue it. Builders try each plan in order at dawn, spending resources only when construction succeeds.</p>');
   town.plans.forEach((q,i)=>{
-   html('<article>'+labelOf(q.t)+' · '+prices[q.t]+'g '+billText(supply(q.t))+' · '+(q.reason||'Queued')+'</article>');
+   html('<article>'+labelOf(q.t)+' · '+costText(prices[q.t],supply(q.t))+' · '+(q.reason||'Queued')+'</article>');
    btn('modal','Find',()=>locate(q));btn('modal','First',()=>{snapshot();town.plans.unshift(...town.plans.splice(i,1));ui();stores(page)},false,night||!i);
    btn('modal','Cancel',()=>{snapshot();town.plans.splice(i,1);ui();stores(page)},false,night)
   })
@@ -1611,7 +1631,7 @@ function icons(){
  for(let t of ['Guards','Pikes','Cavalry'])templates['red'+t]=bake(g=>soldier(g,t,true))
 }
 window.onresize=()=>{resize();$('tools').classList.toggle('scrollable',$('tools').scrollWidth>$('tools').clientWidth)};
-let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=54,level=1,hp=160,night=false,round=1,paused=false,speed=1,tab='Fortify',tool='Inspect',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
+let ruins=[],walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=54,level=1,hp=160,night=false,round=1,paused=false,speed=1,tab='Select',tool='Inspect',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
 const mid=w=>mix(w.a,w.b,.5),angle=w=>-Math.atan2(w.b.z-w.a.z,w.b.x-w.a.x),wall=w=>w.t==='wall'||w.t==='gate',at=(p,r,a)=>P(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r);
 function project(p,w){return mix(w.a,w.b,clamp(((p.x-w.a.x)*(w.b.x-w.a.x)+(p.z-w.a.z)*(w.b.z-w.a.z))/(D(w.a,w.b)**2||1),0,1))}
 const near=(p,w)=>D(p,project(p,w)),tower=p=>lots.find(l=>l.t==='tower'&&D(l,p)<2.4);
@@ -1682,6 +1702,7 @@ function rebuild(){
     for(let x of [-.44,.44])box(ladder,x,2.55+lift/2,2.43,.12,5.22+lift,.12,'#754729').rotation.x=-.14;
     for(let j=0;j<12+lift/.43;j++)box(ladder,0,.27+.43*j,2.78-.06*j,1,.1,.14,'#bd8751')
    }else renderLot(m,l);decoration(m,l)}
+  for(const w of ruins)rubbleModel(g,w);
   const joints=[];
   for(let w of walls){
    if(wall(w))for(let p of [w.a,w.b])if(joint(p)&&!joints.some(q=>D(q,p)<.1)){
@@ -1796,7 +1817,7 @@ function wilds(){
   for(const [i,[j,d,chance]] of candidates.entries()){
    const p=at(a,d,j),v=richness(a,p);
    if(v<-.08||chance>.62+v*.5+.18*Math.sin(p.x*.68+p.z*.48)||points.some(o=>D(o.p,p)<(forest?2.15:1.85)))continue;
-   if(Math.abs(p.x-riverX(p.z))<5||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||walls.some(w=>near(p,w)<2.7))continue;
+   if(Math.abs(p.x-riverX(p.z))<5||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||[...walls,...ruins].some(w=>near(p,w)<2.7))continue;
    points.push({i,j,p});key+=i+','
   }
   if(a.key===key)continue;
@@ -1841,7 +1862,7 @@ function bridgeIssue(p){
  if(crossings().some(l=>Math.abs(l.z-b.z)<8)||[-23,31].some(z=>Math.abs(z-b.z)<5))return 'Leave room beside bridges and docks';
  if(lots.some(l=>Math.abs(l.x-b.x)<9&&Math.abs(l.z-b.z)<5.5)||walls.some(w=>near(b,w)<7))return 'Clear both landings';
  if(count('bridge')>=limit('bridge'))return 'Bridge limit reached';
- if(coins<18||town.wood<8||town.stone<2)return 'Bridge needs 18g · 8 wood · 2 stone'
+ if(coins<18||town.wood<8||town.stone<2)return 'Bridge needs 18 gold · 8 wood · 2 stone'
 }
 
 const dry=new Uint8Array(cells.length),neighbors=cells.map((p,i)=>[1,-1,259,-259,258,-258,260,-260].map(d=>i+d).filter(j=>cells[j]&&Math.abs(cells[j].x-p.x)<=1));
@@ -1900,7 +1921,7 @@ function walk(u,p,v){
  if(j>=0){
   if(u.enemy&&(blocks[j]||blocks[i])){
    let w=blocks[j]||blocks[i];face(u,project(u,w));
-   if(u.cool<=0){u.cool=.9;w.hp-=14+threat();if(w.hp<=0){if(currentRaid)currentRaid.breaches++;walls.splice(walls.indexOf(w),1);for(let s of squads)if(s.post===w)release(s);rebuild();notice('Breach! Reinforce the gap.')}}
+   if(u.cool<=0){u.cool=.9;siegeBreak(w,14+threat())}
    return
   }
   q=cells[j];
@@ -2009,17 +2030,18 @@ function tick(dt){
   if(musicOn)chime(659,2,.42);const production=workplan(),gain=income()+production.made.gold;closeReport(gain);coins+=gain;round++;night=false;hp=Math.min(keepMax(),hp+bonus('chapel')*8+(has(4)?12:0));
   for(let s of squads)for(let u of s.men)u.hp=u.max;
   for(let w of walls){w.hp=wallMax(w);w.reload=0}
-  spellClear();tradeEnd();siegeDawn();heroDawn();const arrivals=dawnTown(production);tab='Fortify';tool='Inspect';
+  spellClear();tradeEnd();siegeDawn();heroDawn();const arrivals=dawnTown(production);tab='Select';tool='Inspect';
   ui();if([4,8,13].includes(round))council();else save();
-  notice((round===19?'Endless watch · Mastery unlocked (K) · ':round%6===1?'Captain defeated · ':'Dawn · ')+'+'+gain+'g · '+delivered+'g delivered · '+lost+'g lost'+(arrivals?' · +'+arrivals+(arrivals===1?' resident':' residents'):''))
+  notice((round===19?'Endless watch · Mastery unlocked (K) · ':round%6===1?'Captain defeated · ':'Dawn · ')+'+'+gain+' gold · '+delivered+' gold delivered · '+lost+' gold lost'+(arrivals?' · +'+arrivals+(arrivals===1?' resident':' residents'):''))
  }
 }
 const count=t=>lots.filter(l=>l.t===t).length,income=()=>[0,14,20,28,37,46][level]+(ownsWing('Mint')?5:0);
 for(let [key,v] of Object.entries(spellBook))tips[key]=v.tip;
 const labelOf=t=>names[t]||t[0].toUpperCase()+t.slice(1);
 const tierCost=o=>Math.max(4,Math.ceil((o.a?D(o.a,o.b)*.85:prices[o.t])*.65*rank(o)));
+function costText(g,b){return [g+' gold',billText(b)].filter(Boolean).join(' · ')}
 function upgradeText(o){
- if(o.t==='bridge')return 'Timber crossing · Open to both armies';const l=rank(o);return labelOf(o.t)+' '+l+(o.a&&wall(o)?' · '+wallMax(o)+' HP'+(l<3?' → '+wallMax({...o,rank:l+1})+' HP':''):'')+' · '+(o.a&&!wall(o)?'Earthworks cannot be upgraded':l===3?'Fully upgraded':level<(l===1?2:4)?'Requires keep '+(l===1?2:4):'Tier '+(l+1)+' for '+tierCost(o)+'g '+billText(supply(o.t,l)))
+ if(o.t==='bridge')return 'Timber crossing · Open to both armies';const l=rank(o);return labelOf(o.t)+' '+l+(o.a&&wall(o)?' · '+wallMax(o)+' HP'+(l<3?' → '+wallMax({...o,rank:l+1})+' HP':''):'')+' · '+(o.a&&!wall(o)?'Earthworks cannot be upgraded':l===3?'Fully upgraded':level<(l===1?2:4)?'Requires castle level '+(l===1?2:4):'Tier '+(l+1)+' for '+costText(tierCost(o),supply(o.t,l)))
 }
 function wallRun(w){
  const run=new Set([w]);for(const a of run)for(const b of walls)if(wall(b)&&!run.has(b)&&[a.a,a.b].some(p=>Math.min(D(p,b.a),D(p,b.b))<.15))run.add(b);
@@ -2031,16 +2053,16 @@ function improveRun(w){
  if(!pieces.length)return notice('No available upgrades on this stretch.');
  if(total>coins)return notice('Need '+(total-coins)+' more gold for '+pieces.length+' sections.');
  const bill={stone:pieces.reduce((n,w)=>n+rank(w),0)};const d=panel3('Upgrade connected walls?');
- d.insertAdjacentHTML('beforeend','<p>'+pieces.length+' eligible sections will gain one tier. You’ll have '+(coins-total)+'g left.</p>');
+ d.insertAdjacentHTML('beforeend','<p>'+pieces.length+' eligible sections will gain one tier. You’ll have '+(coins-total)+' gold left.</p>');
  btn('modal','Cancel',()=>d.close());
- btn('modal','Upgrade · '+total+'g '+billText(bill),()=>{d.close();if(!paid(total,bill))return;
+ btn('modal','Upgrade · '+costText(total,bill),()=>{d.close();if(!paid(total,bill))return;
  for(const b of pieces){b.paid=(b.paid||0)+tierCost(b);b.rank=rank(b)+1;b.hp=wallMax(b)}
- rebuild();ui();notice(pieces.length+' sections upgraded · '+total+'g')},true)
+ rebuild();ui();notice(pieces.length+' sections upgraded · '+total+' gold')},true)
 }
 function upgrade(o){
  if(o?.t==='bridge')return notice('Timber crossing · No upgrades');if(!o)return notice(tips.Upgrade);if(['Banner','Fountain'].includes(o.t))return notice('Decoration · No upgrades');
  if(o.a&&!wall(o)||rank(o)>=3||level<(rank(o)===1?2:4))return notice(upgradeText(o));
- const cost=tierCost(o);if(coins<cost)return notice('You need '+cost+'g.');
+ const cost=tierCost(o);if(coins<cost)return notice('You need '+cost+' gold.');
  if(!paid(cost,supply(o.t,rank(o))))return;o.paid=(o.paid||0)+cost;o.rank=rank(o)+1;if(o.a)o.hp=wallMax(o);rebuild();if(!o.a)buildStart(o);ui();notice(labelOf(o.t)+' upgraded to tier '+o.rank)
 }
 function populate(){
@@ -2048,13 +2070,14 @@ function populate(){
  for(let t of menu[tab]){
   let spell=spellBook[t],need=spell?.level||unlock[t]||1,limited=prices[t]&&!types.includes(t)&&!['keep','gate'].includes(t)&&!['moat','trench','wall','curve'].includes(t);
   let full=limited&&count(t)>=limit(t),locked=level<need;
-  let price=spell?(used.has(t)?'Used':spell.cost+' ◆'):t==='Train'?'18g':t==='keep'&&level===5?'Max':prices[t]?prices[t]+'g'+(['wall','curve','trench','moat'].includes(t)?' / 6':''):'';
+  const linear=['wall','curve','trench','moat'].includes(t);
+  let price=spell?(used.has(t)?'Used':spell.cost+' focus'):t==='Train'?'18 gold':prices[t]?prices[t]+' gold'+(linear?' / 6 units':''):t==='Path'?'Free':'';
   if(t==='Train'&&squads[chosen].rank===3)price='Max rank';
-  if(locked)price='Keep '+need;
-  else if(limited)price=count(t)+'/'+limit(t)+' · '+price;
-  const help=t==='keep'?(level===5?'Grand castle complete':ranks[level+1]+' · Day '+days[level+1]+' · '+prices.keep+'g'):(tips[t]||'Recruit four '+t.toLowerCase());
+  if(locked)price='Castle level '+need;
+  else if(full)price='Limit reached';
+  const help=(tips[t]||'Recruit four '+t.toLowerCase())+(limited&&!locked?' · '+count(t)+' of '+limit(t)+' built':'')+(linear?' · Cost scales with length':'');
   const image=pics[t]?'<img src="'+pics[t]+'">':spell?'<strong>'+spell.icon+'</strong>':'';
-  const materials=prices[t]&&!locked?billText(supply(t)):'';
+  const materials=prices[t]&&!locked&&!full?billText(supply(t)):'';
   btn('tools',image+labelOf(t)+(price?'<em>'+price+'</em>':'')+(materials?'<em class="bill">'+materials+'</em>':''),()=>{
    if(locked||full)return notice((locked?'Requires '+ranks[need]:'Limit reached')+' · '+help);
    if(spell&&!night)return notice('Cast during a raid · '+help);
@@ -2062,7 +2085,7 @@ function populate(){
     if(coins<prices[t])return notice('Need '+(prices[t]-coins)+' more gold.');if(squads.length>=cap())return notice('Watch full · Add houses or barracks.');
     if(!paid(prices[t],supply(t)))return;addSquad(t,P(0,7));tab='Orders';tool='Hold'
    }else if(t==='Train'){
-    let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18g and a squad below rank III.');
+    let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18 gold and a squad below rank III.');
     snapshot();s.rank++;coins-=18
    }else tool=t;
    ui()
@@ -2102,7 +2125,7 @@ mini.onpointercancel=mini.onlostpointercapture=e=>{if(mapGrab?.id===e.pointerId)
 $('survey').onclick=atlasMenu;let frontIndex=0;
 function focusThreat(){
  const e=closest(center,foes,300);
- if(e){pan=P(e.x,e.z);notice((e.captain?'Captain':siegeKinds[e.siege]||e.t)+' · '+Math.round(D(e,center))+' from keep')}
+ if(e){pan=P(e.x,e.z);notice((e.captain?'Captain':siegeKinds[e.siege]||e.t)+' · '+Math.round(D(e,center))+' from castle')}
  else{const sides=fronts(),i=sides[frontIndex++%sides.length];pan=mix(center,starts[i],.76);notice(['West','East','South','North'][i]+' approach')}
  zoomPin=null;clearPreview()
 }
@@ -2129,6 +2152,7 @@ function mapDraw(){
  line(Array.from({length:181},(_,i)=>P(riverX(i-90),i-90)),'#55babc',6);
  for(const b of crossings())line([P(b.x-6,b.z),P(b.x+6,b.z)],'#ffe2ac',4);
  for(let road of roads)line(road,'#d5ab6c',1.6);
+ for(const w of ruins)line([w.a,w.b],'#ff744d',3.6);
  for(let w of walls)line([w.a,w.b],wall(w)?'#fff1bb':'#263638',2);
  for(let p of lots)dot(p,p.t==='farm'?'#f6c757':'#eddfbb',2);
  dot(center,'#ffdf87',4);
@@ -2146,7 +2170,7 @@ function mapDraw(){
  for(let a of carts)dot(a,'#ffe363',3);
  const corners=[[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight],[0,0]].map(([clientX,clientY])=>ground({clientX,clientY}));
  line(corners,'#fff5cf',1.2);c.fillStyle=mapGrab?'#fbe99b44':'#fff9d320';c.fill();
- $('mapText').textContent=night?delivered+'g in · '+lost+'g lost':round%6===0?'Captain approaching':round>=3&&totalCargo()?'Red farms at risk':'Valley overview'
+ $('mapText').textContent=night?delivered+' gold in · '+lost+' gold lost':round%6===0?'Captain approaching':round>=3&&totalCargo()?'Red farms at risk':'Valley overview'
 }
 
 let timer,patrolStart;
@@ -2171,7 +2195,7 @@ function stats(){calendarHUD();
  $('stats').classList.toggle('danger',hp<=keepMax()*.35);$('scout').classList.toggle('boss',round%6===0);
  const p=workplan();
  const stat=(k,v,f)=>'<span><small>'+k+'</small><div>'+v+'<i class="'+(f.startsWith('-')?'deficit':'')+'">'+f+'</i></div></span>';
- const summary=stat('Gold',coins,'+'+(income()+p.made.gold)+' dawn')+goods.map(k=>stat(labelOf(k),town[k],signed(k==='food'?p.net:p.made[k])+' dawn')).join('')+stat('People',residentCount()+'/'+capacity(),p.available+' free')+stat('Keep '+level,hp,'/'+keepMax()+' HP')+(night?stat('Focus',focus,'◆'):stat('Cargo',totalCargo()+'g','possible'));
+ const summary=stat('Gold',coins,'+'+(income()+p.made.gold)+' dawn')+goods.map(k=>stat(labelOf(k),town[k],signed(k==='food'?p.net:p.made[k])+' dawn')).join('')+stat('People',residentCount()+'/'+capacity(),p.available+' free')+stat('Castle level '+level,hp,'/'+keepMax()+' HP')+(night?stat('Focus',focus,'◆'):stat('Cargo',totalCargo()+' gold','possible'));
  if(lastSummary!==summary){$('stats').innerHTML=summary;lastSummary=summary}
  $('raidNo').textContent=(night?'Raid ':'Day ')+round+(night?'':' · '+size()+' foes');
  $('approach').textContent=night?(paused?'Paused · ':'')+(left?left+' raiders':'Convoy returning'):fronts().map(i=>['West','East','South','North'][i]).join(' · ');
@@ -2181,7 +2205,7 @@ function stats(){calendarHUD();
 }
 function chooseSquad(i){
  const same=tab==='Orders'&&chosen===i,keepOrder=tab==='Orders'&&['Hold','Patrol','Intercept','Post'].includes(tool);
- chosen=i;tab='Orders';if(!keepOrder)tool='Hold';
+ chosen=i;tab='Orders';if(!keepOrder)tool=lastOrder;
  if(same){const u=squads[i].men.find(u=>u.hp>0);if(u)pan=P(u.x,u.z)}
  ui()
 }
@@ -2192,10 +2216,10 @@ function ledger(){
  row('Residents',residentCount());row('Homes',count('house')+' / '+limit('house'));row('Watch',squads.length+' / '+cap()+' squads');
  row('Housing bonus','+'+housingSlots()+(housingSlots()===1?' slot':' slots'));
  m.insertAdjacentHTML('beforeend','<p>Each house tier makes room for three residents. Food attracts new residents at dawn. Every four tiers provide another squad slot, up to three extra slots.</p>');
- row('Guaranteed at dawn',(income()+workplan().made.gold)+'g');row(night?'Delivered / lost':'Potential cargo',night?delivered+'g / '+lost+'g':totalCargo()+'g');
- if(!night)for(let l of lots.filter(l=>l.t==='farm'))row('Farm '+(lots.filter(f=>f.t==='farm').indexOf(l)+1)+(riskFarms().includes(l)?' · At risk':''),cargo(l)?cargo(l)+'g':workplan().sites.get(l).reason);
+ row('Guaranteed at dawn',(income()+workplan().made.gold)+' gold');row(night?'Delivered / lost':'Potential cargo',night?delivered+' gold / '+lost+' gold':totalCargo()+' gold');
+ if(!night)for(let l of lots.filter(l=>l.t==='farm'))row('Farm '+(lots.filter(f=>f.t==='farm').indexOf(l)+1)+(riskFarms().includes(l)?' · At risk':''),cargo(l)?cargo(l)+' gold':workplan().sites.get(l).reason);
  row(ranks[level],hp+' / '+keepMax()+' HP');
- if(level<5)row(ranks[level+1],'Day '+days[level+1]+' · '+fees[level+1]+'g');
+ if(level<5)row(ranks[level+1],'Day '+days[level+1]+' · '+fees[level+1]+' gold');
  btn('modal','Return',()=>m.close(),true);m.oncancel=null;m.showModal()
 }
 $('brand').onclick=ledger;$('stats').onclick=()=>stores();$('stats').title='Stores, jobs, plans and trade · L';
@@ -2229,16 +2253,27 @@ function ui(){dismiss();if(tool!=='Move'||!lots.includes(moving))moving=null;all
  squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+(s.hero?'<small>'+champions[s.hero.id].name+'</small>':'')+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chooseSquad(i)},chosen===i));
  $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move or post archers.</p>');
  $('actions').replaceChildren();
- for(const t of ['Inspect','Move','Upgrade','Refit','Remove'])btn('actions',({Inspect:'↖ Select',Move:'✥ Move',Upgrade:'↑ Upgrade',Refit:'⚒ Refit',Remove:'Remove'})[t],()=>{if(['Orders','Recruit','Powers'].includes(tab))tab='Fortify';tool=t;ui()},tool===t,night&&t!=='Inspect');
- btn('actions','↶ Undo',back,false,!undo.length||night);
- btn('actions','♜ Castle '+level,courtMenu,false,night);
- btn('actions','Stores',()=>stores());btn('actions',layer?'Hide output':'Output',()=>{layer=!layer;ui()},layer,night);btn('actions','Plans'+(town.plans.length?' '+town.plans.length:''),()=>stores('Plans'));
- btn('actions','Mastery',academy);
- for(let n of ['Fortify','Village','Trades','Castle','Watch','Siege','Recruit','Orders','Powers'])btn('tabs',n==='Castle'?'Garden':n,()=>{tab=n;tool=n==='Orders'?'Hold':n==='Powers'?menu[n][0]:n==='Recruit'?'':'Inspect';ui()},n===tab,night&&!['Orders','Powers'].includes(n));
+ const building=categories.includes(tab);
+ if(building)lastBuild=tab;
+ if(tab==='Orders')lastOrder=tool;
+ document.body.dataset.mode=building?'build':tab;
+ const mode=(name,next,t)=>btn('actions',name,()=>{tab=next;tool=t;ui()},tab===next);
+ mode('↖ Select','Select','Inspect');
+ if(!night){mode('Build',lastBuild,'Inspect');mode('Edit','Edit','Move');mode('Recruit','Recruit','')}
+ mode('Orders','Orders',lastOrder);
+ if(night)mode('Powers','Powers',menu.Powers[0]);
+ if(!night){
+  btn('actions','♜ Castle',courtMenu);
+  if(ruins.length){btn('actions','Repair ('+ruins.length+')',()=>repairs());$('actions').lastChild.classList.add('repair')}
+ }
+ btn('actions',town.plans.length?'Stores · '+town.plans.length+' planned':'Stores',()=>stores());
+ if(!night&&undo.length)btn('actions','↶ Undo',back);
+ if(building)for(const n of categories)btn('tabs',({Castle:'Garden',Watch:'Military',Fortify:'Defences'})[n]||n,()=>{tab=n;tool='Inspect';ui()},tab===n);
+ if(tab==='Edit')for(const t of ['Move','Upgrade','Refit','Remove'])btn('tabs',t,()=>{tool=t;ui()},tool===t);
  populate();mapDraw();$('army').scrollTop=scroll;polish()
 }
-function snapshot(){if(undo.length>=40)undo.shift();undo.push({town:structuredClone(town),legacy:{...legacy},posts:squads.map(s=>[walls.indexOf(s.post),lots.indexOf(s.post)]),estate:structuredClone(estate),heroes:structuredClone(squads.map(s=>s.hero)),roads:structuredClone(roads),walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
-function back(){if(night||!undo.length)return;let a=undo.pop();town=a.town;legacy=a.legacy;
+function snapshot(){if(undo.length>=40)undo.shift();undo.push({ruins:structuredClone(ruins),town:structuredClone(town),legacy:{...legacy},posts:squads.map(s=>[walls.indexOf(s.post),lots.indexOf(s.post)]),estate:structuredClone(estate),heroes:structuredClone(squads.map(s=>s.hero)),roads:structuredClone(roads),walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
+function back(){if(night||!undo.length)return;let a=undo.pop();ruins=a.ruins;town=a.town;legacy=a.legacy;
  estate=a.estate;roads=a.roads;walls=a.walls;lots=a.lots;coins=a.coins;level=a.level;hp=a.hp;
  for(let s of squads.splice(a.ranks.length))for(let u of s.men)scene.remove(u.mesh);
  squads.forEach((s,i)=>{s.hero=a.heroes[i];s.rank=a.ranks[i];if(s.post){let [w,l]=a.posts[i];if(walls[w]||lots[l])s.post=walls[w]||lots[l];else release(s)}});chosen=Math.min(chosen,squads.length-1);rebuild();ui()
@@ -2325,6 +2360,7 @@ function order(e,p,t){
 }
 function lotProblem(p,old=null){
  const t=old?.t||tool,r=catalogue[t].footprint;
+ if(ruins.some(w=>near(p,w)<r+1))return 'Select the rubble to rebuild or clear it first.';
  if(invalid(p,r)||lots.some(l=>l!==old&&D(l,p)<r+catalogue[l.t].footprint)||walls.some(w=>near(p,w)<r+1&&(t!=='tower'||w.t!=='wall')))return 'Choose clear ground.';
  if(old)return;
  if(count(t)>=limit(t))return 'Building limit reached.';
@@ -2333,26 +2369,42 @@ function lotProblem(p,old=null){
 }
 function wallProblem(arr){
  if(D(arr[0].a,arr.at(-1).b)<4.3)return 'Drag farther to build a section.';
- if(walls.length+arr.length>level*32)return 'Section limit · '+level*32+' at this keep level.';
+ if(walls.length+arr.length>level*32)return 'Section limit · '+level*32+' at this castle level.';
  for(let w of arr)for(let j=0;j<=20;j++){
   let q=mix(w.a,w.b,j/20);
+  if(ruins.some(a=>near(q,a)<1.6&&Math.min(D(q,w.a),D(q,w.b))>2))return 'Rebuild or clear the rubble first.';
   if(invalid(q,1)||lots.some(l=>l.t!=='tower'&&D(q,l)<4)||walls.some(a=>near(q,a)<1.6&&Math.min(D(q,w.a),D(q,w.b))>2&&wall(a)===wall(w)))return 'Leave space around structures and the river.'
  }
  if(lacks(supply(tool,arr.length)))return 'Short of stone · L to trade';if(priceOf(arr)>coins)return 'Need '+(priceOf(arr)-coins)+' more gold.'
 }
 function atKeep(e){return [0,3,6,9].some(y=>D(ground(e,y),center)<(y>5?3:4.6))||Object.keys(estate.wings).some(k=>D(ground(e,2),wingPoint(+k))<2.7)}
+function squadUnder(e){
+ let hit=-1,closest=1.16;
+ const heights=new Map();
+ squads.forEach((s,i)=>{
+  for(const u of s.men){
+   if(u.hp<=0)continue;
+   const h=(u.y||0)+.95;
+   if(!heights.has(h))heights.set(h,ground(e,h));
+   const d=D(u,heights.get(h));if(d<closest){closest=d;hit=i}
+  }
+ });
+ return hit
+}
 function place(e,p){
  if(castleView){dismiss();return}
+ if(e.button===0&&(tab==='Orders'||tool==='Inspect')){
+  const i=squadUnder(e);if(i>=0)return chooseSquad(i)
+ }
+ if(!night&&e.button===0&&['Inspect','Remove','Upgrade','Refit'].includes(tool)){
+  const site=ruinAt(p);if(site)return repairs(site,false)
+ }
  if(tool==='Move'&&!night){
-  if(e.button===2){tool='Inspect';ui();return}
+  if(e.button===2){tab='Select';tool='Inspect';ui();return}
   return moving?relocate(destination(e,p)):startMove(pick(e))
  }
  if(e.button===0&&['Inspect','Upgrade','Refit'].includes(tool)&&!night&&!pick(e)&&atKeep(e))return courtMenu();
  if(tool==='Inspect'&&e.button===0)return inspectLot(pick(e));
- if(tab==='Orders'&&e.button===0&&tool!=='Post'){
-  const i=squads.findIndex((s,i)=>i!==chosen&&s.men.some(u=>u.hp>0&&D(u,ground(e,u.y+1))<1));
-  if(i>=0)return chooseSquad(i)
- }
  if(tab==='Orders'||e.button===2){
   const hit=pick(e),archer=['Archers','Crossbows'].includes(squads[chosen].t);
   const onDeck=hit&&(hit.t==='tower'?D(ground(e,deckHeight(hit)),hit)<2.35:hit.t==='wall'&&near(ground(e,deckHeight(hit)),hit)<1.45);
@@ -2373,7 +2425,7 @@ function place(e,p){
   return layRoad(p)
  }
  if(tool==='Upgrade'){const w=pick(e);return e.shiftKey&&w?.a&&wall(w)?improveRun(w):upgrade(w)}
- if(level<(unlock[tool]||1))return notice('Upgrade the keep first.');
+ if(level<(unlock[tool]||1))return notice('Upgrade the castle first.');
  let hit=pick(e),cost=prices[tool],arr;
  if(pathTool()){
   if(!drag||D(drag.a,snap(p))<4.3)return notice('Drag farther to build a section.');
@@ -2395,7 +2447,7 @@ function place(e,p){
   if(e.shiftKey){
    if(town.plans.length>=12||town.plans.some(q=>D(q,p)<4))return notice('Queue full or site already planned');
    if(invalid(p,2))return notice('Choose a clear site');
-   snapshot();town.plans.push({x:p.x,z:p.z,t:tool,variant:houseStyle});layer=true;ui();return notice(labelOf(tool)+' queued · Open Plans')
+   snapshot();town.plans.push({x:p.x,z:p.z,t:tool,variant:houseStyle});layer=true;ui();return notice(labelOf(tool)+' queued · Stores → Plans')
   }
   const reason=lotProblem(p);if(reason)return notice(reason)
  }
@@ -2409,8 +2461,8 @@ function place(e,p){
  }else{lots.push({...p,t:tool,paid:cost,variant:tool==='house'?houseStyle:undefined});if(tool==='house')houseStyle=(houseStyle+1)%4}
  rebuild();if(!arr&&!['gate','Remove'].includes(tool))buildStart(lots.at(-1));ui()
 }
-const ranks=['','Timber hall','Palisade fort','Stone keep','Citadel','Grand castle'],fees=[0,0,26,44,65,80],days=[0,1,3,6,10,14];
-const guilds=[['Fletchers','Archers gain 2 damage'],['Stonecutters','Walls gain 25% health'],['Drovers','Carts gain 30% speed and 8 HP'],['Scouts','Towers gain 3 range'],['Wardens','Recover 12 keep HP each dawn'],['Oracles','One more focus each raid']];
+const ranks=['','Castle level 1','Castle level 2','Castle level 3','Castle level 4','Castle level 5'],fees=[0,0,26,44,65,80],days=[0,1,3,6,10,14];
+const guilds=[['Fletchers','Archers gain 2 damage'],['Stonecutters','Walls gain 25% health'],['Drovers','Carts gain 30% speed and 8 HP'],['Scouts','Towers gain 3 range'],['Wardens','Recover 12 castle HP each dawn'],['Oracles','One more focus each raid']];
 let perks=[],roads=initialRoads(),saving=true,choosing=false;
 const has=i=>perks.includes(i),rank=o=>o.rank||1,wallMax=w=>Math.round((w.t==='gate'?[0,165,270,415]:[0,220,365,550])[rank(w)]*(has(1)?1.25:1)*stone());
 const bonus=t=>lots.reduce((n,l)=>n+(l.t===t?rank(l):0),0);
@@ -2450,12 +2502,12 @@ const storageKey='bracken.3d.1';
 function save(){
  if(!saving||night||over)return;
  const watch=squads.map(s=>({t:s.t,hero:s.hero,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,via:u.via,cross:u.cross,down:u.down}))}));
- try{localStorage.setItem(storageKey,JSON.stringify({version:4,town,archived,legacy,history3,firstRecord,estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
+ try{localStorage.setItem(storageKey,JSON.stringify({version:4,ruins,town,archived,legacy,history3,firstRecord,estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
  catch{saving=false;notice('Storage unavailable · keep this tab open')}
 }
 function restore(){
  let data;try{data=JSON.parse(localStorage.getItem(storageKey))}catch{}
- if(!data)return false;legacy=data.legacy||legacy;estate=data.estate||estate;archived=data.archived||{};history3=data.history3||[];trimHistory();firstRecord=data.firstRecord||data.round;
+ if(!data)return false;ruins=data.ruins||[];legacy=data.legacy||legacy;estate=data.estate||estate;archived=data.archived||{};history3=data.history3||[];trimHistory();firstRecord=data.firstRecord||data.round;
  ({level,hp,coins,round,walls,lots,perks,roads,choosing}=data);
  if(!(data.version>=3)){
   try{localStorage.setItem(storageKey+'.beforeValley',JSON.stringify(data))}catch{}
@@ -2511,23 +2563,23 @@ function academy(){
  const d=panel3('Castle mastery');
  const ready=!night&&level===5&&round>18;
  d.insertAdjacentHTML('beforeend','<p>After raid 18, each new raid adds 4% of base raider health. Veterans gain 2% of base damage every dawn. Mastery stacks with equipment and building tiers.</p>');
- const branches=[['watch','Watch','Squads & hero attacks'],['engines','Artillery','Towers, traps & offensive powers'],['stone','Masonry','Walls, gates & repairs · +16 keep HP']];
+ const branches=[['watch','Watch','Squads & hero attacks'],['engines','Artillery','Towers, traps & offensive powers'],['stone','Masonry','Walls, gates & repairs · +16 castle HP']];
  for(const [key,title,desc] of branches){
   const n=legacy[key],mult=key==='stone'?stone():force(key),step=key==='stone'?.08:.06;
-  btn('modal','<b>'+title+' · '+n+'</b><span>'+mult.toFixed(2)+'× → '+(mult+step).toFixed(2)+'×</span><small>'+desc+'</small><em>48g</em>',()=>{
+  btn('modal','<b>'+title+' · '+n+'</b><span>'+mult.toFixed(2)+'× → '+(mult+step).toFixed(2)+'×</span><small>'+desc+'</small><em>48 gold</em>',()=>{
    snapshot();coins-=48;legacy[key]++;
    if(key==='stone'){hp+=16;for(const w of walls)if(wall(w))w.hp=wallMax(w)}
    ui();academy()
   },false,!ready||coins<48||n>=veteran());
   d.lastChild.className='discipline'
  }
- d.insertAdjacentHTML('beforeend','<p>'+(night?'Visit in daylight.':!ready?'Requires the Grand castle and day 19.':'Rank limit today · '+veteran()+' per branch. Increases every dawn.')+' Treasury · '+coins+'g</p>');
+ d.insertAdjacentHTML('beforeend','<p>'+(night?'Visit in daylight.':!ready?'Requires castle level 5 and day 19.':'Rank limit today · '+veteran()+' per branch. Increases every dawn.')+' Treasury · '+coins+' gold</p>');
  const amount=Math.min(40,keepMax()-hp),price=Math.ceil(amount/5);
- btn('modal',amount?'Repair +'+amount+' HP · '+price+'g':'Keep at full health',()=>{snapshot();coins-=price;hp+=amount;ui();academy()},false,night||!amount||coins<price);
+ btn('modal',amount?'Repair +'+amount+' HP · '+price+' gold':'Castle at full health',()=>{snapshot();coins-=price;hp+=amount;ui();academy()},false,night||!amount||coins<price);
  btn('modal','Done',()=>d.close(),true)
 }
 function mainMenu(){
- const d=panel3(over?(hp?'Bracken Ford stands':'The keep has fallen'):'Game menu');
+ const d=panel3(over?(hp?'Bracken Ford stands':'The castle has fallen'):'Game menu');
  const add=(label,act,on=false)=>btn('modal',label,act,on);
  d.insertAdjacentHTML('beforeend','<p>'+ranks[level]+' · '+hp+' HP · '+coins+' gold</p>');
  if(!over)add('Resume',()=>d.close(),true);
@@ -2563,12 +2615,12 @@ function statsMenu(limitRows=30){
  row('Watch / weapons',force('watch').toFixed(2)+'× / '+force('engines').toFixed(2)+'×');
  row('Raiders defeated',sum('kills')+' · '+sum('siege')+' siege units');
  row('Watch casualties',sum('fallen'));row('Walls and gates breached',sum('breaches'));
- row('Keep damage taken',sum('health')+' HP');
- row('Gold earned',sum('cargo')+sum('base')+'g');
- row('Cargo delivered / lost',sum('cargo')+'g / '+sum('lost')+'g');
+ row('Castle damage taken',sum('health')+' HP');
+ row('Gold earned',sum('cargo')+sum('base')+' gold');
+ row('Cargo delivered / lost',sum('cargo')+' gold / '+sum('lost')+' gold');
  row('Current population',residentCount()+' · '+count('house')+' homes');
  if(data.length){
-  d.insertAdjacentHTML('beforeend','<h3>Raid history'+(archived.through?' · last 300 completed':'')+'</h3><table><thead><tr><th>Raid</th><th>Defeated</th><th>Breaches</th><th>HP lost</th><th>Cargo in</th></tr></thead><tbody>'+data.reverse().slice(0,limitRows).map(r=>'<tr><td>'+r.day+(currentRaid&&r.day===round?'*':'')+'</td><td>'+r.kills+'</td><td>'+r.breaches+'</td><td>'+r.health+'</td><td>'+r.cargo+'g</td></tr>').join('')+'</tbody></table>')
+  d.insertAdjacentHTML('beforeend','<h3>Raid history'+(archived.through?' · last 300 completed':'')+'</h3><table><thead><tr><th>Raid</th><th>Defeated</th><th>Breaches</th><th>HP lost</th><th>Cargo in</th></tr></thead><tbody>'+data.reverse().slice(0,limitRows).map(r=>'<tr><td>'+r.day+(currentRaid&&r.day===round?'*':'')+'</td><td>'+r.kills+'</td><td>'+r.breaches+'</td><td>'+r.health+'</td><td>'+r.cargo+' gold</td></tr>').join('')+'</tbody></table>')
  }
  if(data.length>limitRows)btn('modal','Earlier raids',()=>{const y=d.scrollTop;statsMenu(limitRows+30);d.scrollTop=y});btn('modal','Menu',mainMenu);if(!over)btn('modal','Resume',()=>d.close(),true);
  d.scrollTop=0
@@ -2683,8 +2735,21 @@ const badGhost=ghost.clone();badGhost.color.set('#ff503b');badGhost.opacity=.65;
 function show(e){
  clearPreview();if(castleView||watching||tab==='Recruit'||!tool)return;let p=ground(e);
  preview=group(scene);
+ if(tab==='Orders'||tool==='Inspect'){
+  const i=squadUnder(e);
+  if(i>=0){
+   const s=squads[i];$('hint').textContent='Select '+s.t+' · Squad '+(i+1)+(tab==='Orders'?' · '+tool:'');
+   for(const u of s.men)if(u.hp>0){ringAt(u,.79);preview.children.at(-1).position.y=(u.y||0)+.13}
+   return
+  }
+  if(tab==='Orders')$('hint').textContent=patrolStart?'Choose the second patrol point':tips[tool]
+ }
  if(tool==='bridge'){
   const b=bridgePoint(p),reason=bridgeIssue(p),m=templates.bridge.clone();m.material=reason?badGhost:ghost;m.position.set(b.x,0,b.z);preview.add(m);$('hint').textContent=reason||'Build bridge · Both armies can cross';return
+ }
+ if(!night&&['Inspect','Remove','Upgrade','Refit'].includes(tool)){
+  const site=ruinAt(p);
+  if(site){ringAt(mid(site),2.5);$('hint').textContent='Broken '+site.t+' · Rebuild for '+repairPrice(site)+' gold or clear for free';return}
  }
  if((tool==='Path'&&e.shiftKey)||(tool==='Remove'&&!pick(e))){
   const route=roads[roadIndex(p)];
@@ -2710,23 +2775,23 @@ function show(e){
  }
  if(tool==='Inspect'){const l=pick(e);$('hint').textContent=l?labelOf(l.t)+' · Click to inspect':atKeep(e)?'Central castle · Preview upgrades':tips.Inspect;if(l)ringAt(l.a?mid(l):l,3);return}
  if(tab==='Powers'){ringAt(p,10);return}
- if(tool==='Remove'){const l=pick(e);$('hint').textContent=l?'Remove '+labelOf(l.t)+' · Refund '+Math.floor((l.paid||0)/2)+'g':tips.Remove}
+ if(tool==='Remove'){const l=pick(e);$('hint').textContent=l?'Remove '+labelOf(l.t)+' · Refund '+Math.floor((l.paid||0)/2)+' gold':tips.Remove}
  if(tool==='Refit'){let l=pick(e);if(l?.t==='tower')ringAt(l,radius(l));else if(l?.a&&wall(l)){ringAt(mid(l),l.mount?fittings[l.mount].range:2);$('hint').textContent=(l.mount||'Free mount')+' · Click to refit '+l.t}}
- if(tool==='Upgrade'){const h=pick(e);$('hint').textContent=h?(h.a&&wall(h)&&e.shiftKey?(()=>{const a=wallRun(h);return 'Upgrade connected walls · '+a.pieces.length+' sections · '+a.total+'g'})():upgradeText(h)):tips.Upgrade;if(h&&radius(h))ringAt(h,radius(h))}
+ if(tool==='Upgrade'){const h=pick(e);$('hint').textContent=h?(h.a&&wall(h)&&e.shiftKey?(()=>{const a=wallRun(h);return 'Upgrade connected walls · '+a.pieces.length+' sections · '+a.total+' gold'})():upgradeText(h)):tips.Upgrade;if(h&&radius(h))ringAt(h,radius(h))}
  if(pathTool()&&drag){
   let arr=chain(drag.a,snap(p)),reason=wallProblem(arr);for(let w of arr){
    let q=mid(w),o=group(preview,q.x,0,q.z);o.rotation.y=angle(w);
    const m=box(o,0,1,0,D(w.a,w.b),2,2,'#fff0ae');m.material=reason?badGhost:ghost;
    if(w.t==='wall'&&D(w.a,w.b)>.01){const original=m.geometry;roundStone(o,w,[...walls,...arr]);m.userData.temporary=m.geometry!==original}
   }
-  $('hint').textContent=priceOf(arr)+'g '+billText(supply(tool,arr.length))+' · '+(reason||((walls.length+arr.length)+'/'+level*32+' sections · '+(coins-priceOf(arr))+'g left'));return
+  $('hint').textContent=costText(priceOf(arr),supply(tool,arr.length))+' · '+(reason||((walls.length+arr.length)+'/'+level*32+' sections · '+(coins-priceOf(arr))+' gold left'));return
  }
  if(templates[tool]&&tool!=='gate'&&!pathTool()){
   if(tool==='tower'){p=snap(p);let w=pick(e);if(w?.t==='wall')p=project(p,w)}
-  const reason=lotProblem(p);$('hint').textContent=reason||labelOf(tool)+' · '+prices[tool]+'g · '+(coins-prices[tool])+'g left · Shift to queue'+(tool==='house'?' · V changes style':'');
+  const reason=lotProblem(p);$('hint').textContent=reason||labelOf(tool)+' · '+prices[tool]+' gold · '+(coins-prices[tool])+' gold left · Shift to queue'+(tool==='house'?' · V changes style':'');
   if(trades[tool]){
    const extra=siteBonus({...p,t:tool}),reach=tool==='bakery'?20:tool==='market'?16:0;
-   if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(tool==='farm'&&Math.abs(p.x-riverX(p.z))<16.6?' · River cart +3g':'')+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
+   if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(tool==='farm'&&Math.abs(p.x-riverX(p.z))<16.6?' · River cart +3 gold':'')+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
    if(reach)ringAt(p,reach)
   }
   if(tool==='tower'&&!reason&&regionAt(p,'tower'))$('hint').textContent+=' · High ground +4 range';
@@ -2773,12 +2838,12 @@ window.onkeydown=e=>{
  if(!e.repeat&&k==='b'){atlasMenu();return}
  if(!e.repeat&&k==='l'){stores();return}
  if(!night&&!e.repeat&&k==='o'){layer=!layer;ui();return}
- if(!night&&!e.repeat&&k==='j'){tab='Fortify';tool='Inspect';ui();return}
+ if(!night&&!e.repeat&&k==='j'){tab='Select';tool='Inspect';ui();return}
  if(!e.repeat&&k==='k'){academy();return}
  if(!e.repeat&&k==='m'){mainMenu();return}
  if(!e.repeat&&k==='i'){statsMenu();return}
  if(k==='escape'&&castleView){dismiss();return}
- if(k==='escape'){drag=null;tool=night?'Hold':'Inspect';tab=night?'Orders':'Fortify';survey=false;ui()}
+ if(k==='escape'){drag=null;tool=night?'Hold':'Inspect';tab=night?'Orders':'Select';survey=false;ui()}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();back();return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(!e.repeat&&k==='f')focusThreat();
@@ -2788,7 +2853,7 @@ window.onkeydown=e=>{
  if(k==='tab'){e.preventDefault();if(!e.repeat)chooseSquad((chosen+(e.shiftKey?-1:1)+squads.length)%squads.length)}
  if(k==='='||k==='+')zoom(.9);if(k==='-')zoom(1.1);
  if(k===' '){e.preventDefault();if(!e.repeat&&night)$('go').click()}
- if(!e.repeat&&!night&&['u','p'].includes(k)){tab='Fortify';tool=k==='u'?'Upgrade':'Path';ui()}
+ if(!e.repeat&&!night&&['u','p'].includes(k)){tab=k==='u'?'Edit':'Fortify';tool=k==='u'?'Upgrade':'Path';ui()}
  if(!e.repeat&&k==='q')targetYaw-=.22;if(!e.repeat&&k==='e')targetYaw+=.22;
  if(!e.repeat&&+k>0&&squads[k-1]){chooseSquad(k-1)}
 };
@@ -2797,7 +2862,7 @@ function popup(title,msg){
  $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restartPrompt()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Keep 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. L opens Stores for staffing and forecasts. Build and staff a Market in Trades to buy, sell and export goods. W is wood, S stone and F food. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep via Castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
+$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Castle level 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. L opens Stores for staffing and forecasts. Build and staff a Market in Trades to buy, sell and export goods. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Use Edit to move, upgrade or remove buildings. Click rubble after a raid to rebuild at half price. Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade your castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs castle level 2, tier III needs castle level 4.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u,dt){
  if(u.heading!=null){const diff=u.heading-u.mesh.rotation.y;u.mesh.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*18))}
  const y=u.y||(mud[id(u)]?.t==='moat'&&!bridgeAt(u)?-.45:0)||(riverDeck(u)||.06);
@@ -2950,13 +3015,13 @@ function heroInvoke(s){
 function heroMenu(){
  if(over||choosing)return;
  const d=heroDialog,s=squads[chosen],h=s.hero,c=h&&champions[h.id];
- d.innerHTML='<small>Squad '+(chosen+1)+' · '+s.t+' · '+coins+'g</small><h2>'+(c?c.name+' · '+c.role:'Commanders')+'</h2>';
+ d.innerHTML='<small>Squad '+(chosen+1)+' · '+s.t+' · '+coins+' gold</small><h2>'+(c?c.name+' · '+c.role:'Commanders')+'</h2>';
  function note(str){const p=document.createElement('p');p.textContent=str;p.style.margin='8px 0';d.append(p)}
  function action(str,fn,disabled=false){
   const b=document.createElement('button');b.textContent=str;b.disabled=disabled;b.onclick=fn;d.append(b)
  }
  function buy(str,price,fn,lock=false){
-  action(str+(price?' · '+price+'g':''),()=>{snapshot();coins-=price;fn();ui();heroMenu()},lock||night||coins<price)
+  action(str+(price?' · '+price+' gold':''),()=>{snapshot();coins-=price;fn();ui();heroMenu()},lock||night||coins<price)
  }
  if(d.open===false)d.showModal();
  if(squads.length>1){
@@ -3050,13 +3115,66 @@ function siegeSpawn(e){
  const badge=tradeSign(siegeKinds[ch],true);
  badge.position.y=ch==='C'||ch==='L'?5:3.5;e.mesh.add(badge);scene.add(e.mesh)
 }
+// Keep breaches out of the live wall and pathfinding arrays.
+function rubbleModel(g,w){
+ const p=mid(w),o=group(g,p.x,.09,p.z),len=D(w.a,w.b);
+ o.rotation.y=angle(w);
+ let seed=Math.round(p.x*771+p.z*377);
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ const stones=['#937960','#ba9b77','#d3bb95','#827262','#b8a48c'];
+ for(let i=0;i<Math.ceil(len*3.4);i++){
+  const x=(rand()-.5)*len,z=(rand()-.5)*2.6,k=.32+rand()*.56;
+  const rock=box(o,x,.06+k*.16,z,k,k*.61,k*.81,stones[i%5]);
+  rock.rotation.set(rand()*.6,rand()*pi,rand()*.48)
+ }
+ for(const side of [-1,1]){
+  for(let i=0;i<3;i++)box(o,side*(len/2-.55),.21+i*.43,0,1.3-i*.25,.43,1.66-i*.28,stones[i+1]).rotation.z=side*i*.09;
+  const beam=box(o,side*len*.18,.48,side*.56,Math.min(3.1,len*.48),.33,.29,w.t==='gate'?'#482f26':'#6c5042');
+  beam.rotation.set(.2,side*.57,side*.17)
+ }
+ if(w.t==='gate')for(let i=-2;i<=2;i++)box(o,i*.36,.54,0,.23,.18,2.1+rand()*.46,'#865936').rotation.x=.19
+}
+function ruinAt(p){
+ let best,d=1.62;for(const w of ruins){const n=near(p,w);if(n<d){best=w;d=n}}return best
+}
+function oldCost(w){return w.paid||Math.ceil(D(w.a,w.b)*prices.wall/6)+(w.t==='gate'?prices.gate:0)}
+const repairPrice=w=>Math.max(1,Math.floor(oldCost(w)/2));
+function restoreSections(list){
+ if(night||!list.length||list.some(w=>!ruins.includes(w)))return;
+ if(walls.length+list.length>level*32)return notice('Wall limit reached. Upgrade the castle or remove a section.');
+ const total=list.reduce((n,w)=>n+repairPrice(w),0);
+ if(coins<total)return notice('You need '+total+' gold.');snapshot();coins-=total;
+ for(const w of list){w.hp=wallMax(w);w.reload=0;walls.push(w)}
+ ruins=ruins.filter(w=>!list.includes(w));rebuild();ui();notice('Rebuilt '+list.length+' section'+(list.length===1?'':'s')+' for '+total+' gold')
+}
+function repairs(w=ruins[0],focusSite=true){
+ if(!ruins.includes(w)||night)return;
+ if(tab!=='Select'){tab='Select';tool='Inspect';ui()}
+ dismiss();const index=ruins.indexOf(w);
+ if(focusSite){pan=mid(w);targetSpan=34;zoomPin=null}
+ const centre=mid(w);
+ repairHalo=new T.Mesh(ringG,goldMat);repairHalo.rotation.x=-pi/2;repairHalo.scale.set(D(w.a,w.b)*.54,2.2,1);repairHalo.rotation.order='YXZ';repairHalo.rotation.y=angle(w);repairHalo.position.set(centre.x,.2,centre.z);scene.add(repairHalo);
+ const add=drawer('Broken '+w.t,'Repairs · '+(index+1)+' of '+ruins.length);
+ add('The gap is open. Rebuilding restores level '+rank(w)+(w.mount?' and '+w.mount:'')+'.');
+ add('Full health · '+wallMax(w)+' HP<br>Half the original gold cost, rounded down. No materials needed.','readout');
+ btn('detail','Rebuild · '+repairPrice(w)+' gold',()=>restoreSections([w]),true,coins<repairPrice(w));
+ if(ruins.length>1){
+  const total=ruins.reduce((n,a)=>n+repairPrice(a),0);
+  btn('detail','Rebuild all · '+total+' gold',()=>restoreSections([...ruins]),false,coins<total);
+  add('Inspect another breach');
+  for(const step of [-1,1])btn('detail',step<0?'‹ Previous':'Next ›',()=>repairs(ruins[(index+step+ruins.length)%ruins.length]))
+ }
+ add('Clear the rubble to use this space for something else.');
+ btn('detail','Clear for free',()=>{if(night||!ruins.includes(w))return;snapshot();ruins.splice(index,1);rebuild();ui()})
+}
 function siegeBreak(w,amount){
  if(!walls.includes(w))return;
  w.hp-=amount;
  if(w.hp>0)return;
  if(currentRaid)currentRaid.breaches++;walls.splice(walls.indexOf(w),1);
+ ruins.push({...w,hp:0,reload:0});
  for(const s of squads)if(s.post===w)release(s);
- rebuild();notice(w.t==='gate'?'Gate smashed!':'Wall breached!')
+ rebuild();notice(w.t==='gate'?'Gate smashed · Repair at dawn':'Wall breached · Repair at dawn')
 }
 function siegeTarget(e){
  let best=null,score=Infinity;
@@ -3198,9 +3316,9 @@ const fittings={Scorpio:{cost:26,need:2,range:20,desc:'Fires heavy bolts every 2
 function outfit(w){
  if(!w?.a||!wall(w))return notice('Choose a wall, gate or tower');
  const d=panel3(w.t==='gate'?'Gatehouse':'Battlements');
- d.insertAdjacentHTML('beforeend','<p>Tier '+rank(w)+' · '+deckHeight(w)+' high · '+wallMax(w)+' HP</p><p>One weapon per section. Weapons share the deck with posted troops and are lost if the wall falls.</p>');
+ d.insertAdjacentHTML('beforeend','<p>Tier '+rank(w)+' · '+deckHeight(w)+' high · '+wallMax(w)+' HP</p><p>One weapon per section. Weapons share the deck with posted troops and return when you rebuild a fallen section.</p>');
  for(const [t,a] of Object.entries(fittings)){
-  btn('modal','<b>'+t+' · '+(w.mount===t?'Fitted':level<a.need?'Keep '+a.need:a.cost+'g · 4 wood')+'</b>'+a.desc,()=>{
+  btn('modal','<b>'+t+' · '+(w.mount===t?'Fitted':level<a.need?'Castle level '+a.need:a.cost+' gold · 4 wood')+'</b>'+a.desc,()=>{
    if(!paid(a.cost,{wood:4}))return;
    d.close();w.mount=t;w.paid=(w.paid||0)+a.cost;rebuild();ui()
   },w.mount===t,!!w.mount||level<a.need||town.wood<4||coins<a.cost)
@@ -3328,21 +3446,22 @@ function paintKeep(draft=estate,tier=level){
 function courtMenu(){
  if(night)return;
  if(!castleView){
-  tool='Inspect';tab='Village';ui();zoomPin=null;
+  tool='Inspect';tab='Select';ui();zoomPin=null;
   castleView={pan:{...pan},span:targetSpan,yaw:targetYaw};
   pan=P(2,-3);targetSpan=30;targetYaw=.37
  }
  document.body.classList.add('designing');
- const add=drawer(ranks[level],'Central castle · Level '+level+' / 5');
- add(Math.ceil(hp)+' / '+keepMax()+' HP · +'+income()+'g per dawn','readout');
+ const add=drawer(ranks[level],'Castle upgrades');
+ btn('detail','Castle health & mastery',()=>{dismiss();academy()});
+ add(Math.ceil(hp)+' / '+keepMax()+' HP · +'+income()+' gold per dawn','readout');
  const d=$('detail');
  d.insertAdjacentHTML('beforeend','<div id=previewInfo></div><div id=commitKeep></div>');
  function preview(name,desc,change,cost=0,bill={},lock='',tier=level){
   const draft=structuredClone(estate);change(draft);paintKeep(draft,tier);
   $('previewInfo').innerHTML='<small>Preview · '+name+'</small><p>'+desc+'</p>';
   $('commitKeep').replaceChildren();
-  const reason=lock||(coins<cost?'Need '+(cost-coins)+'g':lacks(bill)?'Need '+lacks(bill):'');
-  btn('commitKeep',reason||'Apply '+(cost? (cost>0?'−':'+')+Math.abs(cost)+'g '+billText(bill):'free'),()=>{
+  const reason=lock||(coins<cost?'Need '+(cost-coins)+' gold':lacks(bill)?'Need '+lacks(bill):'');
+  btn('commitKeep',reason||'Apply '+(cost? (cost>0?'−':'+')+costText(Math.abs(cost),bill):'free'),()=>{
    if(reason||night||!castleView||!paid(cost,bill))return;
    hp+=40*(tier-level)+(draft.bailey&&!estate.bailey?80:0);
    estate=draft;level=tier;dismiss();rebuild();ui();courtMenu()
@@ -3352,25 +3471,25 @@ function courtMenu(){
  add('Select a change to preview it on the map. Rotate with Q / E. Close to discard.');
  if(level<5){
   const n=level+1;
-  btn('detail','↑ '+ranks[n]+' · '+fees[n]+'g '+billText(supply('keep')),()=>preview(ranks[n],'+40 HP · +1 squad slot · Day '+days[n]+'<br>Unlocks '+Object.values(catalogue).filter(t=>t.need===n&&t.name).map(t=>t.name).join(', '),()=>{},fees[n],supply('keep'),round<days[n]?'Available day '+days[n]:'',n))
+  btn('detail','↑ '+ranks[n]+' · '+costText(fees[n],supply('keep')),()=>preview(ranks[n],'+40 HP · +1 squad slot · Day '+days[n]+'<br>Unlocks '+Object.values(catalogue).filter(t=>t.need===n&&t.name).map(t=>t.name).join(', '),()=>{},fees[n],supply('keep'),round<days[n]?'Available day '+days[n]:'',n))
  }
- if(!estate.bailey)btn('detail','Inner court · 40g 12S',()=>preview('Inner court','+80 HP and +4 range',a=>a.bailey=true,40,{stone:12},level<3?'Requires Keep 3':''));
+ if(!estate.bailey)btn('detail','Inner court · 40 gold · 12 stone',()=>preview('Inner court','+80 HP and +4 range',a=>a.bailey=true,40,{stone:12},level<3?'Requires Castle level 3':''));
  add('Roof & stone · Free');
  palettes.forEach(([name,dark],i)=>btn('detail','<i style="background:'+dark+'"></i>'+name,()=>preview(name,'Roof, trim and stone finish',a=>a.style=i),i===estate.style));
  for(const side of [-1,1]){
   const wing=estate.wings[side],p=wingPoint(side),need=side<0?2:3;
-  const blocked=lots.some(l=>D(l,p)<6)||walls.some(w=>near(p,w)<3.3);
-  add((side<0?'West':'East')+' wing · '+(wing||'32g · Keep '+need));
+  const blocked=lots.some(l=>D(l,p)<6)||[...walls,...ruins].some(w=>near(p,w)<3.3);
+  add((side<0?'West':'East')+' wing · '+(wing||'32 gold · Castle level '+need));
   if(wing){
    add(wingTypes[wing]);btn('detail','Dismantle',()=>preview('Remove '+wing,'Recover 16 gold',a=>delete a.wings[side],-16,{},wing==='Lodge'&&squads.length>cap()-2?'Watch needs Lodge':''))
-  }else for(const [t,desc] of Object.entries(wingTypes))if(!ownsWing(t))btn('detail',t,()=>preview(t,desc,a=>a.wings[side]=t,32,{},level<need?'Requires Keep '+need:blocked?'Clear space beside keep':''))
+  }else for(const [t,desc] of Object.entries(wingTypes))if(!ownsWing(t))btn('detail',t,()=>preview(t,desc,a=>a.wings[side]=t,32,{},level<need?'Requires Castle level '+need:blocked?'Clear space beside castle':''))
  }
 }
 function refit(l){
  if(l?.t!=='tower')return outfit(l);
  const m=$('modal');m.innerHTML='<h2>Refit watchtower</h2><p>Swap freely between unlocked weapons. Tier '+rank(l)+' upgrades carry over.</p>';
  Object.entries(towerTypes).forEach(([key,[range,damage,delay]],i)=>{
-  btn('modal',key+' · '+(level<=i?'Keep '+(i+1):damage*rank(l)+' damage every '+delay+'s'+(i===2?' · splash':'')),()=>{snapshot();l.weapon=key;m.close();rebuild();ui()},key===(l.weapon||'Arrows'),level<=i)
+  btn('modal',key+' · '+(level<=i?'Castle level '+(i+1):damage*rank(l)+' damage every '+delay+'s'+(i===2?' · splash':'')),()=>{snapshot();l.weapon=key;m.close();rebuild();ui()},key===(l.weapon||'Arrows'),level<=i)
  });btn('modal','Close',()=>m.close());m.oncancel=null;m.showModal()
 }
 
@@ -3759,7 +3878,7 @@ function calendar(day=round){
 const weatherEffects={Sunshine:'Carts travel 10% faster.',Showers:'Staffed farms produce 1 extra food.',Mist:'Looters move 15% slower.',Snow:'Foot raiders move 8% slower.'};
 const traditions=[
  ['Seed fair','A grower has arrived with two wagons. Which one should unload?', ['Fruit trees','Gain 5 wood', {wood:5}],['Seed grain','Gain 8 food',{food:8}]],
- ['Travelling masons','Stoneworkers passing through offer a day of labour.', ['Repoint the keep','Repair up to 35 HP',{hp:35}],['Stock the yard','Gain 5 stone',{stone:5}]],
+ ['Travelling masons','Stoneworkers passing through offer a day of labour.', ['Repoint the castle','Repair up to 35 HP',{hp:35}],['Stock the yard','Gain 5 stone',{stone:5}]],
  ['Lantern night','The watch asks where to hang the lanterns.', ['Light the walls','One extra focus this raid',{focus:1}],['Light the stalls','Gain 5 gold',{gold:5}]],
  ['River merchants','The boatmen offer to trade before the next raid.', ['Load the barge','Trade 6 wood for 9 gold',{wood:-6,gold:9}],['Collect the toll','Gain 3 gold',{gold:3}]],
  ['Harvest supper','The bakehouse has ovens to spare.', ['Feed the watch','Spend 5 food for +12% squad damage this raid',{food:-5,feast:1}],['Fill the pantry','Gain 6 food',{food:6}]],
