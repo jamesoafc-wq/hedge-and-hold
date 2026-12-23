@@ -181,11 +181,20 @@ body.designing[data-mode=Select] #detail{max-height:calc(100dvh - 104px)}
 #tools img{transition:transform .18s ease-out}#tools button:hover img{transform:scale(1.085)}
 #tools button{transition:transform .18s ease-out,box-shadow .18s}
 @media(max-width:1060px){#stats .token{width:13px;height:13px;margin-right:2px}}
+#pathCanvas[hidden]{display:none}#pathCanvas{position:fixed;inset:0;width:100vw;height:100dvh;pointer-events:none;z-index:1}
+body.planning #tools{gap:4px;min-height:0;padding:6px;align-items:center}
+body.planning #tools button:not(.castleUpgrade){height:37px;flex:0 0 auto;padding:5px 11px;font:600 13px system-ui}
+body.planning #tools button.active{transform:none}
+body.planning #tools button:nth-last-child(2){background:linear-gradient(#ffde91,#d6a044);color:#342517;box-shadow:inset 0 0 0 1px #fff3b8}
+body.planning #tools button:disabled{opacity:.5}
+body.planning #hint{bottom:159px}
+body.planning #tools button:hover:not(:disabled){transform:translateY(-2px)}
+@media(max-width:850px){body.planning #tools{justify-content:flex-start}body.planning #tools button:not(.castleUpgrade){padding:4px 7px}}
 </style>
 <header><button id=brand title="Village ledger"><span id=crest>♜</span><div><h1>Bracken Ford</h1><small>Hedge &amp; Hold</small></div></button><button id=stats title="Open village ledger"></button><div id=clock><button id=mainMenu>☰ Menu</button><button id=reports>Stats</button><button id=heroes>Heroes</button><button id=help aria-label=Guide>?</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></div></header>
 <button id=season class=panel title="Calendar, village events and sound · Y"></button><button id=scout class=panel title="Scout report"><small id=raidNo></small><strong id=approach></strong><div id=intel></div><div id=phase><i></i></div></button>
 <div id=atlas class=panel><div id=legend hidden></div><canvas title="Click to jump or drag the camera frame" id=mini width=360 height=240></canvas><small id=mapText></small><button id=survey>Land layers · B</button><button id=tour title="Hide controls (H)">Village view · H</button></div><div id=army></div><div id=toast hidden></div><div id=hint></div>
-<aside class=panel id=detail hidden></aside><footer><div id=actions></div><div id=tabs></div><div id=tools></div></footer>
+<canvas hidden id=pathCanvas></canvas><aside class=panel id=detail hidden></aside><footer><div id=actions></div><div id=tabs></div><div id=tools></div></footer>
 <div id=view><button id=left title="Rotate left">↶</button><button id=right title="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=ranges title="Show weapon ranges (R)">Range</button><button id=front title="Jump to nearest threat or cycle approaches (F)">Front</button><button id=home title="Reset view (Home)">Centre</button></div>
 <button id=exitTour>Return · H</button><dialog class=panel id=modal></dialog><div id=fatal class=panel>Carving the valley…</div>
 <script src="vendor/three-r150.min.js"></script><script>
@@ -1427,7 +1436,7 @@ function tradeTick(dt){
  })
 }
 
-const types=["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],menu={"Trades":["Stores","Inspect","Output","Plans"],"Castle":["Design","Refit"],"Fortify":["Path","Upgrade","Remove"],"Village":[],"Watch":[],"Siege":[],"Recruit":["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],"Orders":["Hold","Patrol","Intercept","Post","Train"],"Powers":[]},tips={"Hold":"Click to defend a position · Right-click also moves the selected squad","Patrol":"Click two points to patrol between them","Intercept":"Click to guard an area and pursue nearby raiders","Post":"Choose a gate, wall or tower for your archers or crossbows","Train":"Improve the selected squad’s attack by 32% per rank","Remove":"Choose a structure or wall to dismantle for half its price","Design":"Choose architecture and build a wing beside the central castle","Refit":"Choose a tower, wall or gate · Fit bolts or boiling oil","Path":"Drag a free road · Shift-click any road to erase it","Upgrade":"Click a wall or building to upgrade · Shift-click upgrades connected walls","Inspect":"Click a building to inspect it or manage workers"},names={};
+const types=["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],menu={"Trades":["Stores","Inspect","Output","Plans"],"Castle":["Design","Refit"],"Fortify":["Path","Upgrade","Remove"],"Village":[],"Watch":[],"Siege":[],"Recruit":["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],"Orders":["Hold","Patrol","Intercept","Post","Train"],"Powers":[]},tips={"Hold":"Click to defend a position · Right-click also moves the selected squad","Patrol":"Click two points to patrol between them","Intercept":"Click to guard an area and pursue nearby raiders","Post":"Choose a gate, wall or tower for your archers or crossbows","Train":"Improve the selected squad’s attack by 32% per rank","Remove":"Choose a structure or wall to dismantle for half its price","Design":"Choose architecture and build a wing beside the central castle","Refit":"Choose a tower, wall or gate · Fit bolts or boiling oil","Path":"Click to plan · Snap to roads or gates · Shift-click to erase","Upgrade":"Click a wall or building to upgrade · Shift-click upgrades connected walls","Inspect":"Click a building to inspect it or manage workers"},names={};
 const catalogue={
 woodcutter:{"tab":"Trades","slot":3,"kind":"works","price":12,"materials":{"wood":2},"need":1,"max":[1,2,2,3,4],"footprint":3.5,"name":"Woodcutter","tip":"Cut timber · +3 in woodland","job":3,"good":"wood","yield":5},
 quarry:{"tab":"Trades","slot":4,"kind":"works","price":15,"materials":{"wood":2},"need":1,"max":[1,1,2,3,4],"footprint":3.5,"name":"Quarry","tip":"Cut stone · +2 in the northern hills (north of z −24)","job":4,"good":"stone","yield":4},
@@ -2607,7 +2616,9 @@ function ui(){dismiss();if(tool!=='Move'||!lots.includes(moving))moving=null;all
  if(!night&&undo.length)btn('actions','↶ Undo',back);
  if(building)for(const n of categories)btn('tabs',({Castle:'Garden',Watch:'Military',Fortify:'Defences'})[n]||n,()=>{tab=n;tool='Inspect';ui()},tab===n);
  if(tab==='Edit')for(const t of ['Move','Upgrade','Refit','Remove'])btn('tabs',t,()=>{tool=t;ui()},tool===t);
- populate();mapDraw();$('army').scrollTop=scroll;polish()
+ document.body.classList.toggle('planning',tool==='Path');
+ if(tool==='Path'){refreshNodes();roadControls()}else{resetRoad();populate()}
+ mapDraw();$('army').scrollTop=scroll;polish()
 }
 function snapshot(){if(undo.length>=40)undo.shift();undo.push({ruins:structuredClone(ruins),town:structuredClone(town),legacy:{...legacy},posts:squads.map(s=>[walls.indexOf(s.post),lots.indexOf(s.post)]),estate:structuredClone(estate),heroes:structuredClone(squads.map(s=>s.hero)),roads:structuredClone(roads),walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
 function back(){if(night||!undo.length)return;let a=undo.pop();ruins=a.ruins;town=a.town;legacy=a.legacy;
@@ -2753,6 +2764,7 @@ function place(e,p){
  }
  if(e.button===0&&['Inspect','Upgrade','Refit'].includes(tool)&&!night&&!pick(e)&&atKeep(e))return courtMenu();
  if(tool==='Inspect'&&e.button===0)return inspectLot(pick(e));
+ if(pathActive()&&e.button===2)return roadClick(e,p);
  if(tab==='Orders'||e.button===2){
   const hit=pick(e),archer=['Archers','Crossbows'].includes(squads[chosen].t);
   const onDeck=hit&&(hit.t==='tower'?D(ground(e,deckHeight(hit)),hit)<2.35:wall(hit)&&near(ground(e,deckHeight(hit)),hit)<1.65);
@@ -2770,13 +2782,7 @@ function place(e,p){
   const reason=bridgeIssue(p);if(reason)return notice(reason);
   if(paid(18,supply('bridge'))){lots.push({...bridgePoint(p),paid:18});rebuild();ui();notice('Bridge open to everyone, including raiders')}return
  }
- if(tool==='Design')return courtMenu();if(tool==='Refit')return refit(pick(e));if(tool==='Path'){
-  if(e.shiftKey){
-   const i=roadIndex(p);
-   if(i<0)return notice('Shift-click a road section');snapshot();roads.splice(i,1);rebuild();ui();return
-  }
-  return layRoad(p)
- }
+ if(tool==='Design')return courtMenu();if(tool==='Refit')return refit(pick(e));if(tool==='Path')return roadClick(e,p);
  if(tool==='Upgrade'){const w=pick(e);return e.shiftKey&&w?.a&&wall(w)?improveRun(w):upgrade(w)}
  if(level<(unlock[tool]||1))return notice('Upgrade the castle first.');
  let hit=pick(e),cost=prices[tool],arr;
@@ -3043,6 +3049,16 @@ function initialRoads(legacy=false,origin=channel,end=spanEnd){
 function roadwork(g){
  wilds();
  const verts=[],colors=[],color=new T.Color();
+ const joins=new Map();
+ for(const path of roads)for(const q of [path[0],path.at(-1)]){
+  const key=q.x.toFixed(3)+','+q.z.toFixed(3);
+  if(!joins.has(key))joins.set(key,{q,count:0});
+  joins.get(key).count++
+ }
+ for(const {q,count} of joins.values())if(count>=3&&shoreDist(q)>bank+.4){
+  cyl(g,q.x,.061,q.z,1.47,1.51,.026,24,'#d8a468');
+  cyl(g,q.x,.076,q.z,1.09,1.17,.016,24,'#dfad70')
+ }
  for(const path of roads){
   let last;
   for(let i=0;i<path.length;i++){
@@ -3065,31 +3081,180 @@ function roadIndex(p){
   const dist=near(p,{a:path[j-1],b:path[j]});if(dist<d){best=i;d=dist}
  }});return best
 }
-function pathPlan(p){
- const raw=[...drag.points,p],pts=[raw[0]];
- for(let i=1;i<raw.length-1;i++)pts.push(mix(raw[i],raw[i-1],.3),mix(raw[i],raw[i+1],.3));
- pts.push(p);return pts
+// Plans live outside the save until the player commits the whole route.
+const pathCanvas=$('pathCanvas'),pen=pathCanvas.getContext('2d');
+let draft=[],styleRoad='Curve',magnet=true,roadPointer=null,roadKey='',roadNodes=[],roadHistory=[];
+function pathActive(){return tool==='Path'&&!night&&!watching&&!castleView&&!over}
+function refreshNodes(){
+ roadNodes=[];
+ function node(p,name){
+  if(Math.abs(p.x)<=128&&Math.abs(p.z)<=83&&!wet(p)&&D(p,center)>4.6&&!roadNodes.some(q=>D(p,q)<.3))roadNodes.push({...p,name})
+ }
+ for(const path of roads)if(path.length){
+  node(path[0],'Road node');node(path.at(-1),'Road node')
+ }
+ for(const w of walls)if(w.t==='gate')node(mid(w),'Gate');
+ for(const b of crossings())for(const s of [-1,1])node(P(b.x+s*spanEnd,b.z),'Bridge');
+ roadKey=''
 }
-function layRoad(p){
- const path=pathPlan(p);let len=0;
- for(let j=1;j<path.length;j++){
-  let d=D(path[j],path[j-1]);len+=d;
-  for(let i=0;i<=Math.ceil(d);i++){
-   const q=mix(path[j-1],path[j],i/(Math.ceil(d)||1));
-   if(Math.abs(q.x)>128||Math.abs(q.z)>83||wet(q))return notice('Cross at a bridge.')
+function roadSnap(p){
+ if(!magnet)return p;
+ let best=clamp(span*17/innerHeight,1.15,3),target;
+ for(const q of roadNodes){const d=D(p,q);if(d<best){target=q;best=d}}
+ if(target)return target;
+ best=clamp(span*16/innerHeight,1.42,2.7);
+ for(const path of roads)for(let i=1;i<path.length;i++){
+  const q=project(p,{a:path[i-1],b:path[i]}),d=D(q,p);
+  if(d<best&&Math.abs(q.x)<=128&&Math.abs(q.z)<=83&&!wet(q)){best=d;target={...q,name:'New junction'}}
+ }
+ return target||p
+}
+function roadShape(pts){
+ const line=[];
+ const push=p=>{if(!line.length||D(line.at(-1),p)>.01)line.push(P(p.x,p.z))};
+ for(let i=0;i<pts.length;i++){
+  const p=pts[i],a=pts[i-1],b=pts[i+1];
+  if(!a||!b||p.name||styleRoad==='Straight'){push(p);continue}
+  const radius=Math.min(6,D(a,p)*.45,D(p,b)*.45);
+  if(radius<.05){push(p);continue}
+  const u=mix(p,a,radius/D(a,p)),v=mix(p,b,radius/D(b,p));
+  for(let j=0;j<=8;j++){const t=j/8;push(mix(mix(u,p,t),mix(p,v,t),t))}
+ }
+ return line
+}
+function roadCheck(line){
+ let len=0;
+ for(let j=1;j<line.length;j++){
+  const a=line[j-1],b=line[j],d=D(a,b);len+=d;
+  const steps=Math.ceil(d*2);
+  for(let i=0;i<=steps;i++){
+   const q=mix(a,b,i/(steps||1));
+   if(Math.abs(q.x)>128||Math.abs(q.z)>83)return {error:'Stay inside the valley'};
+   if(wet(q))return {error:'Cross the river at a bridge'}
   }
  }
- if(len<2)return notice('Drag to lay a path.');
+ return {len,error:len<2?'Add a point farther away':''}
+}
+function connectRoad(p){
+ // Split the touched section so both branches can be removed independently.
+ for(let i=roads.length-1;i>=0;i--){
+  const line=roads[i];if(D(line[0],p)<.35||D(line.at(-1),p)<.35)continue;
+  for(let j=1;j<line.length;j++){
+   if(near(p,{a:line[j-1],b:line[j]})>.01)continue;
+   const a=line.slice(0,j),b=line.slice(j),q=P(p.x,p.z);
+   if(D(a.at(-1),p)>.01)a.push(q);if(D(b[0],p)>.01)b.unshift(q);
+   roads.splice(i,1,a,b);break
+  }
+ }
+}
+function buildRoad(){
+ if(!pathActive())return;
+ const line=roadShape(draft),check=roadCheck(line);if(check.error)return notice(check.error);
  snapshot();
- let section=[path[0]],run=0;
- for(let i=1;i<path.length;i++){
-  const a=path[i-1],b=path[i],parts=Math.max(1,Math.ceil(D(a,b)/2));
+ for(const p of draft)if(p.name)connectRoad(p);
+ let section=[line[0]],run=0;
+ for(let i=1;i<line.length;i++){
+  const a=line[i-1],b=line[i],parts=Math.ceil(D(a,b)/1.5);
   for(let j=1;j<=parts;j++){
    const q=mix(a,b,j/parts);run+=D(section.at(-1),q);section.push(q);
-   if(run>=13){roads.push(section);section=[q];run=0}
+   if(run>=13||j===parts&&draft.some(p=>p.name&&D(p,q)<.01)){
+    roads.push(section);section=[q];run=0
+   }
   }
  }
- if(run>.1)roads.push(section);rebuild();ui()
+ if(run>.01)roads.push(section);
+ resetRoad();rebuild();ui();notice('Path built · '+Math.round(check.len)+' units · +50% movement on roads')
+}
+function resetRoad(){draft=[];roadHistory=[];roadPointer=null;roadKey=''}
+function roadBack(){
+ if(!roadHistory.length)return;
+ draft=roadHistory.pop();roadPointer=null;roadControls()
+}
+function roadControls(){
+ roadKey='';const bar=$('tools');bar.replaceChildren();
+ const button=(title,fn,on=false,off=false)=>btn('tools',title,fn,on,off);
+ for(const name of ['Curve','Straight','Paint'])button(name,()=>{styleRoad=name;roadControls()},styleRoad===name);
+ button(magnet?'◎ Snap on':'○ Snap off',()=>{magnet=!magnet;roadControls()},magnet);
+ button('↶ Back',roadBack,false,!roadHistory.length);
+ button('Clear',()=>{resetRoad();roadControls()},false,!draft.length);
+ button('Build path',buildRoad,true,!!roadCheck(roadShape(draft)).error);
+ button('Done',()=>{if(draft.length)return notice('Build or clear your plan first');tool='Inspect';ui()});
+ $('hint').textContent=draft.length?'Drag a point to adjust · Enter builds · Right-click steps back':tips.Path
+}
+function roadHandle(p){
+ let best=clamp(span*13/innerHeight,.45,2.4),index=-1;
+ draft.forEach((q,i)=>{if(D(q,p)<best){index=i;best=D(q,p)}});return index
+}
+function roadPoints(p){
+ const a=roadSnap(p);
+ if(drag?.handle>=0){const pts=draft.slice();pts[drag.handle]=a;return pts}
+ const pts=draft.slice();
+ if(drag&&D(drag.a,p)>.85){
+  if(!pts.length)pts.push(roadSnap(drag.a));
+  if(styleRoad==='Paint')pts.push(...drag.points.slice(1).filter(q=>D(q,a)>.7))
+ }
+ if(!pts.length||D(a,pts.at(-1))>.38)pts.push(a);
+ return pts
+}
+function roadClick(e,p){
+ if(e.button===2){if(draft.length)roadBack();else{tool='Inspect';ui()}return}
+ if(e.shiftKey){
+  const i=roadIndex(p);if(i<0)return notice('Shift-click a road section to erase it');
+  snapshot();roads.splice(i,1);rebuild();ui();return
+ }
+ if(drag?.handle>=0&&D(drag.a,p)<.32){
+  if(drag.handle===draft.length-1&&draft.length>1)buildRoad();
+  return
+ }
+ const pts=roadPoints(p);
+ if(pts.length===draft.length&&!(drag?.handle>=0))return;
+ roadHistory.push(draft);draft=pts;roadPointer=null;roadControls()
+}
+function drawRoadPlan(){
+ pathCanvas.hidden=!pathActive();if(pathCanvas.hidden)return;
+ const e=roadPointer,erase=e?.shiftKey,ratio=Math.min(2,devicePixelRatio),w=innerWidth,h=innerHeight;
+ const key=[w,h,pan.x,pan.z,yaw,tilt,span,e?.clientX,e?.clientY,erase,drag?.points.length,drag?.handle].join('/');
+ if(key===roadKey)return;roadKey=key;
+ if(pathCanvas.width!==Math.round(w*ratio)||pathCanvas.height!==Math.round(h*ratio)){
+  pathCanvas.width=Math.round(w*ratio);pathCanvas.height=Math.round(h*ratio)
+ }
+ pen.setTransform(ratio,0,0,ratio,0,0);pen.clearRect(0,0,w,h);
+ const screen=p=>{const v=V(p.x,0,p.z).project(cam);return [(v.x+1)*w/2,(1-v.y)*h/2]};
+ const disk=(p,r,c,fill='#153439')=>{
+  const [x,y]=screen(p);pen.beginPath();pen.arc(x,y,r,0,2*pi);pen.fillStyle=fill;pen.fill();pen.lineWidth=2;pen.strokeStyle=c;pen.stroke()
+ };
+ const stroke=(line,width,color,dash=[])=>{
+  if(!line.length)return;
+  pen.beginPath();pen.moveTo(...screen(line[0]));
+  for(let i=1;i<line.length;i++)pen.lineTo(...screen(line[i]));
+  pen.lineCap=pen.lineJoin='round';pen.strokeStyle=color;pen.lineWidth=width;pen.setLineDash(dash);pen.stroke();pen.setLineDash([])
+ };
+ function ribbon(line,color){
+  pen.beginPath();
+  for(let i=1;i<line.length;i++){
+   const a=line[i-1],b=line[i],f=1.39/(D(a,b)||1),dx=(b.z-a.z)*f,dz=(a.x-b.x)*f;
+   pen.moveTo(...screen(P(a.x+dx,a.z+dz)));pen.lineTo(...screen(P(b.x+dx,b.z+dz)));
+   pen.lineTo(...screen(P(b.x-dx,b.z-dz)));pen.lineTo(...screen(P(a.x-dx,a.z-dz)));pen.closePath()
+  }
+  pen.fillStyle=color;pen.fill()
+ }
+ const p=e&&ground(e),target=p&&roadSnap(p),active=drag?.handle>=0;
+ const pts=p&&!erase&&(drag||roadHandle(p)<0)?roadPoints(p):draft;
+ const line=roadShape(pts),check=roadCheck(line),bad=line.length>1&&check.error;
+ const color=bad?'#ff7560':'#fff1ae';
+ if(line.length>1){ribbon(line,bad?'#d2383199':'#19606496');stroke(line,2.4,color,[8,5]);if(styleRoad!=='Straight')stroke(pts,1.2,'#fff5cdb0',[3,5])}
+ for(const q of roadNodes)disk(q,q.name==='Road node'?4:6,'#a6efe4');
+ for(const q of draft)if(!active||q!==draft[drag.handle])disk(q,6,'#173438','#ffda73');
+ let hint=styleRoad==='Paint'?'Drag to sketch · Build path to confirm':'Click to add points · Drag to adjust · Shift-click erases roads';
+ if(erase){
+  const old=roads[roadIndex(p)];if(old){ribbon(old,'#dc3838ac');stroke(old,2,'#ffe4ca')}
+  hint=old?'Remove highlighted section · Undo available':'Shift-click a road to erase a section'
+ }else{
+  if(target)disk(target,target.name?9:5,target.name?'#70ffe2':color,target.name?'#14635d':'#233544');
+  if(draft.length)hint=(bad||Math.round(check.len)+' units')+' · '+(active?'Release to move point':'Enter builds · Right-click steps back');
+  if(target?.name)hint=target.name+' · '+hint
+ }
+ if($('hint').textContent!==hint)$('hint').textContent=hint
 }
 
 const keys=new Set,markers=group(scene),goldMat=new T.MeshBasicMaterial({color:0xffeb87,side:T.DoubleSide});
@@ -3132,11 +3297,6 @@ function show(e){
    $('hint').textContent='Remove highlighted road · Undo available';return
   }
   $('hint').textContent='Choose a road section';return
- }
- if(tool==='Path'&&drag){
-  if(D(p,drag.points.at(-1))>1.5)drag.points.push(p);
-  const geo=new T.BufferGeometry().setFromPoints(pathPlan(p).map(a=>V(a.x,.22,a.z)));
-  preview.add(new T.Line(geo,new T.LineBasicMaterial({color:0xffef98})));return
  }
  if(tool==='Move'){
   if(!moving){const l=pick(e);$('hint').textContent=moveIssue(l)||'Move '+labelOf(l.t);if(l&&!l.a)ringAt(l,3);return}
@@ -3189,16 +3349,25 @@ canvas.oncontextmenu=e=>e.preventDefault();
 canvas.onpointerdown=e=>{
  if(over||drag||e.isPrimary===false)return;canvas.setPointerCapture(e.pointerId);let p=ground(e);
  drag={points:[p],a:pathTool()?snap(p):p,pan:watching||e.altKey||e.button===1,origin:pan,x:e.clientX,y:e.clientY,button:e.button};
- if(drag.pan)clearPreview()
+ if(drag.pan)clearPreview();
+ if(pathActive()&&!drag.pan){drag.handle=e.shiftKey?-1:roadHandle(p);roadPointer=e;roadKey=''}
 };
 canvas.onpointermove=e=>{
  if(drag?.pan){
   const x=(drag.x-e.clientX)*span/innerHeight,z=(drag.y-e.clientY)*span/innerHeight/Math.sin(tilt);
   pan=P(drag.origin.x+x*Math.cos(yaw)+z*Math.sin(yaw),drag.origin.z-x*Math.sin(yaw)+z*Math.cos(yaw));return
- }hover=e
+ }
+ if(pathActive()){
+  roadPointer=e;
+  if(drag&&styleRoad==='Paint'&&drag.handle<0){
+   const p=ground(e);if(D(p,drag.points.at(-1))>1.6)drag.points.push(p)
+  }
+  return
+ }
+ hover=e
 };
-canvas.onpointerup=e=>{if(e.isPrimary===false)return;if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();$('hint').textContent=moving?'Move '+labelOf(moving.t)+' · Choose a new spot · Esc to cancel':tips[tool]||'Select a squad type'};
-canvas.onpointercancel=()=>{drag=null;clearPreview()};canvas.onpointerleave=clearPreview;
+canvas.onpointerup=e=>{if(e.isPrimary===false)return;if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();roadPointer=null;roadKey='';$('hint').textContent=moving?'Move '+labelOf(moving.t)+' · Choose a new spot · Esc to cancel':tips[tool]||'Select a squad type'};
+canvas.onpointercancel=()=>{drag=null;clearPreview()};canvas.onpointerleave=()=>{roadPointer=null;clearPreview()};
 let zoomPin=null;function zoom(n,p=null){zoomPin=p;targetSpan=clamp(targetSpan*n,20,212);clearPreview()}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?.036:.0012),-.22,.22)),P(e.clientX/innerWidth,e.clientY/innerHeight))};
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
@@ -3212,6 +3381,12 @@ $('go').onclick=()=>{
 $('speed').onclick=()=>{speed=({1:2,2:3,3:.5,.5:1})[speed];stats()};
 window.onkeydown=e=>{
  if(document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();keys.add(k);
+ if(pathActive()){
+  if(k==='enter'&&!e.repeat){e.preventDefault();buildRoad();return}
+  if(k==='shift'&&roadPointer)roadPointer={clientX:roadPointer.clientX,clientY:roadPointer.clientY,shiftKey:true};
+  if((k==='backspace'||k==='z'&&(e.ctrlKey||e.metaKey))&&draft.length){e.preventDefault();roadBack();return}
+  if(k==='escape'&&draft.length){drag=null;resetRoad();roadControls();return}
+ }
  if((e.ctrlKey||e.metaKey||e.altKey)&&k!=='z')return;
  if(k==='h'&&!e.repeat){villageView();return}
  if(watching){if(k==='escape')villageView();else if(k==='q'||k==='e')targetYaw+=k==='e'?.22:-.22;return}
@@ -3240,12 +3415,12 @@ window.onkeydown=e=>{
  if(!e.repeat&&k==='q')targetYaw-=.22;if(!e.repeat&&k==='e')targetYaw+=.22;
  if(!e.repeat&&+k>0&&squads[k-1]){chooseSquad(k-1)}
 };
-window.onkeyup=e=>keys.delete(e.key.toLowerCase());window.onblur=()=>{keys.clear();drag=mapGrab=null;clearPreview();if(night){paused=true;stats()}};
+window.onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key==='Shift'&&roadPointer)roadPointer={clientX:roadPointer.clientX,clientY:roadPointer.clientY,shiftKey:false}};window.onblur=()=>{keys.clear();drag=mapGrab=null;clearPreview();if(night){paused=true;stats()}};
 function popup(title,msg){
  $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restartPrompt()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Castle level 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. Click wood, stone or food to see its sources and uses. L opens Stores for staffing, forecasts and Auto trade. Set a reserve and choose which goods to sell at dawn. Build a dock in Trades to export surplus supplies by river. Build and staff a Market in Trades to buy, sell and export goods. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Use Edit to move, upgrade or remove buildings. Click rubble after a raid to rebuild at half price. Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade your castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs castle level 2, tier III needs castle level 4.</p><p>Post archers or crossbows on towers, gates and walls. Click a wall to convert it, drag to span a gap or press V to rotate a freestanding gate. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
+$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Castle level 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. Click wood, stone or food to see its sources and uses. L opens Stores for staffing, forecasts and Auto trade. Set a reserve and choose which goods to sell at dawn. Build a dock in Trades to export surplus supplies by river. Build and staff a Market in Trades to buy, sell and export goods. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Use Edit to move, upgrade or remove buildings. Click rubble after a raid to rebuild at half price. Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Press P to plan roads. Click waypoints, drag them to adjust, then press Enter to build. Snap to any road, gate or bridge. Right-click steps back. Roads speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade your castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs castle level 2, tier III needs castle level 4.</p><p>Post archers or crossbows on towers, gates and walls. Click a wall to convert it, drag to span a gap or press V to rotate a freestanding gate. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u,dt){
  if(u.heading!=null){const diff=u.heading-u.mesh.rotation.y;u.mesh.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*18))}
  const y=u.y||(mud[id(u)]?.t==='moat'&&!bridgeAt(u)?-.45:0)||(groundLevel(u)||.06);
@@ -3291,6 +3466,7 @@ function frame(time){
    if(Math.abs(span-targetSpan)<.01)zoomPin=null
   }
   camera();
+  drawRoadPlan();
   if(hover&&!drag?.pan){const pointer=hover;hover=null;show(pointer)}
   if(!paused){
    for(let t=dt*speed;t>0&&!over&&!choosing;t-=.04)tick(Math.min(.04,t));
