@@ -283,7 +283,10 @@ function landscape(parent,clearings=[]){
  box(parent,0,-2.58,0,271,.17,181,0xc79146);
  box(parent,0,-3.09,0,271.4,.9,181.4,0x4e3326);
  const stone=[0x827e6a,0xa59c82,0xc3b999];
+ // Keep both river mouths open, including on saves with a shifted channel.
+ const atMouth=(x,z,r)=>abs(z)+r>=81&&abs(x-river(z))<bank+2+1.3*r;
  function rock(x,y,z,r){
+  if(atMouth(x,z,r))return;
   const pebble=cyl(parent,x,y+.19*r,z,.49*r,r,r*.82,6,pick(stone));
   pebble.rotation.set(rnd()*.4,rnd()*6,rnd()*.6-.3);pebble.scale.z*=.69
  }
@@ -353,10 +356,11 @@ function landscape(parent,clearings=[]){
   }
  }
  // Folded high-country outcrops above the northern firs.
- for(const [cx,cz] of [[-65,-87],[24,-87],[59,-87],[132,33],[-132,22]]){
+ for(const [cx,cz] of [[24,-87],[59,-87],[132,33],[-132,22]]){
   for(let j=-4;j<=4;j++){
    const north=cz<0,x=cx+(north?j*1.56:rnd()),z=cz+(north?rnd():j*1.56);
    const r=1.14+rnd()*1.29,h=2.8+rnd()*3.3+2.4*(1-abs(j)*.25);
+   if(atMouth(x,z,r))continue;
    const g=group(parent,x,height(x,z)-.92,z);g.rotation.y=rnd()*2;
    cyl(g,0,h*.37,0,r*.62,r,h*.74,6,pick([0x77796d,0x68716b,0x89908a]));
    cyl(g,0,h*.87,0,r*.29,r*.62,h*.26,6,pick([0xa8a38c,0xb6b3a3,0xc8bfa8]));
@@ -1417,7 +1421,7 @@ woodcutter:{"tab":"Trades","slot":3,"kind":"works","price":12,"materials":{"wood
 quarry:{"tab":"Trades","slot":4,"kind":"works","price":15,"materials":{"wood":2},"need":1,"max":[1,1,2,3,4],"footprint":3.5,"name":"Quarry","tip":"Cut stone · +2 in the northern hills (north of z −24)","job":4,"good":"stone","yield":4},
 bakery:{"tab":"Trades","slot":5,"kind":"works","price":19,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,2,2,3],"footprint":3.5,"name":"Bakery","tip":"Bake bread with a staffed farm within 20 · +3 by a mill","job":3,"good":"food","yield":5},
 dock:{tab:'Trades',slot:7,kind:'wharf',price:24,materials:{wood:6,stone:2},need:2,max:[0,1,1,2,2],footprint:3.75,name:'Dock',tip:'Place on either riverbank. Send one shipment each day with an open route to the castle. No Market or extra workers needed.'},
-market:{"tab":"Trades","slot":6,"kind":"works","price":22,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,1,1,1],"footprint":3.5,"name":"Market","tip":"Staff to unlock buying, selling and market contracts in Stores. +1 gold per home within 16, up to 5, or +4 at Old Fair.","job":3,"good":"gold","yield":2},
+market:{"tab":"Trades","slot":6,"kind":"works","price":22,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,1,1,1],"footprint":3.5,"name":"Market","tip":"A staffed Market unlocks trade in Stores. Each house inside the circle adds 1 gold per dawn. Up to 5 houses count.","job":3,"good":"gold","yield":2},
 Banner:{"tab":"Castle","slot":2,"kind":"garden","price":2,"materials":{},"need":1,"max":[8,10,12,14,16],"footprint":1.1,"tip":"Place a banner in your castle colours"},
 Fountain:{"tab":"Castle","slot":3,"kind":"garden","price":4,"materials":{},"need":1,"max":[2,3,4,5,6],"footprint":1.8,"tip":"Place a carved courtyard fountain"},
 wall:{"tab":"Fortify","slot":0,"kind":"line","price":3,"materials":{"stone":1},"need":1,"max":[1,1,2,2,3],"footprint":3.5,"name":"Wall","tip":"Drag between points to build · Snap to a tower or wall end"},
@@ -1465,7 +1469,7 @@ menu.Select=[];menu.Edit=[];
 const categories=['Fortify','Village','Trades','Castle','Watch','Siege'];
 let lastBuild='Fortify',lastOrder='Hold';
 for(const k in menu)menu[k]=menu[k].filter(t=>!['Inspect','Refit','Upgrade','Remove','Design','keep','Stores','Output','Plans'].includes(t));
-tips.Move='Select a building to relocate · Esc to cancel';
+tips.Move='Choose a building to move · Esc or right-click to finish';
 tips.Inspect='Click a squad, building or wall';
 const renderers={
  wharf:dockModel,span:spanModel,home:houseModel,turret:(g,l)=>{turret(g);mountWeapon(g,l)},
@@ -1502,11 +1506,33 @@ function workplan(){
  const meals=Math.ceil(residentCount()/5)+squads.length;
  return allocation={made,sites,available,meals,net:made.food-meals}
 }
+const marketRadius=16,marketCap=5;
+function marketSite(l){
+ const fair=regionAt(l,'market');
+ const homes=fair?[]:lots.filter(b=>b.t==='house'&&D(b,l)<=marketRadius).sort((a,b)=>D(a,l)-D(b,l)).slice(0,marketCap);
+ const gain=fair?fair.gain:homes.length;
+ const message=fair?'Old Fair · +'+gain+' gold instead of house bonuses':homes.length+(homes.length===1?' house':' houses')+' counted · +'+gain+' gold (max +'+marketCap+')';
+ return {homes,gain,message,fair}
+}
+function marketPreview(l,reason){
+ const site=marketSite(l);
+ if(!site.fair){
+  ringAt(l,marketRadius);
+  for(const h of site.homes){
+   const rim=new T.Mesh(homeRim,goldMat);
+   rim.rotation.x=-pi/2;rim.position.set(h.x,.24,h.z);preview.add(rim)
+  }
+ }
+ const total=trades.market.yield+2*(rank(l)-1)+site.gain+seasonalBonus('market');
+ const need=trades.market.job+rank(l)-1;
+ const status=reason||(l.priority===-1?'Staffing paused':!Number.isFinite(route(center,false).scores[id(l)])?'Route blocked':total+' gold total per dawn with '+need+' workers');
+ $('hint').textContent=(site.fair?'':'1 gold per house inside the circle · ')+site.message+' · '+status
+}
 function siteBonus(l){
+ if(l.t==='market')return marketSite(l).gain;
  const area=regionAt(l,l.t);if(area)return area.gain;
  if(l.t==='woodcutter')return 0;
  if(l.t==='quarry')return l.z<=-24?2:0;
- if(l.t==='market')return Math.min(5,lots.filter(b=>b.t==='house'&&D(b,l)<=16).length);
  if(l.t==='bakery')return lots.some(b=>b.t==='mill'&&D(b,l)<=16)?3:0;
  return 0
 }
@@ -1672,7 +1698,7 @@ function destination(e,p){
 function relocate(p){
  const dock=moving?.t==='dock';
  const why=moveIssue(moving)||(dock?dockIssue(p,moving):lotProblem(p,moving));if(why)return notice(why);
- snapshot();const l=moving;if(dock){p=dockPoint(p);l.side=p.side}l.x=p.x;l.z=p.z;tab='Select';tool='Inspect';rebuild();ui();inspectLot(l)
+ snapshot();const l=moving;if(dock){p=dockPoint(p);l.side=p.side}l.x=p.x;l.z=p.z;moving=null;rebuild();ui()
 }
 function inspectLot(l){
  dismiss();if(!l)return;if($('modal').open)$('modal').close();
@@ -1682,7 +1708,8 @@ function inspectLot(l){
  const spec=towerTypes[l.weapon]||siege[l.t],info=[];
  if(a){
   info.push(a.hands+'/'+a.need+' workers · '+(a.open?'Route open':'Needs a gate'),a.reason||'+'+a.output+' '+a.good+' per dawn');
-  if(siteBonus(l))info.push('Location +'+siteBonus(l)+' '+a.good);
+  if(l.t==='market')info.push(marketSite(l).message);
+  else if(siteBonus(l))info.push('Location +'+siteBonus(l)+' '+a.good);
   if(l.t==='farm')info.push('Cart value '+cargo(l)+' gold'+(riskFarms().includes(l)?' · At risk':''));
   if(l.t==='market')info.push(a.hands?'Trade open · '+(3-(town.sold||0))+' sales left':'Trading closed')
  }
@@ -1973,7 +2000,7 @@ function wilds(){
   for(const [i,[j,d,chance]] of candidates.entries()){
    const p=at(a,d,j),v=richness(a,p);
    if(v<-.08||chance>.62+v*.5+.18*Math.sin(p.x*.68+p.z*.48)||points.some(o=>D(o.p,p)<(forest?2.15:1.85)))continue;
-   if(shoreDist(p)<bank+1.65||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||[...walls,...ruins].some(w=>near(p,w)<2.7))continue;
+   if(shoreDist(p)<bank+(Math.abs(p.z)>79?5:1.65)||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||[...walls,...ruins].some(w=>near(p,w)<2.7))continue;
    points.push({i,j,p});key+=i+','
   }
   if(a.key===key)continue;
@@ -2255,7 +2282,7 @@ function populate(){
  $('hint').textContent=tips[tool]||'Select a squad type';
  if(!night&&!choosing)save()
 }
-const ringG=new T.RingGeometry(.988,1,80);
+const ringG=new T.RingGeometry(.988,1,80),homeRim=new T.RingGeometry(2.54,2.72,40);
 function ringAt(p,r){let o=new T.Mesh(ringG,goldMat);o.rotation.x=-pi/2;o.position.set(p.x,.22,p.z);o.scale.setScalar(r);preview.add(o)}
 const mini=$('mini'),ink=mini.getContext('2d');
 let mapGrab=null;
@@ -2953,10 +2980,11 @@ function show(e){
   if(!moving){const l=pick(e);$('hint').textContent=moveIssue(l)||'Move '+labelOf(l.t);if(l&&!l.a)ringAt(l,3);return}
   p=destination(e,p);const t=moving.t,reason=lotProblem(p,moving),extra=siteBonus({...moving,...p});
   const m=(t==='house'?homeGhost[moving.variant||0]:templates[t]).clone();m.material=reason?badGhost:ghost;m.position.set(p.x,0,p.z);preview.add(m);
-  const reach=t==='market'?16:radius({...moving,...p});if(reach)ringAt(p,reach);
+  if(t==='market')return marketPreview({...moving,...p},reason);
+  const reach=radius({...moving,...p});if(reach)ringAt(p,reach);
   $('hint').textContent=reason||'Move '+labelOf(t)+' here · Free'+(extra?' · Site +'+extra:'')+' · Esc cancels';return
  }
- if(tool==='Inspect'){const l=pick(e);$('hint').textContent=l?labelOf(l.t)+' · Click to inspect':atKeep(e)?'Central castle · Preview upgrades':tips.Inspect;if(l)ringAt(l.a?mid(l):l,3);return}
+ if(tool==='Inspect'){const l=pick(e);$('hint').textContent=l?labelOf(l.t)+' · Click to inspect':atKeep(e)?'Central castle · Preview upgrades':tips.Inspect;if(l?.t==='market')marketPreview(l);else if(l)ringAt(l.a?mid(l):l,3);return}
  if(tab==='Powers'){ringAt(p,10);return}
  if(tool==='Remove'){const l=pick(e);$('hint').textContent=l?'Remove '+labelOf(l.t)+' · Refund '+Math.floor((l.paid||0)/2)+' gold':tips.Remove}
  if(tool==='Refit'){let l=pick(e);if(l?.t==='tower')ringAt(l,radius(l));else if(l?.a&&wall(l)){ringAt(mid(l),l.mount?fittings[l.mount].range:2);$('hint').textContent=(l.mount||'Free mount')+' · Click to refit '+l.t}}
@@ -2972,8 +3000,9 @@ function show(e){
  if(templates[tool]&&tool!=='gate'&&!pathTool()){
   if(tool==='tower'){p=snap(p);let w=pick(e);if(w?.t==='wall')p=project(p,w)}
   const reason=lotProblem(p);$('hint').textContent=reason||labelOf(tool)+' · '+prices[tool]+' gold · '+(coins-prices[tool])+' gold left · Shift to queue'+(tool==='house'?' · V changes style':'');
-  if(trades[tool]){
-   const extra=siteBonus({...p,t:tool}),reach=tool==='bakery'?20:tool==='market'?16:0;
+  if(tool==='market')marketPreview({...p,t:tool},reason);
+  else if(trades[tool]){
+   const extra=siteBonus({...p,t:tool}),reach=tool==='bakery'?20:0;
    if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(tool==='farm'&&shoreDist(p)<bank+13.12?' · River cart +3 gold':'')+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
    if(reach)ringAt(p,reach)
   }
@@ -2998,7 +3027,7 @@ canvas.onpointermove=e=>{
   pan=P(drag.origin.x+x*Math.cos(yaw)+z*Math.sin(yaw),drag.origin.z-x*Math.sin(yaw)+z*Math.cos(yaw));return
  }hover=e
 };
-canvas.onpointerup=e=>{if(e.isPrimary===false)return;if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();$('hint').textContent=tips[tool]||'Select a squad type'};
+canvas.onpointerup=e=>{if(e.isPrimary===false)return;if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();$('hint').textContent=moving?'Move '+labelOf(moving.t)+' · Choose a new spot · Esc to cancel':tips[tool]||'Select a squad type'};
 canvas.onpointercancel=()=>{drag=null;clearPreview()};canvas.onpointerleave=clearPreview;
 let zoomPin=null;function zoom(n,p=null){zoomPin=p;targetSpan=clamp(targetSpan*n,20,212);clearPreview()}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?.036:.0012),-.22,.22)),P(e.clientX/innerWidth,e.clientY/innerHeight))};
