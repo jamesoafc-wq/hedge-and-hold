@@ -156,6 +156,17 @@ body.designing[data-mode=Select] #detail{max-height:calc(100dvh - 104px)}
 @media(max-width:1100px){#actions button{font-size:12px;padding:6px 8px}#tools button:not(.castleUpgrade){flex-basis:91px}}
 @media(max-width:780px){body[data-mode] #hint{max-width:72vw}#actions button{padding:5px}}
 #actions{order:3}#tabs{order:2;border-radius:7px 7px 0 0}#tools{order:1}
+.resource{text-align:left;border-bottom:1px solid #c3cfbf33;padding:6px 2px;color:#e9e0c9;font:13px/1.42 system-ui}
+.resource summary{display:grid;cursor:pointer;list-style:none;grid-template-columns:1fr 60px 110px;align-items:center;font-size:15px;color:#fceac8}
+.resource summary strong:before{content:'▸';display:inline-block;width:18px;color:#dcb87b}
+.resource[open] summary strong:before{content:'▾'}
+.resource summary span{text-align:right;font-size:13px;color:#97e4c7}
+.resource summary span.low{color:#ffad82}
+.resource div,.resource section{margin:3px 0 2px 18px}
+.resource section{color:#abe1d5}
+.meals{font:13px/1.55 system-ui;background:#112331;padding:9px 12px;margin:10px 0;text-align:left;border-left:3px solid #d4a455}
+.meals strong,.meals b{color:#ffdc91}
+#stats [data-good]:hover{background:#30525a}
 </style>
 <header><button id=brand title="Village ledger"><span id=crest>♜</span><div><h1>Bracken Ford</h1><small>Hedge &amp; Hold</small></div></button><button id=stats title="Open village ledger"></button><div id=clock><button id=mainMenu>☰ Menu</button><button id=reports>Stats</button><button id=heroes>Heroes</button><button id=help aria-label=Guide>?</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></div></header>
 <button id=season class=panel title="Calendar, village events and sound · Y"></button><button id=scout class=panel title="Scout report"><small id=raidNo></small><strong id=approach></strong><div id=intel></div><div id=phase><i></i></div></button>
@@ -178,19 +189,40 @@ function shape(parent,x,y,z,color,key,make){
 function box(parent,x,y,z,w,h,d,color){let m=shape(parent,x,y,z,color,'cube',()=>new T.BoxGeometry());m.scale.set(w,h,d);return m}
 function cyl(parent,x,y,z,rt,rb,h,n,color){let r=Math.max(rt,rb)||1;let m=shape(parent,x,y,z,color,[rt/r,rb/r,n].join(','),()=>new T.CylinderGeometry(rt/r,rb/r,1,n));m.scale.set(r,h,r);return m}
 // Bracken Ford. Shared, deterministic relief and surface colours for the valley.
+// Choose a clear channel before baking the valley, without displacing settlements.
+const bend=z=>4.8*Math.sin(.098*z)+1.15*Math.sin(.183*z);
+function chooseChannel(){
+ let old;try{old=JSON.parse(localStorage.getItem('bracken.3d.1'))}catch{}
+ if(!old)return -64;
+ if(Number.isFinite(old.channel))return old.channel;
+ const obstacles=[];
+ for(const l of [...(old.lots||[]),...(old.town?.plans||[])])if(l.t!=='bridge')obstacles.push([l.x-bend(l.z),11.8,l.z]);
+ for(const w of [...(old.walls||[]),...(old.ruins||[])])for(let i=0;i<=24;i++){
+  const t=i/24,z=w.a.z+(w.b.z-w.a.z)*t;obstacles.push([w.a.x+(w.b.x-w.a.x)*t-bend(z),9.4,z])
+ }
+ for(let d=0;d<=45;d++)for(const x of [-64-d,-64+d]){
+  if(x>-50||obstacles.some(([p,r])=>Math.abs(x-p)<r))continue;
+  if([...(old.lots||[]).filter(l=>l.t==='bridge'),{z:0}].some(l=>obstacles.some(([p,r,z])=>Math.abs(z-l.z)<6&&Math.abs(p-x)<16)))continue;
+  return x
+ }
+ return -33
+}
+const channel=chooseChannel(),classicBank=channel===-33,bank=classicBank?3.48:6.96,spanEnd=classicBank?6:10;
+const riverX=z=>channel+(classicBank?3*Math.sin(z*.16):bend(z));
+const shoreDist=p=>Math.abs(p.x-riverX(p.z));
 function landscape(parent,clearings=[]){
  let seed=19831;
  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const pick=a=>a[Math.floor(rnd()*a.length)],{sin,cos,PI,abs,max,min}=Math;
- const river=z=>-33+3*sin(z*.16);
+ const river=riverX;
  const taper=t=>min(1,max(0,(81-abs(t))*.1));
- const west=x=>x<-39?taper(x)*2.3*sin((x+39)*.25)**2:x<-27?0:-3.3*sin((x+27)*PI/27)**2;
+ const west=x=>x<channel-spanEnd?4.7*sin((x+129)*PI/(129+channel-spanEnd))**2:x<channel+spanEnd?0:-1.35*sin(x*PI/(-channel-spanEnd))**2;
  const east=x=>taper(x)*3.2*sin(x*.133)*sin(x*.095);
  const route=z=>min(1,max(0,(52-abs(z))*.1))*(z<0?4.3*sin(z*.14)*sin(z*.078):-3.7*sin(z*.14)*sin(z*.089));
  const lane=(x,z)=>abs(z-(x<=0?west(x):east(x)))<2.05||abs(x-route(z))<2;
  const height=(x,z)=>{
   const v=max(0,abs(x)-129,abs(z)-84);
-  return v*v*.092*(1+.33*sin(x*.49+z*.23)+.15*sin(x*1.22-z*.41))*min(1,max(0,(abs(x-river(z))-3.8)*.5),max(0,(abs(z-(x<=0?west(x):east(x)))-2.5)*.33),max(0,(abs(x-route(z))-2.5)*.36));
+  return v*v*.092*(1+.33*sin(x*.49+z*.23)+.15*sin(x*1.22-z*.41))*min(1,max(0,(abs(x-river(z))-bank-.3)*.5),max(0,(abs(z-(x<=0?west(x):east(x)))-2.5)*.33),max(0,(abs(x-route(z))-2.5)*.36));
  };
  const pos=[],rgb=[],colour=new THREE.Color();
  function tri(a,b,d,tone,gain=1){
@@ -208,11 +240,11 @@ function landscape(parent,clearings=[]){
  const orchard=[0x8d9344,0xa6aa49,0xb3b956,0xbabd5c,0xc3c565];
  for(let side of [-1,1]){
   let prev;
-  const cols=side===1?91:56;
+  const cols=Math.ceil((135-side*channel-bank)/1.85);
   for(let j=0;j<=120;j++){
    const z=j*1.5-90,row=[];
    for(let k=0;k<=cols;k++){
-    const shore=river(z)+side*3.48;
+    const shore=river(z)+side*bank;
     const x=shore+(side*135-shore)*k/cols;
     const edge=k===0||k===cols;
     const X=x+(edge?0:(rnd()-.5)*.82),Z=z+(edge||!j||j===120?0:(rnd()-.5)*.77);
@@ -232,7 +264,7 @@ function landscape(parent,clearings=[]){
  let prev;
  for(let j=0;j<=120;j++){
   const z=j*1.5-90,x=river(z),s=sin(z*1.6)*.13;
-  const row=[[-3.48,0],[-3.16+s,.03],[-2.95,-.21],[-2.53+s,-.23],[-1.64+s,-.23],[.82+s,-.23],[2.24+s,-.23],[2.96,-.21],[3.18+s,.04],[3.48,0]].map(([u,y])=>[x+u,y,z]);
+  const row=[[-3.48,0],[-3.16+s,.03],[-2.95,-.21],[-2.53+s,-.23],[-1.64+s,-.23],[.82+s,-.23],[2.24+s,-.23],[2.96,-.21],[3.18+s,.04],[3.48,0]].map(([u,y])=>[x+u*bank/3.48,y,z]);
   if(j)strip(prev,row,[0x7b9f47,0xc8af75,0x97d3b7,0x54bcb3,0x308fa1,0x399eaa,0x71c6b7,0xc3ae78,0x7f9c40]);
   prev=row;
  }
@@ -242,7 +274,7 @@ function landscape(parent,clearings=[]){
   const n=i%2?180:120;
   for(let j=0;j<n;j++){
    const [x,z]=edge(j/n),[u,v]=edge((j+1)/n);
-   const h=(a,b)=>abs(a-river(b))<3?-.23:height(a,b);
+   const h=(a,b)=>abs(a-river(b))<bank*.87?-.23:height(a,b);
    const top=[x,h(x,z),z],next=[u,h(u,v),v];
    quad(top,next,[u,-2,v],[x,-2,z],pick([0x91704a,0x926946,0x886747]));
   }
@@ -255,14 +287,8 @@ function landscape(parent,clearings=[]){
   const pebble=cyl(parent,x,y+.19*r,z,.49*r,r,r*.82,6,pick(stone));
   pebble.rotation.set(rnd()*.4,rnd()*6,rnd()*.6-.3);pebble.scale.z*=.69
  }
- for(let i=0;i<390;i++){
-  const z=rnd()*178-89,x=river(z)+(rnd()-.5)*5;
-  if(abs(z)<3)continue;
-  const w=.011+rnd()*.048,d=.13+rnd()*.89,l=.48*cos(z*.16);
-  quad([x-w,-.2,z],[x+l*d,-.2,z+d],[x+w,-.2,z],[x-l*d*.4,-.2,z-d*.4],pick([0xb3f1d9,0x79bfc2,0x5ebcbe]))
- }
  for(let i=0;i<165;i++){
-  const z=rnd()*178-89,x=river(z)+(rnd()<.5?-1:1)*(2.4+rnd()*1.1);
+  const z=rnd()*178-89,x=river(z)+(rnd()<.5?-1:1)*(bank-1.12+rnd()*1.05);
   if(abs(z)<3.4)continue;
   if(i%3===0)rock(x,-.15,z,.24+rnd()*.53);
   else if(i%3===1){
@@ -279,7 +305,7 @@ function landscape(parent,clearings=[]){
   const flower=pick([0xffefb7,0xf9c244,0xfff6db,0xe58a64,0xb48bd9]);
   for(let k=0;k<7;k++){
    const x=X+(rnd()-.5)*2,z=Z+(rnd()-.5)*1.5;
-   if(lane(x,z)||abs(x-river(z))<3.46||x*x+z*z<32)continue;
+   if(lane(x,z)||abs(x-river(z))<bank+.45||x*x+z*z<32)continue;
    const y=height(x,z)+.035,h=.1+rnd()*.34;
    const tone=pick([0x739537,0x86a83d,0xc9da72,0xb8ca5d]);
    const a=[x-.075,y,z],b=[x+.075,y,z],d=[x+.15,y+h,z+.05];
@@ -304,24 +330,6 @@ function landscape(parent,clearings=[]){
     cyl(parent,X,Y+R*.39,Z,.54*R,R,.8*R,7,tones[j===3?2:1]);
    }
   }
- }
- // River moorings lie entirely within the unbuildable bank strip.
- for(const [z,dir] of [[-23,1],[31,-1]]){
-  const dock=group(parent,river(z),0,z);dock.rotation.y=dir<0?PI:0;
-  for(let j=0;j<7;j++)box(dock,1.21+j*.36,.012,0,.342,.16,1.73,pick([0x855432,0xab7640,0xb88c58]));
-  for(let x of [1.24,2.84])for(let dz of [-.79,.79]){
-   cyl(dock,x,-.02,dz,.107,.125,.83,7,0x63472d);
-   cyl(dock,x,.372,dz,.13,.13,.09,7,0xe2cf88)
-  }
-  const boat=group(dock,.14,-.195,.19);boat.rotation.y=-.18;
-  for(let j of [-1,1]){
-   box(boat,j*.48,.17,0,.12,.34,2.13,0x783d29);
-   box(boat,j*.48,.35,0,.13,.064,2.13,0xd79852);
-   for(let k of [-1,1])box(boat,j*.24,.16,k*1.47,.13,.34,1.03,0x975731).rotation.y=-k*j*.5
-  }
-  box(boat,0,.07,0,.94,.15,2.32,0x613923);
-  for(let dz of [-.63,0,.63])box(boat,0,.28,dz,.91,.086,.2,0xe2b06d);
-  box(boat,.02,.43,.15,.072,.081,3.33,0xf2d490).rotation.y=.52
  }
  // Brass-bound waystones signal all four passes.
  for(const [x,z,angle] of [[-131,0,PI/2],[131,0,-PI/2],[0,-86,0],[0,86,PI]]){
@@ -358,7 +366,7 @@ function landscape(parent,clearings=[]){
  const trees=[];
  for(let i=0;i<2400;i++){
   const x=rnd()*266-133,z=rnd()*176-88,r=.59+rnd()**1.65*1.32;
-  if(abs(x-river(z))<4.2+r||abs(z)<5||abs(x)<7)continue;
+  if(abs(x-river(z))<bank+.7+r||abs(z)<5||abs(x)<7)continue;
   if(clearings.some(p=>(p.x-x)**2+(p.z-z)**2<((p.r||4)+r)**2))continue;
   const inset=min(129-abs(x),84-abs(z));
   if(inset>0)continue;
@@ -367,10 +375,10 @@ function landscape(parent,clearings=[]){
   if(rnd()<.34)rock(x+r,height(x+r,z),z,r*.68)
  }
  // Segmented limestone span and brass-capped lanterns.
- const bridge=group(parent,-33,0,0);
+ const bridge=group(parent,channel,0,0);
  const blocks=[0xc3ad8b,0xe0ca9e,0xd6bc92,0xcbb58d];
- for(let i=-6;i<6;i++){
-  const y=.08+.33*cos((i+.5)*PI/12);
+ for(let i=-spanEnd;i<spanEnd;i++){
+  const y=.08+.33*cos((i+.5)*PI/(2*spanEnd));
   box(bridge,i+.5,y-.2,0,1.01,.42,6,0xaa936f);
   for(let j=-2;j<=2;j++)box(bridge,i+.5,y+.04,j, .976,.13,.98,pick(blocks));
   for(let side of [-1,1]){
@@ -378,7 +386,7 @@ function landscape(parent,clearings=[]){
    box(bridge,i+.5,y+.71,side*2.75,.98,.18,.69,0xf4ddad)
   }
  }
- for(let x of [-5.6,5.6])for(let z of [-2.75,2.75]){
+ for(let x of [.4-spanEnd,spanEnd-.4])for(let z of [-2.75,2.75]){
   box(bridge,x,.49,z,.92,1.45,.92,0xb69e78);
   box(bridge,x,1.27,z,1.04,.19,1.04,0xf0deb8);
   cyl(bridge,x,1.56,z,.087,.14,.6,6,0x423626);
@@ -1049,6 +1057,93 @@ function bake(fn){
  let mesh=new T.Mesh(geo,solid);mesh.castShadow=mesh.receiveShadow=true;return mesh
 }
 const terrain=bake(landscape);scene.add(terrain);
+// A single ribbon follows the channel. Local coordinates keep the currents in the bends.
+const riverClock={value:0},fleet=new Map();
+function layWater(){
+ const geo=new T.BufferGeometry(),pts=[],uv=[],idx=[];
+ for(let i=0;i<=360;i++){
+  const z=i*.5-90,x=riverX(z);
+  for(const dir of [-1,1]){pts.push(x+dir*bank*.866,-.168,z);uv.push(dir,z)}
+  const j=i*2;if(i)idx.push(j-2,j,j-1,j-1,j,j+1)
+ }
+ geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));
+ geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+ const mat=new T.MeshLambertMaterial({color:0xffffff,side:T.DoubleSide});
+ mat.onBeforeCompile=s=>{
+  s.uniforms.riverTime=riverClock;
+  s.vertexShader='varying vec2 reach;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nreach=uv;');
+  s.fragmentShader='varying vec2 reach; uniform float riverTime;\n'+s.fragmentShader.replace('#include <color_fragment>',`
+   float t=riverTime, x=reach.x, z=reach.y;
+   float side=abs(x),pace=1.55-.56*side;
+   float a=x+.022*sin(z*1.3-t*1.8)+.012*sin(z*3.5+2.4*t+x*13.);
+   float rip=sin(18.*a+sin(.65*z-t)+.6*sin(2.4*z-3.*t))+sin(35.*a+z*1.3-t*1.6+sin(a*11.+z*2.2-t));
+   float y=z-t*1.7;
+   float glint=sin(a*58.+sin(4.*x+1.6*z-t)*1.8+sin(2.*y)+.33*sin(5.*z-t))+sin(1.25*y+14.*x)+sin(4.2*y-23.*x);
+   float shallows=smoothstep(.38,1.06,abs(a)+rip*.035);
+   vec3 tint=mix(vec3(.021,.22,.30),vec3(.095,.53,.46),shallows);
+   tint+=vec3(.008,.022,.024)*rip*pace;
+   tint=mix(tint,vec3(.54,.89,.77),.76*smoothstep(2.35,2.93,glint)+.42*smoothstep(.948,.997,abs(a)));
+   diffuseColor.rgb=tint;
+  `)
+ };
+ const water=new T.Mesh(geo,mat);water.receiveShadow=true;scene.add(water)
+}
+layWater();
+function dockModel(g,l){
+ const n=rank(l),o=group(g),oak='#754832',trim='#e3ae62',teal='#176473';
+ if(l.side===-1)o.rotation.y=pi;
+ const plank=(x,y,z,w,h,d,c)=>box(o,x,y,z,w,h,d,c);
+ const tip=classicBank?-2.05:-3.65;
+ for(let j=0;j<15;j++)plank(tip+j*(3-tip)/14,.27,0,(3-tip)/14-.018,.23,j<5?4.8:4.12,['#b67946','#cb9357','#bd8149'][j%3]);
+ for(let x of [tip+.12,-.32,2.86])for(let side of [-1,1]){
+  const z=side*(x<-1?2.17:1.84);
+  cyl(o,x,.19,z,.14,.18,1.5,8,oak);cyl(o,x,.91,z,.19,.19,.14,8,trim)
+ }
+ for(let x of [.25,2.55])for(let z of [-1.55,1.55])plank(x,1.56,z,.17,2.55,.17,oak);
+ for(const side of [-1,1])for(let j=-3;j<=3;j++){
+  const tile=plank(1.4+side*.77,2.97,j*.56,1.77,.14,.57,n===3?'#254968':j%2?teal:'#f5da99');tile.rotation.z=-side*.46
+ }
+ plank(1.4,3.38,0,.23,.21,4.07,trim);
+ for(let j=0;j<n+1;j++){
+  const x=1.98-(j%2)*1.08,y=.88+Math.floor(j/2)*.95;
+  plank(x,y,-.74,.94,.94,.96,'#ab6238');
+  for(const dx of [-.31,.31])plank(x+dx,y,-.74,.08,.97,1,trim)
+ }
+ for(let j=0;j<n;j++)cyl(o,1.95-j*.88,.83,1,.4,.36,.91,8,'#955c39');
+ const crane=group(o,tip+1.2,.4,-1.52);
+ box(crane,0,1.52,0,.26,3.25,.26,oak);box(crane,-.83,2.94,0,2.6,.22,.24,oak);
+ box(crane,-.59,2.36,0,1.68,.16,.17,trim).rotation.z=-.76;
+ cyl(crane,-1.84,2.22,0,.04,.04,1.49,6,oak);
+ box(crane,-1.84,1.34,0,.64,.6,.62,'#c58440');
+ if(n>=2){plank(2.52,3.57,0,.11,2.51,.11,oak);plank(2.52,4.43,.58,.07,.68,1.1,'#c64527')}
+}
+function cargoSkiff(g){
+ box(g,0,.1,0,1.33,.3,3.3,'#693b29');
+ for(const s of [-1,1]){
+  box(g,s*.65,.32,0,.16,.48,3.34,'#964331');box(g,s*.65,.58,0,.19,.09,3.35,'#fdcf75');
+  for(const k of [-1,1])box(g,s*.32,.34,k*2.01,.16,.46,1.08,'#904530').rotation.y=-s*k*.7;
+  box(g,0,.43,s*.98,1.2,.12,.26,'#e3ad65')
+ }
+ for(let j=0;j<2;j++)box(g,0,.62,j*.79-.36,.93,.63,.73,j?'#b8743e':'#1b7281')
+}
+const skiff=bake(cargoSkiff);
+function syncDocks(){
+ for(const [l,b] of fleet)if(!lots.includes(l)){scene.remove(b.mesh);fleet.delete(l)}
+ for(const l of lots)if(l.t==='dock'&&!fleet.has(l)){const mesh=skiff.clone();scene.add(mesh);fleet.set(l,{mesh,travel:0})}
+}
+function flowRiver(dt){
+ if(!paused)riverClock.value+=dt;
+ const t=riverClock.value;
+ for(const [l,b] of fleet){
+  const boat=b.mesh,away=l.shipped===round;
+  if(!away)b.travel=0;
+  if(away&&b.travel>0&&b.travel+l.z<90&&!paused)b.travel+=dt*3.5;
+  const d=b.travel,z=l.z+d,off=l.side*(classicBank?1:2.65)*Math.max(0,1-d/5);
+  boat.visible=!away||d>0&&z<87&&!crossings().some(c=>Math.abs(z-c.z)<4.6);
+  boat.position.set(riverX(z)+off,-.13+.057*Math.sin(2.65*t+l.z),z);
+  boat.rotation.set(.028*Math.cos(t*2),Math.atan(riverX(z+.5)-riverX(z-.5)),.06*Math.sin(t*2.4+l.z))
+ }
+}
 const sky=new T.HemisphereLight(0xfff6eb,0xbdc6dc,.68),sun=new T.DirectionalLight(0xffebbd,.85);
 sun.position.set(-70,112,46);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-165,right:165,top:158,bottom:-158,near:1,far:290});sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.04;sun.shadow.bias=-.00022;
 scene.add(sky,sun);scene.background=new T.Color('#baced0');
@@ -1225,7 +1320,7 @@ function tradeAura(p,t,r){
 }
 function cargo(l){
  if(l.t!=='farm'||!workplan().sites.get(l)?.hands)return 0;
- return 4+2*((l.rank||1)-1)+(Math.abs(l.x+33-3*Math.sin(l.z*.16))<16.6?3:0)+tradeAura(l,'mill',15.5)
+ return 4+2*((l.rank||1)-1)+(shoreDist(l)<bank+13.12?3:0)+tradeAura(l,'mill',15.5)
 }
 function totalCargo(){return lots.reduce((n,l)=>n+cargo(l),0)}
 function riskFarms(){
@@ -1321,7 +1416,8 @@ const catalogue={
 woodcutter:{"tab":"Trades","slot":3,"kind":"works","price":12,"materials":{"wood":2},"need":1,"max":[1,2,2,3,4],"footprint":3.5,"name":"Woodcutter","tip":"Cut timber · +3 in woodland","job":3,"good":"wood","yield":5},
 quarry:{"tab":"Trades","slot":4,"kind":"works","price":15,"materials":{"wood":2},"need":1,"max":[1,1,2,3,4],"footprint":3.5,"name":"Quarry","tip":"Cut stone · +2 in the northern hills (north of z −24)","job":4,"good":"stone","yield":4},
 bakery:{"tab":"Trades","slot":5,"kind":"works","price":19,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,2,2,3],"footprint":3.5,"name":"Bakery","tip":"Bake bread with a staffed farm within 20 · +3 by a mill","job":3,"good":"food","yield":5},
-market:{"tab":"Trades","slot":6,"kind":"works","price":22,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,1,1,1],"footprint":3.5,"name":"Market","tip":"Staff to unlock buying, selling and exports in Stores. +1 gold per home within 16, up to 5, or +4 at Old Fair.","job":3,"good":"gold","yield":2},
+dock:{tab:'Trades',slot:7,kind:'wharf',price:24,materials:{wood:6,stone:2},need:2,max:[0,1,1,2,2],footprint:3.75,name:'Dock',tip:'Place on either riverbank. Send one shipment each day with an open route to the castle. No Market or extra workers needed.'},
+market:{"tab":"Trades","slot":6,"kind":"works","price":22,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,1,1,1],"footprint":3.5,"name":"Market","tip":"Staff to unlock buying, selling and market contracts in Stores. +1 gold per home within 16, up to 5, or +4 at Old Fair.","job":3,"good":"gold","yield":2},
 Banner:{"tab":"Castle","slot":2,"kind":"garden","price":2,"materials":{},"need":1,"max":[8,10,12,14,16],"footprint":1.1,"tip":"Place a banner in your castle colours"},
 Fountain:{"tab":"Castle","slot":3,"kind":"garden","price":4,"materials":{},"need":1,"max":[2,3,4,5,6],"footprint":1.8,"tip":"Place a carved courtyard fountain"},
 wall:{"tab":"Fortify","slot":0,"kind":"line","price":3,"materials":{"stone":1},"need":1,"max":[1,1,2,2,3],"footprint":3.5,"name":"Wall","tip":"Drag between points to build · Snap to a tower or wall end"},
@@ -1372,7 +1468,7 @@ for(const k in menu)menu[k]=menu[k].filter(t=>!['Inspect','Refit','Upgrade','Rem
 tips.Move='Select a building to relocate · Esc to cancel';
 tips.Inspect='Click a squad, building or wall';
 const renderers={
- span:spanModel,home:houseModel,turret:(g,l)=>{turret(g);mountWeapon(g,l)},
+ wharf:dockModel,span:spanModel,home:houseModel,turret:(g,l)=>{turret(g);mountWeapon(g,l)},
  line:(g,l)=>rampart(g,l.t==='curve'?'wall':l.t,7),
  village:(g,l,live)=>building(g,l.t,l.t==='keep'?4:rank(l),live),
  works:(g,l)=>industry(g,l.t,rank(l)),garden:(g,l)=>garden(g,l.t),extra:(g,l)=>extraModel(g,l.t,rank(l))
@@ -1530,19 +1626,59 @@ function startMove(l){
  moving=l;tool='Move';tab='Edit';ui();
  $('hint').textContent='Relocate '+labelOf(l.t)+' · Choose new ground · Esc cancels'
 }
+function dockPoint(p){
+ const z=Math.round(p.z),side=p.x>=riverX(z)?1:-1;
+ return {x:riverX(z)+side*(bank+.91),z,t:'dock',side}
+}
+function dockIssue(p,old){
+ const q=dockPoint(p);
+ if(Math.abs(p.x-q.x)>6||Math.abs(q.z)>78)return 'Choose a riverbank · Click the blue river on the minimap to travel';
+ if(crossings().some(b=>Math.abs(q.z-b.z)<8))return 'Leave room for the bridge';
+ if(lots.some(l=>l!==old&&(D(l,q)<catalogue[l.t].footprint+3.75||l.t==='dock'&&Math.abs(l.z-q.z)<9)))return 'Choose a clear stretch of bank';
+ if([...walls,...ruins].some(w=>near(q,w)<4.6))return 'Leave room beside the walls';
+ if(!old){
+  if(count('dock')>=limit('dock'))return 'Dock limit reached';
+  if(coins<prices.dock||lacks(supply('dock')))return 'Dock needs '+costText(prices.dock,supply('dock'))
+ }
+}
+function dockOpen(l){return Number.isFinite(route(center,false).scores[id(l)])}
+function dispatch(l,k){
+ const units=4+2*rank(l);
+ if(night||!lots.includes(l)||l.t!=='dock'||!goods.includes(k)||!dockOpen(l)||l.shipped===round||town[k]<units)return;
+ snapshot();town[k]-=units;coins+=units-1;l.shipped=round;l.manifest=k;
+ town.log.unshift('Day '+round+' · Exported '+units+' '+k+' by river for '+(units-1)+' gold');
+ fleet.get(l).travel=.01;ui();inspectLot(l);notice('Boat dispatched · +'+(units-1)+' gold')
+}
+function dockPanel(l,add){
+ const units=4+2*rank(l);
+ if(l.shipped===round)add('Shipped '+l.manifest+' today. Next boat at dawn.','readout');
+ else if(!dockOpen(l))add('Route blocked. Open a gate or build a bridge to the castle.','readout');
+ else if(night)add('Ships leave during daylight.');
+ else{
+  add('Choose one shipment · Earn '+(units-1)+' gold','readout');
+  for(const k of goods){
+   const after=town[k]-units;
+   btn('detail','Send '+units+' '+k+' · '+(after<0?'need '+(-after)+' more':after+' left'),()=>dispatch(l,k),false,after<0);
+   $('detail').lastChild.classList.add('wide')
+  }
+  if(town.food>=units&&town.food-units+workplan().net<2)add('Selling food could leave too little for meals or new arrivals.')
+ }
+ if(rank(l)<3)add('Next level · Ship '+(units+2)+' for '+(units+1)+' gold')
+}
 function destination(e,p){
  if(moving.t!=='tower')return p;
  const w=pick(e);return w?.t==='wall'?project(p,w):snap(p)
 }
 function relocate(p){
- const why=moveIssue(moving)||lotProblem(p,moving);if(why)return notice(why);
- snapshot();const l=moving;l.x=p.x;l.z=p.z;tab='Select';tool='Inspect';rebuild();ui();inspectLot(l)
+ const dock=moving?.t==='dock';
+ const why=moveIssue(moving)||(dock?dockIssue(p,moving):lotProblem(p,moving));if(why)return notice(why);
+ snapshot();const l=moving;if(dock){p=dockPoint(p);l.side=p.side}l.x=p.x;l.z=p.z;tab='Select';tool='Inspect';rebuild();ui();inspectLot(l)
 }
 function inspectLot(l){
  dismiss();if(!l)return;if($('modal').open)$('modal').close();
  const a=workplan().sites.get(l),n=rank(l),w=l.a&&wall(l),can=w||!l.a&&!['Banner','Fountain','bridge'].includes(l.t);
  const add=drawer(labelOf(l.t),can?'Tier '+n+' / 3':'Structure');
- add(tips[l.t]||'');
+ add(tips[l.t]||'');if(l.t==='dock')dockPanel(l,add);
  const spec=towerTypes[l.weapon]||siege[l.t],info=[];
  if(a){
   info.push(a.hands+'/'+a.need+' workers · '+(a.open?'Route open':'Needs a gate'),a.reason||'+'+a.output+' '+a.good+' per dawn');
@@ -1554,7 +1690,7 @@ function inspectLot(l){
  if(l.t==='mill')info.push(lots.filter(f=>f.t==='farm'&&D(f,l)<=radius(l)&&workplan().sites.get(f)?.hands).length+' staffed farms in reach');
  if(w)info.push(Math.ceil(l.hp)+' / '+wallMax(l)+' HP · '+(l.mount||'Empty mount'));
  if(spec)info.push((l.weapon||(l.t==='tower'?'Arrows':'Attack'))+' · '+spec[1]*n+' damage every '+spec[2]+'s');
- if(!l.a&&(spec||radius({...l,rank:1})>0))info.push('Range '+radius(l));
+ if(l.t!=='dock'&&!l.a&&(spec||radius({...l,rank:1})>0))info.push('Range '+radius(l));
  if(info.length)add(info.join('<br>'),'readout');
  if(can)add(upgradeText(l)+(n<3?(a?'<br>Next tier · +2 '+a.good+' with 1 more worker':spec?'<br>Next tier · '+spec[1]*(n+1)+' damage · +1.5 range':l.t==='house'?'<br>Next tier · 3 extra beds':''):''));
  if(night)return;
@@ -1568,21 +1704,38 @@ function inspectLot(l){
   btn('detail',l.t==='market'?'Trade & stores':'Stores',()=>stores())
  }
 }
-function stores(page='Stores'){
+const purpose={
+ wood:'Build houses, workshops, bridges and docks. Also used for upgrades.',
+ stone:'Build walls, gates and towers. Also used for castle and building upgrades.',
+ food:'Feed residents and troops. Recruiting a squad costs 4 food. Each new resident uses 2 food.'
+};
+function provisions(p){
+ const available=Math.max(0,town.food+p.net),beds=capacity()-residentCount();
+ const arrivals=Math.min(2,beds,Math.floor(available/2));
+ return {arrivals,beds,left:available-2*arrivals}
+}
+function stores(page='Stores',focusGood=''){
  const d=panel3('Settlement'),p=workplan(),trade=p.made.gold>0;
  d.classList.add('settlement');d.scrollTop=0;
  const html=h=>d.insertAdjacentHTML('beforeend',h);
  for(const k of ['Stores','Jobs','Plans','News'])btn('modal',k,()=>stores(k),k===page);
- if(!night)btn('modal',layer?'Hide output':'Show output',()=>{d.close();layer=!layer;ui()});
+
  html('<p class="balance">'+coins+' gold · '+residentCount()+'/'+capacity()+' residents · '+p.available+' free</p>');
  if(page==='Stores'){
-  html('<small>Stock & forecast per dawn</small>');
-  if(!p.sites.size)html('<p>The castle supplies essentials. Open Trades for timber and stone, or Village for farms.</p>');
+  const forecast=provisions(p);
+  html('<small>In store · Change at dawn before queued builds</small>');
   for(const k of goods){
-   const n=k==='food'?p.net:p.made[k];
-   html('<div class="stock"><strong>'+labelOf(k)+'</strong><b>'+town[k]+'</b><span>'+signed(n)+'</span><i style="width:'+100*town[k]/Math.max(1,...goods.map(g=>town[g]))+'%"></i></div>')
+   const food=k==='food',n=food?forecast.left-town.food:p.made[k],base=level+({wood:2,stone:1,food:4})[k];
+   const production=['Castle +'+base];
+   for(const t of Object.keys(trades)){
+    const amount=[...p.sites].reduce((v,[l,a])=>v+(l.t===t&&a.good===k?a.output:0),0);
+    if(amount)production.push(labelOf(t)+' +'+amount)
+   }
+   const more=food?'Build a farm in Village or a bakery in Trades.':k==='wood'?'Build a woodcutter in Trades. Woodland gives 3 extra wood.':'Build a quarry in Trades. Rock deposits give 5 extra stone.';
+   html('<details class="resource" '+(focusGood===k?'open':'')+'><summary><strong>'+labelOf(k)+'</strong><b>'+town[k]+'</b><span class="'+(n<0?'low':'')+'">'+signed(n)+' at dawn</span></summary><div>'+purpose[k]+'</div><section>'+production.join(' · ')+'<br>'+more+'</section></details>')
   }
-  html('<p>Food +'+p.made.food+' produced, −'+p.meals+' for homes and troops. Up to two residents move in each dawn for 2 food each if there’s room. Shortages pause growth.</p><p>Castle +'+income()+' gold · Market +'+p.made.gold+' gold · Carts up to '+totalCargo()+' gold</p><small>'+(trade?'Market · 3 sales per day':'Trade locked · Build a Market in Trades at Castle level 2 and assign 3 workers')+'</small>');
+  html('<div class="meals"><strong>Food at dawn · '+forecast.left+' left</strong><br>'+town.food+' stored + '+p.made.food+' produced<br>Meals · '+Math.ceil(residentCount()/5)+' for residents + '+squads.length+' for squads'+(forecast.arrivals?'<br>New residents · '+2*forecast.arrivals+' food':'')+'<br>'+(town.food+p.net<0?'Short on food. Growth pauses, but nobody leaves.':!forecast.beds?'All beds full. Build a house to attract residents.':forecast.arrivals?forecast.arrivals+' new resident'+(forecast.arrivals===1?'':'s')+' expected. Up to two can arrive per day.':'You need 2 spare food for a new resident.')+'</div>');
+  html('<p>Castle +'+income()+' gold · Market +'+p.made.gold+' gold · Carts up to '+totalCargo()+' gold</p><small>'+(trade?'Market · 3 sales per day':'Market closed · Build a Market in Trades at castle level 2 and assign 3 workers')+'</small>');
   if(trade)for(const k of goods){
    const buy=5,sell=3;
    html('<div class="deal"><span>'+labelOf(k)+' ×5</span></div>');
@@ -1598,6 +1751,9 @@ function stores(page='Stores'){
     snapshot();town[k]-=10;coins+=9;town.sent=round;town.log.unshift('Day '+round+' · '+dest+' bought 10 '+k+' for 9 gold');ui();stores()
    },false,night||town.sent===round||town[k]<10)
   }
+  html('<div class="endstores"></div><small>River exports · Separate from the market</small>');
+  if(!count('dock'))html('<p>Build → Trades → Dock at castle level 2. Export one load of spare goods per dock each day, even without a Market.</p>');
+  for(const l of lots)if(l.t==='dock')btn('modal',(l.side>0?'East':'West')+' bank · '+(l.shipped===round?'Shipped':dockOpen(l)?'Choose cargo':'Blocked'),()=>{d.close();pan=P(l.x,l.z);targetSpan=32;tab='Select';tool='Inspect';ui();inspectLot(l)});
  }else if(page==='Jobs'){
   html('<p>Click a workplace to prioritise or pause it. Bakeries hire last, after farms. Blocked routes need gates.</p>');
   for(const [l,a] of p.sites){
@@ -1686,7 +1842,7 @@ function foot(w){
 }
 let leaves=[];
 function rebuild(){
- for(const m of windmills)scene.remove(m);windmills.length=0;
+ syncDocks();for(const m of windmills)scene.remove(m);windmills.length=0;
  refreshRanges();auraLots.clear();for(const l of lots){if(!auraLots.has(l.t))auraLots.set(l.t,[]);auraLots.get(l.t).push(l)}
  excavate();updateRoads();invalidate();planStairs();
  for(let item of leaves)scene.remove(item.obj);
@@ -1740,22 +1896,22 @@ function initial(){
  rebuild();addSquad('Archers',P(-9,4));addSquad('Guards',P(0,8));chosen=0
 }
 const cells=Array.from({length:259*169},(_,i)=>P(i%259-129,Math.floor(i/259)-84)),id=p=>clamp(Math.round(p.x)+129,0,258)+259*clamp(Math.round(p.z)+84,0,168);
-const riverX=z=>-33+3*Math.sin(z*.16);
-const mainBridge={x:-33,z:0},crossings=()=>[mainBridge,...lots.filter(l=>l.t==='bridge')];
+
+const mainBridge={x:channel,z:0},crossings=()=>[mainBridge,...lots.filter(l=>l.t==='bridge')];
 function crossing(p){
- if(Math.abs(p.x+33)>10)return;
+ if(Math.abs(p.x-channel)>spanEnd+7)return;
  if(Math.abs(p.z)<=2)return mainBridge;
  return lots.find(b=>b.t==='bridge'&&Math.abs(b.z-p.z)<=2)
 }
-const wet=p=>Math.abs(p.x-riverX(p.z))<3.3&&!crossing(p);
+const wet=p=>shoreDist(p)<bank-.18&&!crossing(p);
 function riverDeck(p){
- const b=crossing(p);return b&&Math.abs(p.x-b.x)<=6?.22+.32*Math.cos((p.x-b.x)*pi/12):0
+ const b=crossing(p);return b&&Math.abs(p.x-b.x)<=spanEnd?.22+.32*Math.cos((p.x-b.x)*pi/(2*spanEnd)):0
 }
 const regions=[
- ['Foxwood',32,-21,13,'woodcutter',3],['Westmere',-68,29,20,'woodcutter',3],
+ ['Foxwood',32,-21,13,'woodcutter',3],['Westmere',-94,35,20,'woodcutter',3],
  ['The Long Wood',92,52,21,'woodcutter',3],['Pine Hollow',-89,-60,17,'woodcutter',3],
  ['Chalk Fell',-13,-57,14,'quarry',5],['Kingscar',81,-39,18,'quarry',5],
- ['Honeyfields',27,37,14,'farm',4],['Willow Vale',-58,-25,13,'farm',4],
+ ['Honeyfields',27,37,14,'farm',4],['Willow Vale',-40,-28,13,'farm',4],
  ['Red Ridge',-84,-14,12,'tower',4],['Beacon Hill',53,7,10,'tower',4],
  ['Old Fair',-7,62,12,'market',4]
 ].map(([name,x,z,r,t,gain])=>({name,x,z,r,t,gain,color:({woodcutter:'#306e47',quarry:'#a69984',farm:'#c4aa49',tower:'#a57245',market:'#b76150'})[t]}));
@@ -1817,7 +1973,7 @@ function wilds(){
   for(const [i,[j,d,chance]] of candidates.entries()){
    const p=at(a,d,j),v=richness(a,p);
    if(v<-.08||chance>.62+v*.5+.18*Math.sin(p.x*.68+p.z*.48)||points.some(o=>D(o.p,p)<(forest?2.15:1.85)))continue;
-   if(Math.abs(p.x-riverX(p.z))<5||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||[...walls,...ruins].some(w=>near(p,w)<2.7))continue;
+   if(shoreDist(p)<bank+1.65||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||[...walls,...ruins].some(w=>near(p,w)<2.7))continue;
    points.push({i,j,p});key+=i+','
   }
   if(a.key===key)continue;
@@ -1845,9 +2001,9 @@ function wilds(){
  }
 }
 function spanModel(g){
- for(let i=-12;i<=12;i++){
-  const x=i*.48,y=.13+.32*Math.cos(x*pi/12);
-  box(g,x,y,0,.47,.21,4.75,i%3?'#ae743e':'#ca9355').rotation.z=-.085*Math.sin(x*pi/12);
+ for(let i=-2*spanEnd;i<=2*spanEnd;i++){
+  const x=i*.5,y=.13+.32*Math.cos(x*pi/(2*spanEnd));
+  box(g,x,y,0,.493,.21,4.75,i%3?'#ae743e':'#ca9355').rotation.z=-.085*Math.sin(x*pi/12);
   for(const s of [-1,1]){
    box(g,x,y-.22,s*1.8,.5,.35,.26,'#65472d');
    box(g,x,y+.79,s*2.21,.5,.15,.16,'#8d592d').rotation.z=-.085*Math.sin(x*pi/12);
@@ -1858,9 +2014,9 @@ function spanModel(g){
 function bridgePoint(p){const z=Math.round(p.z);return {x:riverX(z),z,t:'bridge'}}
 function bridgeIssue(p){
  const b=bridgePoint(p);
- if(Math.abs(p.x-b.x)>6||Math.abs(b.z)>80)return 'Choose a river crossing';
- if(crossings().some(l=>Math.abs(l.z-b.z)<8)||[-23,31].some(z=>Math.abs(z-b.z)<5))return 'Leave room beside bridges and docks';
- if(lots.some(l=>Math.abs(l.x-b.x)<9&&Math.abs(l.z-b.z)<5.5)||walls.some(w=>near(b,w)<7))return 'Clear both landings';
+ if(Math.abs(p.x-b.x)>spanEnd||Math.abs(b.z)>80)return 'Choose a river crossing';
+ if(crossings().some(l=>Math.abs(l.z-b.z)<8)||lots.some(l=>l.t==='dock'&&Math.abs(l.z-b.z)<8))return 'Leave room beside bridges and docks';
+ if(lots.some(l=>Math.abs(l.x-b.x)<spanEnd+3&&Math.abs(l.z-b.z)<5.5)||[...walls,...ruins].some(w=>near(b,w)<spanEnd+1))return 'Clear both landings';
  if(count('bridge')>=limit('bridge'))return 'Bridge limit reached';
  if(coins<18||town.wood<8||town.stone<2)return 'Bridge needs 18 gold · 8 wood · 2 stone'
 }
@@ -2087,7 +2243,10 @@ function populate(){
    }else if(t==='Train'){
     let s=squads[chosen];if(s.rank===3||coins<18)return notice('Requires 18 gold and a squad below rank III.');
     snapshot();s.rank++;coins-=18
-   }else tool=t;
+   }else{
+    tool=t;
+    if((t==='dock'||t==='bridge')&&Math.abs(pan.x-riverX(pan.z))>span*.55){zoomPin=null;pan=P(channel,0);targetSpan=51}
+   }
    ui()
   },tool===t,night&&(t==='Train'||spell&&(used.has(t)||focus<spell.cost)));
   let b=$('tools').lastChild;b.classList.toggle('short',!locked&&!full&&(t==='Train'?squads[chosen].rank<3&&coins<18:prices[t]>coins||!!(materials&&lacks(supply(t)))));b.classList.toggle('muted',!!(locked||full));b.title=help;
@@ -2149,12 +2308,12 @@ function mapDraw(){
   c.beginPath();for(let p of points)c.lineTo(p.x,p.z);c.strokeStyle=col;c.lineWidth=w;c.stroke()
  }
  function dot(p,col,r){c.fillStyle=col;c.beginPath();c.arc(p.x,p.z,r,0,2*pi);c.fill()}
- line(Array.from({length:181},(_,i)=>P(riverX(i-90),i-90)),'#55babc',6);
- for(const b of crossings())line([P(b.x-6,b.z),P(b.x+6,b.z)],'#ffe2ac',4);
+ line(Array.from({length:181},(_,i)=>P(riverX(i-90),i-90)),'#55babc',2*bank);
+ for(const b of crossings())line([P(b.x-spanEnd,b.z),P(b.x+spanEnd,b.z)],'#ffe2ac',4);
  for(let road of roads)line(road,'#d5ab6c',1.6);
  for(const w of ruins)line([w.a,w.b],'#ff744d',3.6);
  for(let w of walls)line([w.a,w.b],wall(w)?'#fff1bb':'#263638',2);
- for(let p of lots)dot(p,p.t==='farm'?'#f6c757':'#eddfbb',2);
+ for(let p of lots)dot(p,p.t==='dock'?'#9df4ff':p.t==='farm'?'#f6c757':'#eddfbb',2);
  dot(center,'#ffdf87',4);
  if(!night){
   for(let i of fronts()){
@@ -2194,8 +2353,8 @@ function stats(){calendarHUD();
  const left=waiting+foes.length;
  $('stats').classList.toggle('danger',hp<=keepMax()*.35);$('scout').classList.toggle('boss',round%6===0);
  const p=workplan();
- const stat=(k,v,f)=>'<span><small>'+k+'</small><div>'+v+'<i class="'+(f.startsWith('-')?'deficit':'')+'">'+f+'</i></div></span>';
- const summary=stat('Gold',coins,'+'+(income()+p.made.gold)+' dawn')+goods.map(k=>stat(labelOf(k),town[k],signed(k==='food'?p.net:p.made[k])+' dawn')).join('')+stat('People',residentCount()+'/'+capacity(),p.available+' free')+stat('Castle level '+level,hp,'/'+keepMax()+' HP')+(night?stat('Focus',focus,'◆'):stat('Cargo',totalCargo()+' gold','possible'));
+ const stat=(k,v,f)=>'<span '+(purpose[k.toLowerCase()]?'data-good="'+k.toLowerCase()+'" title="'+purpose[k.toLowerCase()]+' Click for details."':'')+'><small>'+k+'</small><div>'+v+'<i class="'+(f.startsWith('-')?'deficit':'')+'">'+f+'</i></div></span>';
+ const summary=stat('Gold',coins,'+'+(income()+p.made.gold)+' dawn')+goods.map(k=>stat(labelOf(k),town[k],signed(k==='food'?provisions(p).left-town.food:p.made[k])+' dawn')).join('')+stat('People',residentCount()+'/'+capacity(),p.available+' free')+stat('Castle level '+level,hp,'/'+keepMax()+' HP')+(night?stat('Focus',focus,'◆'):stat('Cargo',totalCargo()+' gold','possible'));
  if(lastSummary!==summary){$('stats').innerHTML=summary;lastSummary=summary}
  $('raidNo').textContent=(night?'Raid ':'Day ')+round+(night?'':' · '+size()+' foes');
  $('approach').textContent=night?(paused?'Paused · ':'')+(left?left+' raiders':'Convoy returning'):fronts().map(i=>['West','East','South','North'][i]).join(' · ');
@@ -2222,7 +2381,7 @@ function ledger(){
  if(level<5)row(ranks[level+1],'Day '+days[level+1]+' · '+fees[level+1]+' gold');
  btn('modal','Return',()=>m.close(),true);m.oncancel=null;m.showModal()
 }
-$('brand').onclick=ledger;$('stats').onclick=()=>stores();$('stats').title='Stores, jobs, plans and trade · L';
+$('brand').onclick=ledger;$('stats').onclick=e=>stores('Stores',e?.target?.closest?.('[data-good]')?.dataset.good);$('stats').title='Stores, jobs, plans and trade · L';
 $('scout').onclick=()=>{
  const m=$('modal');m.innerHTML='<small>Scout report</small><h2>Raid '+round+'</h2><p>'+size()+' attackers · '+riskFarms().length+(riskFarms().length===1?' looter · ':' looters · ')+Math.round(pressure()*100)+'% health · '+siegeIntel()+'</p><p class="forecast">'+[1,2,3].map(i=>'Raid '+(round+i)+' · '+size(round+i)+' foes · '+fronts(round+i).map(k=>'WESN'[k]).join(' / ')+((round+i)%6?'':' · Captain')).join('<br>')+'</p><p>Jump to an approach</p>';
  for(let i of fronts())btn('modal',['West','East','South','North'][i],()=>{pan=mix(center,starts[i],.84);m.close()});
@@ -2325,7 +2484,7 @@ function chain(a,b){
  return arr
 }
 const pathTool=()=>['wall','curve','moat','trench'].includes(tool),priceOf=arr=>Math.ceil(arr.reduce((n,w)=>n+D(w.a,w.b),0)*prices[tool]/6);
-function invalid(p,r=0){return Object.keys(estate.wings).some(k=>D(wingPoint(+k),p)<3+r)||Math.abs(p.x)>128-r||Math.abs(p.z)>83-r||Math.abs(p.x+33-3*Math.sin(p.z*.16))<4+r||D(p,center)<6+r}
+function invalid(p,r=0){return Object.keys(estate.wings).some(k=>D(wingPoint(+k),p)<3+r)||Math.abs(p.x)>128-r||Math.abs(p.z)>83-r||shoreDist(p)<bank+.52+r*1.2||D(p,center)<6+r}
 function pick(e){
  let b=ground(e),top=ground(e,3),high=ground(e,5);
  const t=tower(high)||tower(b)||lots.find(l=>l.t==='tower'&&D(ground(e,deckHeight(l)),l)<2.4);if(t&&tool!=='gate'&&!e.shiftKey)return t;
@@ -2333,7 +2492,7 @@ function pick(e){
   const w=walls.filter(w=>wall(w)||p===b).sort((a,c)=>near(p,a)-near(p,c))[0];
   if(w&&near(p,w)<1.9)return w
  }
- return lots.find(l=>l.t==='bridge'&&Math.abs(b.x-l.x)<6&&Math.abs(b.z-l.z)<2.4)||lots.find(l=>D(l,b)<3.5||D(l,top)<3)
+ return lots.find(l=>l.t==='dock'&&Math.abs(b.z-l.z)<2.8&&(b.x-l.x)*l.side>=-5.6&&(b.x-l.x)*l.side<=3.2)||lots.find(l=>l.t==='bridge'&&Math.abs(b.x-l.x)<spanEnd&&Math.abs(b.z-l.z)<2.4)||lots.find(l=>D(l,b)<3.5||D(l,top)<3)
 }
 function order(e,p,t){
  let s=squads[chosen],u=s.men.find(a=>a.hp>0);if(!u)return notice('Squad returns at dawn.');
@@ -2413,6 +2572,11 @@ function place(e,p){
  }
  if(tab==='Powers'){if(!night)return notice('Use powers during raids.');if(castSpell(tool,p)){tab='Orders';tool='Hold';ui()}return}
  if(night||tab==='Recruit'||!tool)return;
+ if(tool==='dock'){
+  const why=dockIssue(p);if(why)return notice(why);
+  if(!paid(prices.dock,supply('dock')))return;
+  const l={...dockPoint(p),paid:prices.dock};lots.push(l);tab='Select';tool='Inspect';rebuild();ui();inspectLot(l);return
+ }
  if(tool==='bridge'){
   const reason=bridgeIssue(p);if(reason)return notice(reason);
   if(paid(18,supply('bridge'))){lots.push({...bridgePoint(p),paid:18});rebuild();ui();notice('Bridge open to everyone, including raiders')}return
@@ -2486,7 +2650,7 @@ function defend(dt){fireWalls(dt);
  }
  for(let w of walls)if(wall(w)&&w.hp<wallMax(w))w.hp=Math.min(wallMax(w),w.hp+dt*5*stone()*aura3(mid(w),'workshop'))
 }
-function decoration(m,l){
+function decoration(m,l){if(l.t==='dock')return;
  const n=rank(l);
  if(n>1){
   const h=l.a?3.7:l.t==='tower'?5.7:2.8;
@@ -2502,7 +2666,7 @@ const storageKey='bracken.3d.1';
 function save(){
  if(!saving||night||over)return;
  const watch=squads.map(s=>({t:s.t,hero:s.hero,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,via:u.via,cross:u.cross,down:u.down}))}));
- try{localStorage.setItem(storageKey,JSON.stringify({version:4,ruins,town,archived,legacy,history3,firstRecord,estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
+ try{localStorage.setItem(storageKey,JSON.stringify({version:5,channel,ruins,town,archived,legacy,history3,firstRecord,estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
  catch{saving=false;notice('Storage unavailable · keep this tab open')}
 }
 function restore(){
@@ -2513,8 +2677,19 @@ function restore(){
   try{localStorage.setItem(storageKey+'.beforeValley',JSON.stringify(data))}catch{}
   roads=[...initialRoads(),...(roads||[])]
  }else if(data.version===3){
-  const old=initialRoads(true),fresh=initialRoads(),keys=new Map(old.map((p,i)=>[JSON.stringify(p),i]));
+  const old=initialRoads(true),fresh=initialRoads(false,-33,6),keys=new Map(old.map((p,i)=>[JSON.stringify(p),i]));
   roads=roads.map(path=>fresh[keys.get(JSON.stringify(path))]||path)
+ }
+ if(data.version<5&&!classicBank){
+  try{localStorage.setItem(storageKey+'.beforeRiver',JSON.stringify(data))}catch{}
+  const west=path=>path[0].x<0&&path.at(-1).x<=0&&Math.abs(path[0].z)<6&&Math.abs(path.at(-1).z)<6;
+  const old=initialRoads(false,-33,6).filter(west),fresh=initialRoads().filter(west);
+  const seen=new Set(roads.map(p=>JSON.stringify(p))),removed=old.filter(p=>!seen.has(JSON.stringify(p)));
+  const keys=new Set(old.map(p=>JSON.stringify(p)));
+  roads=roads.filter(p=>!keys.has(JSON.stringify(p))).concat(fresh.filter(p=>!removed.some(q=>Math.abs(midPath(q)-midPath(p))<6)));
+  function midPath(p){return (p[0].x+p.at(-1).x)/2}
+  for(const l of lots)if(l.t==='bridge')l.x=riverX(l.z);
+  for(const s of data.watch)for(const p of [...s.men,s.goal,s.other])if(p&&wet(p))p.x=riverX(p.z)+(p.x<riverX(p.z)?-1:1)*(bank+2)
  }
  town=data.town||{...freshTown(),pop:capacity(),wood:20*level,stone:14*level,food:14*level};
  if(!data.town)try{localStorage.setItem(storageKey+'.beforeSettlement',JSON.stringify(data))}catch{}
@@ -2645,7 +2820,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(
 const paved=new Uint8Array(259*169);
 function updateRoads(){
  paved.fill(0);
- for(const b of crossings())for(let x=-6;x<=6;x++)for(let z=-2;z<=2;z++)paved[id(P(b.x+x,b.z+z))]=1;
+ for(const b of crossings())for(let x=-spanEnd;x<=spanEnd;x++)for(let z=-2;z<=2;z++)paved[id(P(b.x+x,b.z+z))]=1;
  for(let path of roads)for(let j=1;j<path.length;j++){
   const w={a:path[j-1],b:path[j]},p=mid(w),len=D(w.a,w.b);
 
@@ -2655,7 +2830,7 @@ function updateRoads(){
   }
  }
 }
-function initialRoads(legacy=false){
+function initialRoads(legacy=false,origin=channel,end=spanEnd){
  const out=[];
  function route(a,b,fn){
   for(let start=a;start<b;start+=14){
@@ -2666,8 +2841,8 @@ function initialRoads(legacy=false){
  }
  if(!legacy){
   // Broad bends through the passes, straight approaches onto the stone bridge.
-  route(-129,-39,x=>P(x,4.7*Math.sin((x+129)*pi/90)**2));
-  route(-27,0,x=>P(x,-1.35*Math.sin((x+27)*pi/27)**2));
+  route(-129,origin-end,x=>P(x,4.7*Math.sin((x+129)*pi/(129+origin-end))**2));
+  route(origin+end,0,x=>P(x,-1.35*Math.sin((x-origin-end)*pi/(-origin-end))**2));
   route(0,129,x=>P(x,3.9*Math.sin(2*pi*x/129)*Math.sin(pi*x/129)));
   route(-84,84,z=>P(3.55*Math.sin(z*pi/84),z));return out
  }
@@ -2683,6 +2858,7 @@ function roadwork(g){
   let last;
   for(let i=0;i<path.length;i++){
    const p=path[i],a=path[i-1]||p,b=path[i+1]||p,l=D(a,b)||1;
+   if(shoreDist(p)<bank-.18){last=null;continue}
    if((!i||i===path.length-1)&&!wet(p))cyl(g,p.x,.035,p.z,1.28,1.28,.023,10,'#d7a363');
    const row=[-1.39,-1.21,-.82,-.58,.58,.82,1.21,1.39].map(d=>[p.x+d*(b.z-a.z)/l,.059+.01*Math.sin(p.x*.71+p.z*.43),p.z-d*(b.x-a.x)/l]);
    if(last)for(let k=0;k<7;k++){
@@ -2744,6 +2920,13 @@ function show(e){
   }
   if(tab==='Orders')$('hint').textContent=patrolStart?'Choose the second patrol point':tips[tool]
  }
+ if(tool==='dock'||tool==='Move'&&moving?.t==='dock'){
+  const q=dockPoint(p),reason=dockIssue(p,tool==='Move'?moving:null);
+  if(Math.abs(q.x-p.x)<=6){
+   const m=templates.dock.clone();m.material=reason?badGhost:ghost;m.rotation.y=q.side<0?pi:0;m.position.set(q.x,0,q.z);preview.add(m)
+  }
+  $('hint').textContent=reason||((tool==='Move'?'Move dock':'Build dock · '+costText(prices.dock,supply('dock')))+(dockOpen(q)?' · Route open':' · Route blocked'));return
+ }
  if(tool==='bridge'){
   const b=bridgePoint(p),reason=bridgeIssue(p),m=templates.bridge.clone();m.material=reason?badGhost:ghost;m.position.set(b.x,0,b.z);preview.add(m);$('hint').textContent=reason||'Build bridge · Both armies can cross';return
  }
@@ -2791,7 +2974,7 @@ function show(e){
   const reason=lotProblem(p);$('hint').textContent=reason||labelOf(tool)+' · '+prices[tool]+' gold · '+(coins-prices[tool])+' gold left · Shift to queue'+(tool==='house'?' · V changes style':'');
   if(trades[tool]){
    const extra=siteBonus({...p,t:tool}),reach=tool==='bakery'?20:tool==='market'?16:0;
-   if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(tool==='farm'&&Math.abs(p.x-riverX(p.z))<16.6?' · River cart +3 gold':'')+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
+   if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(tool==='farm'&&shoreDist(p)<bank+13.12?' · River cart +3 gold':'')+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
    if(reach)ringAt(p,reach)
   }
   if(tool==='tower'&&!reason&&regionAt(p,'tower'))$('hint').textContent+=' · High ground +4 range';
@@ -2862,7 +3045,7 @@ function popup(title,msg){
  $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restartPrompt()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Castle level 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. L opens Stores for staffing and forecasts. Build and staff a Market in Trades to buy, sell and export goods. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Use Edit to move, upgrade or remove buildings. Click rubble after a raid to rebuild at half price. Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade your castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs castle level 2, tier III needs castle level 4.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
+$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Castle level 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. Click wood, stone or food to see its sources and uses. L opens Stores for staffing and forecasts. Build a dock in Trades to export surplus supplies by river. Build and staff a Market in Trades to buy, sell and export goods. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Use Edit to move, upgrade or remove buildings. Click rubble after a raid to rebuild at half price. Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade your castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs castle level 2, tier III needs castle level 4.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u,dt){
  if(u.heading!=null){const diff=u.heading-u.mesh.rotation.y;u.mesh.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*18))}
  const y=u.y||(mud[id(u)]?.t==='moat'&&!bridgeAt(u)?-.45:0)||(riverDeck(u)||.06);
@@ -2918,7 +3101,7 @@ function frame(time){
  markers.children.forEach((m,i)=>{let u=squads[chosen].men[i];m.visible=u.hp>0;m.position.copy(u.mesh.position);m.position.y+=.04});
  if(time-lastMap>80){mapDraw();lastMap=time}
  if(time-lastUI>250){stats();lastUI=time;const cards=$('army').querySelectorAll('button'),orders=$('army').querySelectorAll('em');squads.forEach((s,i)=>{cards[i].classList.toggle('lost',!s.men.some(u=>u.hp>0));cards[i].classList.toggle('wounded',s.men.filter(u=>u.hp>0).length<=2);cards[i].style.setProperty('--life',s.men.reduce((v,u)=>v+Math.max(0,u.hp/u.max),0)/4);orders[i].textContent=s.order+' · '+s.men.filter(u=>u.hp>0).length+'/4'})}
- atmosphere(dt);
+ atmosphere(dt);flowRiver(dt);
  for(let {p,leaf} of leaves){
   const open=!night||villageAtGate(p)||carts.some(c=>D(c,p)<6)||squads.some(s=>s.men.some(u=>u.hp>0&&u.y<1&&D(u,p)<6));
   leaf.rotation.x+=((open?0:1.38)-leaf.rotation.x)*Math.min(1,dt*6)
