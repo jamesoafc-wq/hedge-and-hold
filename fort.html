@@ -107,11 +107,46 @@ body.watching #season{display:none}
 @media(max-width:1010px){#season{width:150px;top:248px;padding:6px;grid-template-columns:30px 1fr}}
 @media(max-width:780px){#season{display:none}}
 @media(max-height:570px){#season{display:none}}
+#actions{display:flex;align-items:center;max-width:100%;overflow:auto;scrollbar-width:thin;pointer-events:auto;border:1px solid #b49762;background:#0e202bef;border-radius:9px 9px 3px 3px;padding:4px;gap:3px}
+#actions button,#tabs button{white-space:nowrap;font:600 clamp(11px,.9vw,14px) system-ui;padding:6px clamp(6px,.7vw,13px)}
+#actions button{color:#dbece5;border:1px solid transparent;background:#233d48;box-shadow:none}
+#actions button:hover:not(:disabled),#detail button:hover:not(:disabled){border-color:#f1d391}
+#actions button.active,#detail button.active{background:#226763;color:#fff1b3;border-color:#efd28a}
+#actions button:nth-child(5){color:#ffbaa7}
+#actions button:nth-child(n+7){background:#413833;color:#ffe1a3}
+#actions button:nth-child(7){margin-left:6px}
+#tabs{background:#112032ed;border-top:0}
+#tabs:before{content:'BUILD';color:#d8b97c;font:700 10px system-ui;letter-spacing:1px;padding:0 6px}
+#tabs button:nth-child(7){border-left:1px solid #967846;color:#8ee7da}
+#tabs button:nth-child(n+7){color:#8ee7da}
+#hint{bottom:209px;max-width:min(64vw,760px)}
+#detail{position:fixed;z-index:4;right:14px;top:82px;width:min(295px,46vw);max-height:calc(100dvh - 284px);padding:14px;overflow:auto;scrollbar-width:thin;font:13px/1.42 system-ui;background:linear-gradient(150deg,#21394aFA,#101d2afb);border-top:3px solid #dcb878}
+#detail h2{font:22px Georgia;color:#ffdfa1;margin:5px 0 10px}
+#detail p{margin:8px 0;color:#e9e2cd}
+#detail small{display:block;margin:7px 0;color:#edcb8a}
+#detail button{font:600 12px system-ui;margin:2px;padding:7px 9px}
+#detail .close{float:right;border:0;background:none;color:#e7ddc5;font-size:17px;padding:0 6px}
+#detail .readout{padding:9px;background:#081924a8;color:#99e5ce;border-left:2px solid #52ad95}
+#detail i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#detail .wide{width:97%;text-align:left}
+body:has(#detail:not([hidden])) :is(#scout,#season),body.watching #detail{display:none}
+@media(max-height:650px),(max-width:780px){#detail{top:90px;max-height:calc(100dvh - 120px);right:5px;padding:10px}#hint{bottom:185px}#actions button,#tabs button{padding:4px}}
+#legend{position:absolute;left:0;bottom:calc(100% + 6px);width:100%;padding:5px;background:#102331fa;border:1px solid #cfaf75;border-radius:6px}
+#legend button{display:block;width:100%;padding:5px;text-align:left;font:600 12px system-ui;border-color:transparent;background:transparent}
+#legend button.active{background:#375663;color:#fff1bf}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 7px 0 2px}
+body:has(#legend:not([hidden])) #army{max-height:calc(100dvh - 537px)}
+@media(max-width:780px){#atlas:has(#legend:not([hidden])){display:block}#atlas:has(#legend:not([hidden])) #mini{display:none}}
+body.designing :is(footer,#hint,#army,#atlas){display:none}
+body.designing #detail{max-height:calc(100dvh - 104px)}
+body.designing #view{right:50%;transform:translateX(50%);width:max-content;display:flex}
+body.designing #view :is(#home,#ranges,#front){display:none}
+@media(max-width:1100px){#actions button{padding:6px 5px}}
 </style>
 <header><button id=brand title="Village ledger"><span id=crest>♜</span><div><h1>Bracken Ford</h1><small>Hedge &amp; Hold</small></div></button><button id=stats title="Open village ledger"></button><div id=clock><button id=mainMenu>☰ Menu</button><button id=reports>Stats</button><button id=heroes>Heroes</button><button id=help aria-label=Guide>?</button><button id=speed>1×</button><button id=go class=primary>Start raid</button></div></header>
 <button id=season class=panel title="Calendar, village events and sound · Y"></button><button id=scout class=panel title="Scout report"><small id=raidNo></small><strong id=approach></strong><div id=intel></div><div id=phase><i></i></div></button>
-<div id=atlas class=panel><canvas title="Click to jump or drag the camera frame" id=mini width=360 height=240></canvas><small id=mapText></small><button id=survey>Valley survey · B</button><button id=tour title="Hide controls (H)">Village view · H</button></div><div id=army></div><div id=toast hidden></div><div id=hint></div>
-<footer><div id=tabs></div><div id=tools></div></footer>
+<div id=atlas class=panel><div id=legend hidden></div><canvas title="Click to jump or drag the camera frame" id=mini width=360 height=240></canvas><small id=mapText></small><button id=survey>Land layers · B</button><button id=tour title="Hide controls (H)">Village view · H</button></div><div id=army></div><div id=toast hidden></div><div id=hint></div>
+<aside class=panel id=detail hidden></aside><footer><div id=actions></div><div id=tabs></div><div id=tools></div></footer>
 <div id=view><button id=left title="Rotate left">↶</button><button id=right title="Rotate right">↷</button><button id=minus>−</button><button id=plus>+</button><button id=ranges title="Show weapon ranges (R)">Range</button><button id=front title="Jump to nearest threat or cycle approaches (F)">Front</button><button id=home title="Reset view (Home)">Centre</button></div>
 <button id=exitTour>Return · H</button><dialog class=panel id=modal></dialog><div id=fatal class=panel>Carving the valley…</div>
 <script src="vendor/three-r150.min.js"></script><script>
@@ -1272,7 +1307,7 @@ const catalogue={
 woodcutter:{"tab":"Trades","slot":3,"kind":"works","price":12,"materials":{"wood":2},"need":1,"max":[1,2,2,3,4],"footprint":3.5,"name":"Woodcutter","tip":"Cut timber · +3 in woodland","job":3,"good":"wood","yield":5},
 quarry:{"tab":"Trades","slot":4,"kind":"works","price":15,"materials":{"wood":2},"need":1,"max":[1,1,2,3,4],"footprint":3.5,"name":"Quarry","tip":"Cut stone · +2 in the northern hills (north of z −24)","job":4,"good":"stone","yield":4},
 bakery:{"tab":"Trades","slot":5,"kind":"works","price":19,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,2,2,3],"footprint":3.5,"name":"Bakery","tip":"Bake bread with a staffed farm within 20 · +3 by a mill","job":3,"good":"food","yield":5},
-market:{"tab":"Trades","slot":6,"kind":"works","price":22,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,1,1,1],"footprint":3.5,"name":"Market","tip":"Unlock wholesale trade · +1 gold per nearby home, up to 5","job":3,"good":"gold","yield":2},
+market:{"tab":"Trades","slot":6,"kind":"works","price":22,"materials":{"wood":3,"stone":1},"need":2,"max":[0,1,1,1,1],"footprint":3.5,"name":"Market","tip":"Staff to unlock buying, selling and exports in Stores. +1 gold per home within 16, up to 5, or +4 at Old Fair.","job":3,"good":"gold","yield":2},
 Banner:{"tab":"Castle","slot":2,"kind":"garden","price":2,"materials":{},"need":1,"max":[8,10,12,14,16],"footprint":1.1,"tip":"Place a banner in your castle colours"},
 Fountain:{"tab":"Castle","slot":3,"kind":"garden","price":4,"materials":{},"need":1,"max":[2,3,4,5,6],"footprint":1.8,"tip":"Place a carved courtyard fountain"},
 wall:{"tab":"Fortify","slot":0,"kind":"line","price":3,"materials":{"stone":1},"need":1,"max":[1,1,2,2,3],"footprint":3.5,"name":"Wall","tip":"Drag between points to build · Snap to a tower or wall end"},
@@ -1316,6 +1351,9 @@ for(const [t,d] of Object.entries(catalogue)){
  if(d.job)trades[t]=d;if(d.weapon)siege[t]=d.weapon
 }
 menu.Powers=Object.keys(spellBook);
+for(const k in menu)menu[k]=menu[k].filter(t=>!['Inspect','Refit','Upgrade','Remove','Design','keep','Stores','Output','Plans'].includes(t));
+tips.Move='Select a building to relocate · Esc to cancel';
+tips.Inspect='Select a building, wall or the central castle';
 const renderers={
  span:spanModel,home:houseModel,turret:(g,l)=>{turret(g);mountWeapon(g,l)},
  line:(g,l)=>rampart(g,l.t==='curve'?'wall':l.t,7),
@@ -1454,14 +1492,62 @@ function overlay(){
  for(const q of town.plans){const m=templates[q.t].clone();m.material=ghost;m.position.set(q.x,.1,q.z);labels.add(m)}
 }
 function locate(l){$('modal').close();pan=P(l.x,l.z);targetSpan=33;layer=true;overlay()}
+let moving=null,castleView=null,keepMesh=null;
+function dismiss(){document.body.classList.remove('designing');
+ $('detail').hidden=true;
+ if(castleView){const c=castleView;castleView=null;pan=c.pan;targetSpan=c.span;targetYaw=c.yaw;paintKeep()}
+}
+function drawer(title,tag){
+ const d=$('detail');d.hidden=false;
+ d.innerHTML='<button class="close" aria-label="Close">×</button><small>'+tag+'</small><h2>'+title+'</h2>';
+ d.firstElementChild.onclick=dismiss;
+ return (s,c='')=>d.insertAdjacentHTML('beforeend','<p class="'+c+'">'+s+'</p>')
+}
+function moveIssue(l){
+ if(!l||l.a||l.t==='bridge')return 'Choose a freestanding building or tower';
+ if(squads.some(s=>s.post===l))return 'Move the squad off this tower first';
+}
+function startMove(l){
+ const why=moveIssue(l);if(why)return notice(why);
+ moving=l;tool='Move';if(['Recruit','Orders','Powers'].includes(tab))tab='Fortify';ui();
+ $('hint').textContent='Relocate '+labelOf(l.t)+' · Choose new ground · Esc cancels'
+}
+function destination(e,p){
+ if(moving.t!=='tower')return p;
+ const w=pick(e);return w?.t==='wall'?project(p,w):snap(p)
+}
+function relocate(p){
+ const why=moveIssue(moving)||lotProblem(p,moving);if(why)return notice(why);
+ snapshot();const l=moving;l.x=p.x;l.z=p.z;tool='Inspect';rebuild();ui();inspectLot(l)
+}
 function inspectLot(l){
- if(!l)return notice('Choose a building or wall');
- const a=workplan().sites.get(l),d=panel3(labelOf(l.t)+' · Tier '+rank(l));
- d.insertAdjacentHTML('beforeend','<p>'+(tips[l.t]||'')+'</p>'+(a?'<p class="forecast">'+a.hands+' / '+a.need+' workers · '+(a.reason||'+'+a.output+' '+a.good+' per dawn')+'<br>'+(a.open?'Route open':'Build a gate')+(siteBonus(l)?' · Site bonus +'+siteBonus(l):'')+'</p>':'')+'<p>'+upgradeText(l)+'</p>');
- if(a&&!night)btn('modal','Staffing · '+({'-1':'Paused',0:'Auto',1:'First'}[l.priority||0]),()=>{snapshot();l.priority=l.priority===1?-1:l.priority===-1?0:1;villageRebuild();ui();inspectLot(l)});
- if(!night&&(l.t==='tower'||l.a&&wall(l)))btn('modal','Refit',()=>{d.close();refit(l)});
- if(!night&&rank(l)<3&&(!l.a||wall(l))&&!['Banner','Fountain','bridge'].includes(l.t))btn('modal','Upgrade · '+tierCost(l)+'g '+billText(supply(l.t,rank(l))),()=>{d.close();upgrade(l)});
- btn('modal','Stores',()=>stores());btn('modal','Done',()=>d.close(),true)
+ dismiss();if(!l)return;if($('modal').open)$('modal').close();
+ const a=workplan().sites.get(l),n=rank(l),w=l.a&&wall(l),can=w||!l.a&&!['Banner','Fountain','bridge'].includes(l.t);
+ const add=drawer(labelOf(l.t),can?'Tier '+n+' / 3':'Structure');
+ add(tips[l.t]||'');
+ const spec=towerTypes[l.weapon]||siege[l.t],info=[];
+ if(a){
+  info.push(a.hands+'/'+a.need+' workers · '+(a.open?'Route open':'Needs a gate'),a.reason||'+'+a.output+' '+a.good+' per dawn');
+  if(siteBonus(l))info.push('Location +'+siteBonus(l)+' '+a.good);
+  if(l.t==='farm')info.push('Cart value '+cargo(l)+'g'+(riskFarms().includes(l)?' · At risk':''));
+  if(l.t==='market')info.push(a.hands?'Trade open · '+(3-(town.sold||0))+' sales left':'Trading closed')
+ }
+ if(l.t==='house')info.push(3*n+' beds · '+residentCount()+'/'+capacity()+' residents in town');
+ if(l.t==='mill')info.push(lots.filter(f=>f.t==='farm'&&D(f,l)<=radius(l)&&workplan().sites.get(f)?.hands).length+' staffed farms in reach');
+ if(w)info.push(Math.ceil(l.hp)+' / '+wallMax(l)+' HP · '+(l.mount||'Empty mount'));
+ if(spec)info.push((l.weapon||(l.t==='tower'?'Arrows':'Attack'))+' · '+spec[1]*n+' damage every '+spec[2]+'s');
+ if(!l.a&&(spec||radius({...l,rank:1})>0))info.push('Range '+radius(l));
+ if(info.length)add(info.join('<br>'),'readout');
+ if(can)add(upgradeText(l)+(n<3?(a?'<br>Next tier · +2 '+a.good+' with 1 more worker':spec?'<br>Next tier · '+spec[1]*(n+1)+' damage · +1.5 range':l.t==='house'?'<br>Next tier · 3 extra beds':''):''));
+ if(night)return;
+ if(can&&n<3)btn('detail','Upgrade · '+tierCost(l)+'g '+billText(supply(l.t,n)),()=>{upgrade(l);inspectLot(l)},true,level<(n===1?2:4));
+ if(w)btn('detail','Upgrade stretch',()=>improveRun(l));
+ if(l.t==='tower'||w)btn('detail','Refit',()=>{dismiss();refit(l)});
+ if(!l.a&&l.t!=='bridge')btn('detail','Move',()=>startMove(l));
+ if(a){
+  btn('detail','Staffing · '+({'-1':'Paused',0:'Auto',1:'First'}[l.priority||0]),()=>{snapshot();l.priority=l.priority===1?-1:l.priority===-1?0:1;villageRebuild();ui();inspectLot(l)});
+  btn('detail',l.t==='market'?'Trade & stores':'Stores',()=>stores())
+ }
 }
 function stores(page='Stores'){
  const d=panel3('Settlement'),p=workplan(),trade=p.made.gold>0;
@@ -1476,9 +1562,9 @@ function stores(page='Stores'){
    const n=k==='food'?p.net:p.made[k];
    html('<div class="stock"><strong>'+labelOf(k)+'</strong><b>'+town[k]+'</b><span>'+signed(n)+'</span><i style="width:'+100*town[k]/Math.max(1,...goods.map(g=>town[g]))+'%"></i></div>')
   }
-  html('<p>Food +'+p.made.food+' produced, −'+p.meals+' for homes and troops. Up to two residents move in each dawn for 2 food each if there’s room. Shortages pause growth.</p><p>Keep +'+income()+'g · Market +'+p.made.gold+'g · Carts up to '+totalCargo()+'g</p><small>'+(trade?'Market · 3 sales per day':'Trader · 1 sale per day · Markets improve prices')+'</small>');
-  for(const k of goods){
-   const buy=trade?5:8,sell=trade?3:1;
+  html('<p>Food +'+p.made.food+' produced, −'+p.meals+' for homes and troops. Up to two residents move in each dawn for 2 food each if there’s room. Shortages pause growth.</p><p>Keep +'+income()+'g · Market +'+p.made.gold+'g · Carts up to '+totalCargo()+'g</p><small>'+(trade?'Market · 3 sales per day':'Trade locked · Build a Market in Trades at Keep 2 and assign 3 workers')+'</small>');
+  if(trade)for(const k of goods){
+   const buy=5,sell=3;
    html('<div class="deal"><span>'+labelOf(k)+' ×5</span></div>');
    const row=d.lastChild;
    for(const take of [true,false]){
@@ -1525,7 +1611,7 @@ function icons(){
  for(let t of ['Guards','Pikes','Cavalry'])templates['red'+t]=bake(g=>soldier(g,t,true))
 }
 window.onresize=()=>{resize();$('tools').classList.toggle('scrollable',$('tools').scrollWidth>$('tools').clientWidth)};
-let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=54,level=1,hp=160,night=false,round=1,paused=false,speed=1,tab='Fortify',tool='wall',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
+let walls=[],lots=[],squads=[],foes=[],bolts=[],undo=[],coins=54,level=1,hp=160,night=false,round=1,paused=false,speed=1,tab='Fortify',tool='Inspect',chosen=0,fort,drag,hover,preview,over=false,spawn=0,waiting=0;
 const mid=w=>mix(w.a,w.b,.5),angle=w=>-Math.atan2(w.b.z-w.a.z,w.b.x-w.a.x),wall=w=>w.t==='wall'||w.t==='gate',at=(p,r,a)=>P(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r);
 function project(p,w){return mix(w.a,w.b,clamp(((p.x-w.a.x)*(w.b.x-w.a.x)+(p.z-w.a.z)*(w.b.z-w.a.z))/(D(w.a,w.b)**2||1),0,1))}
 const near=(p,w)=>D(p,project(p,w)),tower=p=>lots.find(l=>l.t==='tower'&&D(l,p)<2.4);
@@ -1586,8 +1672,8 @@ function rebuild(){
  for(let item of leaves)scene.remove(item.obj);
  leaves=[];renderer.shadowMap.needsUpdate=true;
  if(fort){scene.remove(fort);fort.geometry.dispose()}
- fort=bake(g=>{
-  castleArt(g);roadwork(g);
+ paintKeep();fort=bake(g=>{
+  roadwork(g);
   for(let l of lots){const m=group(g,l.x,0,l.z);if(l.t==='tower'){
     const lift=deckHeight(l)-5;
     const upper=group(m,0,lift,0);renderLot(upper,l);
@@ -1652,29 +1738,65 @@ const regions=[
  ['Red Ridge',-84,-14,12,'tower',4],['Beacon Hill',53,7,10,'tower',4],
  ['Old Fair',-7,62,12,'market',4]
 ].map(([name,x,z,r,t,gain])=>({name,x,z,r,t,gain,color:({woodcutter:'#306e47',quarry:'#a69984',farm:'#c4aa49',tower:'#a57245',market:'#b76150'})[t]}));
-function regionAt(p,t){return regions.find(a=>a.t===t&&D(a,p)<=a.r)}
-function atlasMenu(){
- const d=panel3('Valley survey');
- d.insertAdjacentHTML('beforeend','<p>Choose a site to centre the camera. Buildings clear scenery for free. Bonuses apply within the marked circles.</p>');
- for(const a of regions)btn('modal','<b>'+a.name+'</b>'+labelOf(a.t)+' +'+a.gain+' '+(trades[a.t]?.good||'range'),()=>{d.close();pan=P(a.x,a.z);targetSpan=55;survey=true;drawSurvey()});
- btn('modal',survey?'Hide sites':'Show all',()=>{survey=!survey;drawSurvey();d.close()},true);
- btn('modal','Close',()=>d.close())
+function richness(a,p){
+ const x=p.x-a.x,z=p.z-a.z;
+ if(Math.abs(x)>a.r*1.55||Math.abs(z)>a.r*1.55)return -1;
+ const bend=x+.24*z+2*Math.sin(.33*z+a.x);
+ return 1-Math.hypot(.91*bend,1.12*z)/a.r+.14*Math.sin(p.x*.36+p.z*.23)+.09*Math.cos(p.z*.51-p.x*.24)+.045*Math.sin(x*.88-z*.73)
 }
-const surveyLayer=group(scene);let survey=false;
+function regionAt(p,t){return regions.find(a=>a.t===t&&richness(a,p)>=0)}
+const resourceKeys={
+ woodcutter:['#00bd67','Timber · +3 wood'],farm:['#ffbf19','Fields · +4 food'],quarry:['#73cbff','Rock · +5 stone'],tower:['#e777ff','Heights · +4 range'],market:['#ff6242','Old Fair · +4 gold']
+};
+let survey=false,resource='all',heat=null,heatImage=null,heatKey='';
+function atlasMenu(){
+ if(night)return notice('Land layers are available in daylight');
+ survey=!survey;drawSurvey();mapDraw()
+}
 function drawSurvey(){
- surveyLayer.clear();if(night||watching)return;
- for(const a of regions)if(survey||a.t===tool){
-  const m=new T.Mesh(ringG,reachInk);m.scale.setScalar(a.r);m.rotation.x=-pi/2;m.position.set(a.x,.18,a.z);surveyLayer.add(m);
-  const badge=tradeSign(labelOf(a.t)+' +'+a.gain);badge.position.set(a.x,5,a.z);badge.scale.set(8,2.3,1);surveyLayer.add(badge)
+ const active=survey&&!night&&!watching;
+ $('survey').textContent=active?'Hide layers · B':'Land layers · B';
+ if(heat)heat.visible=active;
+ $('legend').hidden=!active;
+ if(!active)return;
+ $('legend').replaceChildren();
+ for(const [t,[color,title]] of Object.entries({all:['#f3e7cd','All bonuses'],...resourceKeys})){
+  btn('legend','<i style="background:'+color+'"></i>'+title,()=>{resource=t;drawSurvey();mapDraw()},t===resource)
  }
+ btn('legend',layer?'Hide production':'Show production',()=>{layer=!layer;overlay();drawSurvey()},layer);
+ if(heatKey===resource)return;
+ heatKey=resource;
+ if(!heat){
+  heatImage=document.createElement('canvas');heatImage.width=540;heatImage.height=360;
+  const map=new T.CanvasTexture(heatImage);map.encoding=T.sRGBEncoding;
+  heat=new T.Mesh(new T.PlaneGeometry(270,180),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}));
+  heat.rotation.x=-pi/2;heat.position.y=.15;scene.add(heat)
+ }
+ const ctx=heatImage.getContext('2d'),img=ctx.createImageData(540,360),data=img.data;
+ for(const a of regions){
+  if(resource!=='all'&&resource!==a.t)continue;
+  const rgb=parseInt(resourceKeys[a.t][0].slice(1),16);
+  for(let z=Math.max(-89,a.z-2*a.r);z<Math.min(90,a.z+2*a.r);z+=.5)for(let x=Math.max(-134,a.x-2*a.r);x<Math.min(135,a.x+2*a.r);x+=.5){
+   const p=P(x,z),v=richness(a,p);if(v<-.12||wet(p))continue;
+   const j=8*((z+90)*540+x+135),alpha=v<0?60*(1+v/.12):114+Math.min(v,1)*80;
+   if(alpha<=data[j+3])continue;
+   data[j]=rgb>>16;data[j+1]=rgb>>8&255;data[j+2]=rgb&255;data[j+3]=alpha
+  }
+ }
+ ctx.putImageData(img,0,0);heat.material.map.needsUpdate=true
 }
 function wilds(){
  for(const a of regions){
   const points=[];
   let key='';
-  for(let i=0;i<(a.t==='woodcutter'?66:31);i++){
-   const j=i*2.39996+.17*Math.sin(i*79+a.z),dist=a.r*Math.sqrt((i+.5)/(a.t==='woodcutter'?66:31))*(.89+.16*Math.sin(j*3)),p=at(a,dist,j);
-   if(wet(p)||paved[id(p)]||lots.some(l=>D(l,p)<4.6)||walls.some(w=>near(p,w)<2.6))continue;
+  let seed=1711+a.x*19+a.z*137;
+  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  const forest=a.t==='woodcutter';
+  const candidates=Array.from({length:Math.round(a.r*a.r*(forest?1.36:.64))},()=>[rand()*pi*2,rand()**.5*a.r*1.45,rand()]);
+  for(const [i,[j,d,chance]] of candidates.entries()){
+   const p=at(a,d,j),v=richness(a,p);
+   if(v<-.08||chance>.62+v*.5+.18*Math.sin(p.x*.68+p.z*.48)||points.some(o=>D(o.p,p)<(forest?2.15:1.85)))continue;
+   if(Math.abs(p.x-riverX(p.z))<5||paved[id(p)]||roads.some(path=>path.some((q,k)=>k&&near(p,{a:path[k-1],b:q})<(forest?3.6:2.8)))||lots.some(l=>D(l,p)<catalogue[l.t].footprint+1.7)||walls.some(w=>near(p,w)<2.7))continue;
    points.push({i,j,p});key+=i+','
   }
   if(a.key===key)continue;
@@ -1682,15 +1804,18 @@ function wilds(){
   a.key=key;a.mesh=bake(g=>{
   for(const {i,j,p} of points){
    const o=group(g,p.x,0,p.z);o.rotation.y=j;
-   cyl(o,0,.018,0,a.t==='farm'?1.48:1.24,1.35,.022,7,a.t==='woodcutter'?'#79963f':a.t==='farm'?'#c3b454':'#a9a254');
-   const h=.58+.48*(1+Math.sin(i*47));
+   const h=.62+.38*(1+Math.sin(i*47));
    if(a.t==='woodcutter'){
     cyl(o,0,.8,0,.17,.26,1.7,6,'#714729');
+    if(i%4===0){
+     cyl(o,0,1.7*h,0,1.47*h,.64*h,1.53*h,7,'#497838');
+     cyl(o,0,2.87*h,0,.46*h,1.47*h,.82*h,7,'#87aa46');continue
+    }
     for(let k=0;k<3;k++)cyl(o,0,(1.8+k*.86)*h,0,.08,(1.35-k*.23)*h,2.17*h,7,(i%3===1?['#1d5547','#326d59','#52916a']:['#245646','#3e7750','#70a14c'])[k])
    }else if(a.t==='farm'){
     for(let k=-2;k<=2;k++)cyl(o,k*.19,.4,0,.1,.055,.78*h,5,k%2?'#f3c544':'#d69b2b').rotation.z=k*.13
    }else if(a.t==='market'){
-    if(i%3===0){box(o,0,.96,0,.13,1.9,.13,'#855732');box(o,.38,1.6,0,.7,.54,.12,'#b34132')}
+    for(let k=0;k<3;k++)cyl(o,k*.26,.18,0,.16,.08,.31*h,5,k===1?'#fff4bf':'#c26a56')
    }else{
     cyl(o,0,.26*h,0,.53*h,1.18*h,1.31*h,6,a.t==='tower'?'#b9774c':'#a79f92').rotation.z=.25
    }
@@ -1884,7 +2009,7 @@ function tick(dt){
   if(musicOn)chime(659,2,.42);const production=workplan(),gain=income()+production.made.gold;closeReport(gain);coins+=gain;round++;night=false;hp=Math.min(keepMax(),hp+bonus('chapel')*8+(has(4)?12:0));
   for(let s of squads)for(let u of s.men)u.hp=u.max;
   for(let w of walls){w.hp=wallMax(w);w.reload=0}
-  spellClear();tradeEnd();siegeDawn();heroDawn();const arrivals=dawnTown(production);tab='Fortify';tool='wall';
+  spellClear();tradeEnd();siegeDawn();heroDawn();const arrivals=dawnTown(production);tab='Fortify';tool='Inspect';
   ui();if([4,8,13].includes(round))council();else save();
   notice((round===19?'Endless watch · Mastery unlocked (K) · ':round%6===1?'Captain defeated · ':'Dawn · ')+'+'+gain+'g · '+delivered+'g delivered · '+lost+'g lost'+(arrivals?' · +'+arrivals+(arrivals===1?' resident':' residents'):''))
  }
@@ -1921,25 +2046,6 @@ function upgrade(o){
 function populate(){
  prices.keep=fees[level+1]||0;
  for(let t of menu[tab]){
-  if(['Stores','Output','Plans','Inspect'].includes(t)){
-   btn('tools',t+'<em>'+({Stores:'Trade · L',Output:layer?'Hide · O':'Show · O',Plans:town.plans.length+' queued',Inspect:'Jobs · J'})[t]+'</em>',()=>{
-    if(t==='Inspect'){tool=t;ui()}else if(t==='Output'){layer=!layer;ui()}else stores(t)
-   },tool===t||t==='Output'&&layer);continue
-  }
-  if(t==='Design'){btn('tools','Mastery<em>'+(hp<keepMax()?'Repair keep':round>18?'Veterans':'Day 19')+'</em>',academy);btn('tools','Castle design<em>Style & wings</em>',courtMenu);continue}
-  if(t==='keep'){
-   const max=level===5,next=level+1,cost=fees[next],day=days[next];
-   const ready=!max&&round>=day&&coins>=cost&&!lacks(supply('keep'));
-   const detail=max?'Fully upgraded':round<day?'Day '+day+' · '+cost+'g':coins<cost?cost+'g · Need '+(cost-coins)+'g':cost+'g · '+(ready?'Ready':'Need '+lacks(supply('keep')));
-   const help=max?'Your central castle is fully upgraded.':'Upgrade your central castle to '+ranks[next]+' · +40 HP · +1 squad slot · '+detail;
-   btn('tools','<small>Central castle · Lv '+level+'</small>'+(max?'Grand castle':'Upgrade Keep · Lv '+next)+'<em>'+detail+(max?'':' · '+billText(supply('keep')))+'</em>',()=>{
-    if(!ready)return notice(help);
-    if(!paid(cost,supply('keep')))return;level++;hp+=40;rebuild();pan=P(0,2);tool='';ui();notice('Central castle upgraded · '+ranks[level])
-   },false,max);
-   const b=$('tools').lastChild;b.className='castleUpgrade'+(ready?' ready':'');b.title=help;
-   b.onpointerenter=()=>{$('hint').textContent=help};b.onpointerleave=()=>{$('hint').textContent=tips[tool]||'Choose a village building'};
-   continue
-  }
   let spell=spellBook[t],need=spell?.level||unlock[t]||1,limited=prices[t]&&!types.includes(t)&&!['keep','gate'].includes(t)&&!['moat','trench','wall','curve'].includes(t);
   let full=limited&&count(t)>=limit(t),locked=level<need;
   let price=spell?(used.has(t)?'Used':spell.cost+' ◆'):t==='Train'?'18g':t==='keep'&&level===5?'Max':prices[t]?prices[t]+'g'+(['wall','curve','trench','moat'].includes(t)?' / 6':''):'';
@@ -2013,9 +2119,9 @@ function refreshRanges(){
 function toggleRanges(){coverage.visible=!coverage.visible;$('ranges').classList.toggle('active',coverage.visible);refreshRanges();notice(coverage.visible?'Weapon & support ranges · R to hide':'Ranges hidden')}
 $('front').onclick=focusThreat;$('ranges').onclick=toggleRanges;
 $('speed').title='Change speed · X · 1× / 2× / 3× / ½×';
-for(const id of ['tabs','tools'])$(id).onwheel=e=>{const node=$(id);if(node.scrollWidth>node.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){node.scrollLeft+=e.deltaY;e.preventDefault()}};
+for(const id of ['actions','tabs','tools'])$(id).onwheel=e=>{const node=$(id);if(node.scrollWidth>node.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){node.scrollLeft+=e.deltaY;e.preventDefault()}};
 function mapDraw(){
- const c=ink;c.setTransform(4/3,0,0,4/3,180,120);c.fillStyle='#58774f';c.fillRect(-135,-90,270,180);for(const a of regions)dot(a,a.color,a.r);
+ const c=ink;c.setTransform(4/3,0,0,4/3,180,120);c.fillStyle='#58774f';c.fillRect(-135,-90,270,180);if(heat?.visible)c.drawImage(heatImage,-135,-90,270,180);
  function line(points,col,w){
   c.beginPath();for(let p of points)c.lineTo(p.x,p.z);c.strokeStyle=col;c.lineWidth=w;c.stroke()
  }
@@ -2046,7 +2152,7 @@ function mapDraw(){
 let timer,patrolStart;
 function notice(msg){$('toast').textContent=msg;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,3200)}
 let watching=false,previousCamera;
-function villageView(){
+function villageView(){dismiss();
  if(night&&!watching)return notice('Village view is available in daylight.');
  watching=!watching;drawSurvey();overlay();if(watching){coverage.userData.restore=coverage.visible;coverage.visible=false}else coverage.visible=coverage.userData.restore;drag=null;clearPreview();document.body.classList.toggle('watching',watching);
  if(watching){
@@ -2115,15 +2221,20 @@ function animateLife(time){
  villageRender(time)
 }
 function btn(node,text,fn,on=false,disabled=false){let b=document.createElement('button');b.innerHTML=text;b.onclick=fn;b.classList.toggle('active',on);b.disabled=disabled;$(node).append(b)}
-function ui(){positionFair();drawSurvey();allocation=null;overlay();heroRefresh();siegeReport();
+function ui(){dismiss();if(tool!=='Move'||!lots.includes(moving))moving=null;allocation=null;drawSurvey();overlay();heroRefresh();siegeReport();
  stats();clearPreview();patrolStart=null;
  let scroll=$('army').scrollTop;for(let n of ['tabs','tools','army'])$(n).replaceChildren();
  let maxSquads=cap();
  $('army').innerHTML='<small>Watch · '+squads.length+' / '+maxSquads+'</small>';
  squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+(s.hero?'<small>'+champions[s.hero.id].name+'</small>':'')+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chooseSquad(i)},chosen===i));
  $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move or post archers.</p>');
- for(let n of Object.keys(menu))btn('tabs',n,()=>{tab=n;tool=n==='Trades'?'Inspect':n==='Village'?'':menu[n][0];ui()},n===tab,night&&!['Orders','Powers'].includes(n));
- btn('tabs','Undo',back,false,!undo.length||night);
+ $('actions').replaceChildren();
+ for(const t of ['Inspect','Move','Upgrade','Refit','Remove'])btn('actions',({Inspect:'↖ Select',Move:'✥ Move',Upgrade:'↑ Upgrade',Refit:'⚒ Refit',Remove:'Remove'})[t],()=>{if(['Orders','Recruit','Powers'].includes(tab))tab='Fortify';tool=t;ui()},tool===t,night&&t!=='Inspect');
+ btn('actions','↶ Undo',back,false,!undo.length||night);
+ btn('actions','♜ Castle '+level,courtMenu,false,night);
+ btn('actions','Stores',()=>stores());btn('actions',layer?'Hide output':'Output',()=>{layer=!layer;ui()},layer,night);btn('actions','Plans'+(town.plans.length?' '+town.plans.length:''),()=>stores('Plans'));
+ btn('actions','Mastery',academy);
+ for(let n of ['Fortify','Village','Trades','Castle','Watch','Siege','Recruit','Orders','Powers'])btn('tabs',n==='Castle'?'Garden':n,()=>{tab=n;tool=n==='Orders'?'Hold':n==='Powers'?menu[n][0]:n==='Recruit'?'':'Inspect';ui()},n===tab,night&&!['Orders','Powers'].includes(n));
  populate();mapDraw();$('army').scrollTop=scroll;polish()
 }
 function snapshot(){if(undo.length>=40)undo.shift();undo.push({town:structuredClone(town),legacy:{...legacy},posts:squads.map(s=>[walls.indexOf(s.post),lots.indexOf(s.post)]),estate:structuredClone(estate),heroes:structuredClone(squads.map(s=>s.hero)),roads:structuredClone(roads),walls:structuredClone(walls),lots:structuredClone(lots),coins,level,hp,ranks:squads.map(s=>s.rank)})}
@@ -2212,12 +2323,13 @@ function order(e,p,t){
  if(t==='Patrol'&&!patrolStart){patrolStart=p;return notice('Now choose the second patrol point.')}
  if(s.post)release(s);for(let m of s.men)m.via=0;s.goal=p;s.order=t;s.post=post;s.other=patrolStart;ui()
 }
-function lotProblem(p){
- const r=catalogue[tool].footprint;
- if(invalid(p,r)||lots.some(l=>D(l,p)<r+catalogue[l.t].footprint)||walls.some(w=>near(p,w)<r+1&&(tool!=='tower'||w.t!=='wall')))return 'Choose clear ground.';
- if(count(tool)>=limit(tool))return 'Building limit reached.';
- if(lacks(supply(tool)))return 'Need '+billText(supply(tool))+' · Shift-click to queue';
- if(coins<prices[tool])return 'Need '+(prices[tool]-coins)+' more gold.'
+function lotProblem(p,old=null){
+ const t=old?.t||tool,r=catalogue[t].footprint;
+ if(invalid(p,r)||lots.some(l=>l!==old&&D(l,p)<r+catalogue[l.t].footprint)||walls.some(w=>near(p,w)<r+1&&(t!=='tower'||w.t!=='wall')))return 'Choose clear ground.';
+ if(old)return;
+ if(count(t)>=limit(t))return 'Building limit reached.';
+ if(lacks(supply(t)))return 'Need '+billText(supply(t))+' · Shift-click to queue';
+ if(coins<prices[t])return 'Need '+(prices[t]-coins)+' more gold.'
 }
 function wallProblem(arr){
  if(D(arr[0].a,arr.at(-1).b)<4.3)return 'Drag farther to build a section.';
@@ -2228,7 +2340,15 @@ function wallProblem(arr){
  }
  if(lacks(supply(tool,arr.length)))return 'Short of stone · L to trade';if(priceOf(arr)>coins)return 'Need '+(priceOf(arr)-coins)+' more gold.'
 }
-function place(e,p){if(tool==='Inspect'&&e.button===0)return inspectLot(pick(e));
+function atKeep(e){return [0,3,6,9].some(y=>D(ground(e,y),center)<(y>5?3:4.6))||Object.keys(estate.wings).some(k=>D(ground(e,2),wingPoint(+k))<2.7)}
+function place(e,p){
+ if(castleView){dismiss();return}
+ if(tool==='Move'&&!night){
+  if(e.button===2){tool='Inspect';ui();return}
+  return moving?relocate(destination(e,p)):startMove(pick(e))
+ }
+ if(e.button===0&&['Inspect','Upgrade','Refit'].includes(tool)&&!night&&!pick(e)&&atKeep(e))return courtMenu();
+ if(tool==='Inspect'&&e.button===0)return inspectLot(pick(e));
  if(tab==='Orders'&&e.button===0&&tool!=='Post'){
   const i=squads.findIndex((s,i)=>i!==chosen&&s.men.some(u=>u.hp>0&&D(u,ground(e,u.y+1))<1));
   if(i>=0)return chooseSquad(i)
@@ -2275,7 +2395,7 @@ function place(e,p){if(tool==='Inspect'&&e.button===0)return inspectLot(pick(e))
   if(e.shiftKey){
    if(town.plans.length>=12||town.plans.some(q=>D(q,p)<4))return notice('Queue full or site already planned');
    if(invalid(p,2))return notice('Choose a clear site');
-   snapshot();town.plans.push({x:p.x,z:p.z,t:tool,variant:houseStyle});layer=true;ui();return notice(labelOf(tool)+' queued · Trades → Plans')
+   snapshot();town.plans.push({x:p.x,z:p.z,t:tool,variant:houseStyle});layer=true;ui();return notice(labelOf(tool)+' queued · Open Plans')
   }
   const reason=lotProblem(p);if(reason)return notice(reason)
  }
@@ -2297,7 +2417,7 @@ const bonus=t=>lots.reduce((n,l)=>n+(l.t===t?rank(l):0),0);
 const cap=()=>level+1+housingSlots()+(ownsWing('Lodge')?2:0)+2*bonus('barracks')+bonus('garrison');
 tips.farm='Food and a gold cart at dawn · Requires workers and an open route';
 tips.house='Room for 3 more residents per tier · V cycles styles';
-tips.Inspect='Click a building to inspect it or manage workers';
+
 const limit=t=>catalogue[t]?.max[level-1]??Infinity;
 const radius=l=>(regionAt(l,'tower')&&l.t==='tower'?4:0)+(towerTypes[l.weapon]?.[0]||siege[l.t]?.[0]||({frost:11,tar:4,spikes:3,beacon:14,infirmary:13,granary:16,workshop:12,mill:15.5}[l.t]||0))+(rank(l)-1)*1.5+(has(3)&&l.t==='tower'?3:0);
 let auraLots=new Map();function aura3(p,t){let n=0;for(let l of auraLots.get(t)||[])if(D(p,l)<=radius(l))n=Math.max(n,rank(l));return n}
@@ -2561,7 +2681,7 @@ function clearPreview(){hover=null;if(preview){scene.remove(preview);preview.tra
 const ghost=new T.MeshBasicMaterial({color:0xffefae,transparent:true,opacity:.38,depthWrite:false});
 const badGhost=ghost.clone();badGhost.color.set('#ff503b');badGhost.opacity=.65;
 function show(e){
- clearPreview();if(watching||tab==='Recruit'||!tool)return;let p=ground(e);
+ clearPreview();if(castleView||watching||tab==='Recruit'||!tool)return;let p=ground(e);
  preview=group(scene);
  if(tool==='bridge'){
   const b=bridgePoint(p),reason=bridgeIssue(p),m=templates.bridge.clone();m.material=reason?badGhost:ghost;m.position.set(b.x,0,b.z);preview.add(m);$('hint').textContent=reason||'Build bridge · Both armies can cross';return
@@ -2581,7 +2701,14 @@ function show(e){
   const geo=new T.BufferGeometry().setFromPoints(pathPlan(p).map(a=>V(a.x,.22,a.z)));
   preview.add(new T.Line(geo,new T.LineBasicMaterial({color:0xffef98})));return
  }
- if(tool==='Inspect'){const l=pick(e);$('hint').textContent=l?labelOf(l.t)+' · Click to inspect':tips.Inspect;if(l)ringAt(l.a?mid(l):l,3);return}
+ if(tool==='Move'){
+  if(!moving){const l=pick(e);$('hint').textContent=moveIssue(l)||'Move '+labelOf(l.t);if(l&&!l.a)ringAt(l,3);return}
+  p=destination(e,p);const t=moving.t,reason=lotProblem(p,moving),extra=siteBonus({...moving,...p});
+  const m=(t==='house'?homeGhost[moving.variant||0]:templates[t]).clone();m.material=reason?badGhost:ghost;m.position.set(p.x,0,p.z);preview.add(m);
+  const reach=t==='market'?16:radius({...moving,...p});if(reach)ringAt(p,reach);
+  $('hint').textContent=reason||'Move '+labelOf(t)+' here · Free'+(extra?' · Site +'+extra:'')+' · Esc cancels';return
+ }
+ if(tool==='Inspect'){const l=pick(e);$('hint').textContent=l?labelOf(l.t)+' · Click to inspect':atKeep(e)?'Central castle · Preview upgrades':tips.Inspect;if(l)ringAt(l.a?mid(l):l,3);return}
  if(tab==='Powers'){ringAt(p,10);return}
  if(tool==='Remove'){const l=pick(e);$('hint').textContent=l?'Remove '+labelOf(l.t)+' · Refund '+Math.floor((l.paid||0)/2)+'g':tips.Remove}
  if(tool==='Refit'){let l=pick(e);if(l?.t==='tower')ringAt(l,radius(l));else if(l?.a&&wall(l)){ringAt(mid(l),l.mount?fittings[l.mount].range:2);$('hint').textContent=(l.mount||'Free mount')+' · Click to refit '+l.t}}
@@ -2599,9 +2726,10 @@ function show(e){
   const reason=lotProblem(p);$('hint').textContent=reason||labelOf(tool)+' · '+prices[tool]+'g · '+(coins-prices[tool])+'g left · Shift to queue'+(tool==='house'?' · V changes style':'');
   if(trades[tool]){
    const extra=siteBonus({...p,t:tool}),reach=tool==='bakery'?20:tool==='market'?16:0;
-   if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
+   if(!reason)$('hint').textContent=labelOf(tool)+' · '+trades[tool].job+' workers · '+(extra?'Site bonus +'+extra:trades[tool].tip)+(tool==='farm'&&Math.abs(p.x-riverX(p.z))<16.6?' · River cart +3g':'')+(isFinite(route(center,false).scores[id(p)])?'':' · Route blocked');
    if(reach)ringAt(p,reach)
   }
+  if(tool==='tower'&&!reason&&regionAt(p,'tower'))$('hint').textContent+=' · High ground +4 range';
   if(radius({...p,t:tool}))ringAt(p,radius({...p,t:tool}));let m=(tool==='house'?homeGhost[houseStyle]:templates[tool]).clone();m.material=reason?badGhost:ghost;m.position.set(p.x,0,p.z);preview.add(m)
  }else{
   let w=pick(e);
@@ -2645,11 +2773,12 @@ window.onkeydown=e=>{
  if(!e.repeat&&k==='b'){atlasMenu();return}
  if(!e.repeat&&k==='l'){stores();return}
  if(!night&&!e.repeat&&k==='o'){layer=!layer;ui();return}
- if(!night&&!e.repeat&&k==='j'){tab='Trades';tool='Inspect';ui();return}
+ if(!night&&!e.repeat&&k==='j'){tab='Fortify';tool='Inspect';ui();return}
  if(!e.repeat&&k==='k'){academy();return}
  if(!e.repeat&&k==='m'){mainMenu();return}
  if(!e.repeat&&k==='i'){statsMenu();return}
- if(k==='escape'){drag=null;tool='Hold';tab='Orders';ui()}
+ if(k==='escape'&&castleView){dismiss();return}
+ if(k==='escape'){drag=null;tool=night?'Hold':'Inspect';tab=night?'Orders':'Fortify';survey=false;ui()}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();back();return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(!e.repeat&&k==='f')focusThreat();
@@ -2668,7 +2797,7 @@ function popup(title,msg){
  $('modal').innerHTML='<h2>'+title+'</h2><p>'+msg+'</p>'+(over?'':'<button onclick="this.parentNode.close()">Continue</button>')+'<button onclick="restartPrompt()">New fort</button> <a href="./">Classic game</a>';
  $('modal').oncancel=e=>{if(over)e.preventDefault()};$('modal').showModal()
 }
-$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B opens the valley survey. Build bridges from Keep 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Castle → Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. L opens Stores for trade, staffing and forecasts. W is wood, S stone and F food. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. The Castle tab offers wings, styles and tower refits. Post a squad on a connected tower to move along the wall.</p><p>Build a tower near the western wall and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep in Village from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
+$('help').onclick=()=>popup('Bracken Ford · Endless watch','Y opens the calendar, forecast and sound settings. Look for village invitations before nightfall. B toggles land bonuses. Build bridges from Keep 2. Both armies can cross. Shift-click with Path to remove roads. Improve walls and towers for higher firing positions. Refit equips walls and gates or reverses a drawbridge. Castle design adds an inner court.<p>A captain attacks every sixth raid. After raid 18, veteran damage grows automatically. Open Mastery (K) to keep improving your army, weapons and walls. F cycles fronts or jumps to the nearest threat. R shows ranges. X cycles speeds. Tab switches squads, Shift speeds up panning and Home resets the view. Press H for village view. L opens Stores for staffing and forecasts. Build and staff a Market in Trades to buy, sell and export goods. W is wood, S stone and F food. Use Trades to build workplaces. Press J to inspect, O for output and Shift-click to queue a building for dawn. The crest opens the village ledger. Build houses in Village, then press V to cycle styles. Click a selected squad again to centre it. Click the raid report to jump to a front. Drag the minimap frame or click to jump. M opens the menu and I opens stats. WASD pans, Q/E rotates and Space pauses. Red marks show incoming raids. Scout reports appear under the minimap.<p>From raids 3, 5, 7 and 9, expect sappers, rams, ladders and catapults respectively. Intercept siege crews before they reach your walls.</p><p>Select a squad and open Heroes to appoint a leader, equip them or use their power. Castle previews wings, styles and upgrades. Move relocates buildings for free during daylight. Esc cancels. Post a squad on a connected tower to move along the wall.</p><p>Build a tower on the western approach and protect a farm. Carts leave after 8 seconds, or up to 20 for farms marked at risk. Draw roads with P to speed up carts and squads by 50%. Looters appear on raid 3.</p><p>Upgrade the keep via Castle from days 3, 6, 10 and 14. Press U to improve structures and walls. Shift-click to upgrade all connected eligible walls at once. Hold Shift while hovering to see the cost. Tier II needs keep II, tier III needs keep IV.</p><p>Post archers or crossbows on towers and walls. Patrol takes two points. Right-click moves a squad. Open Powers during a raid to use focus.</p><p>Checkpoints restore your last daylight preparations on this browser. Guilds · '+(perks.map(i=>guilds[i][0]).join(', ')||'Choose on days 4, 8 and 13')+'</p>');
 function animate(u,dt){
  if(u.heading!=null){const diff=u.heading-u.mesh.rotation.y;u.mesh.rotation.y+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*18))}
  const y=u.y||(mud[id(u)]?.t==='moat'&&!bridgeAt(u)?-.45:0)||(riverDeck(u)||.06);
@@ -3149,10 +3278,10 @@ function courtyard(g){
 function castleArt(g){courtyard(g);
  const [name,dark,light,stone]=palettes[estate.style];
  const core=group(g);building(core,'keep',level);
- if(estate.style)core.traverse(o=>{
+ core.traverse(o=>{
   if(!o.isMesh)return;
   const hex=o.material.color.getHexString();
-  const tint=['145964','12636c'].includes(hex)?dark:['219294','46b2a9'].includes(hex)?light:['ead9b4','fff0c9'].includes(hex)?stone:null;
+  const tint=['145964','12636c','86342a','ba4730'].includes(hex)?dark:['219294','46b2a9','dc6938','f09a52'].includes(hex)?light:['ead9b4','fff0c9','fef0c9'].includes(hex)?stone:null;
   if(tint){if(!mats.has(tint))mats.set(tint,new T.MeshLambertMaterial({color:tint}));o.material=mats.get(tint)}
  });
  for(let side of [-1,1]){
@@ -3187,24 +3316,55 @@ function mountWeapon(g,l){
  if(l.weapon==='Bolts'){box(a,0,.7,0,.34,.35,3,'#623b24');box(a,0,.73,.65,3,.25,.25,'#a87545');box(a,0,1,.7,.12,.12,3,'#484348')}
  else{cyl(a,0,.96,0,.78,.53,1.25,9,'#46434b').rotation.x=.56;cyl(a,0,1.52,.34,.58,.58,.09,9,'#151b22').rotation.x=.56}
 }
+function paintKeep(draft=estate,tier=level){
+ const old=estate,n=level;
+ try{
+  estate=draft;level=tier;
+  const m=bake(g=>castleArt(g));
+  if(keepMesh){scene.remove(keepMesh);keepMesh.geometry.dispose()}
+  keepMesh=m;scene.add(m);renderer.shadowMap.needsUpdate=true
+ }finally{estate=old;level=n}
+}
 function courtMenu(){
- const m=$('modal');m.innerHTML='<small>Castle works · '+coins+'g</small><h2>'+ranks[level]+'</h2><p>Choose a roof and stone finish. Changes are free.</p>';
- const action=(label,fn,selected=false,disabled=false)=>btn('modal',label,()=>{snapshot();fn();rebuild();ui();courtMenu()},selected,disabled);
- if(estate.bailey)m.insertAdjacentHTML('beforeend','<p>Inner court · +80 keep HP and +4 range</p>');
- else btn('modal',level<3?'Inner court · Keep 3':'Inner court · 40g · 12 stone · +80 HP & +4 range',()=>{
-  if(!paid(40,{stone:12}))return;estate.bailey=true;hp+=80;rebuild();ui();courtMenu()
- },false,level<3||coins<40||town.stone<12);
- palettes.forEach(([n],i)=>action(n,()=>estate.style=i,i===estate.style));
- for(let side of [-1,1]){
-  const wing=estate.wings[side],p=wingPoint(side);
-  const blocked=lots.some(l=>D(l,p)<6)||walls.some(w=>near(p,w)<3.3);
-  const need=side<0?2:3;
-  m.insertAdjacentHTML('beforeend','<p><b>'+(side<0?'West':'East')+' wing · '+(wing|| (level<need?'Keep '+need:blocked?'Clear space beside keep':'32 gold'))+'</b></p>');
-  if(wing){m.insertAdjacentHTML('beforeend',wingTypes[wing]);action('Dismantle · +16g',()=>{delete estate.wings[side];coins+=16},false,wing==='Lodge'&&squads.length>cap()-2)}
-  else if(level>=need&&!blocked)for(let [t,desc] of Object.entries(wingTypes))if(!ownsWing(t))action(t+' · '+desc,()=>{estate.wings[side]=t;coins-=32},false,coins<32)
+ if(night)return;
+ if(!castleView){
+  tool='Inspect';tab='Village';ui();zoomPin=null;
+  castleView={pan:{...pan},span:targetSpan,yaw:targetYaw};
+  pan=P(2,-3);targetSpan=30;targetYaw=.37
  }
- m.insertAdjacentHTML('beforeend','<p>Use Castle → Refit on a tower to change its weapon. Drag a moat across the end of a lowered bridge to dig beneath it.</p>');
- btn('modal','Done',()=>m.close(),true);m.oncancel=null;if(!m.open)m.showModal()
+ document.body.classList.add('designing');
+ const add=drawer(ranks[level],'Central castle · Level '+level+' / 5');
+ add(Math.ceil(hp)+' / '+keepMax()+' HP · +'+income()+'g per dawn','readout');
+ const d=$('detail');
+ d.insertAdjacentHTML('beforeend','<div id=previewInfo></div><div id=commitKeep></div>');
+ function preview(name,desc,change,cost=0,bill={},lock='',tier=level){
+  const draft=structuredClone(estate);change(draft);paintKeep(draft,tier);
+  $('previewInfo').innerHTML='<small>Preview · '+name+'</small><p>'+desc+'</p>';
+  $('commitKeep').replaceChildren();
+  const reason=lock||(coins<cost?'Need '+(cost-coins)+'g':lacks(bill)?'Need '+lacks(bill):'');
+  btn('commitKeep',reason||'Apply '+(cost? (cost>0?'−':'+')+Math.abs(cost)+'g '+billText(bill):'free'),()=>{
+   if(reason||night||!castleView||!paid(cost,bill))return;
+   hp+=40*(tier-level)+(draft.bailey&&!estate.bailey?80:0);
+   estate=draft;level=tier;dismiss();rebuild();ui();courtMenu()
+  },true,!!reason);
+  btn('commitKeep','Reset',courtMenu);d.scrollTop=0
+ }
+ add('Select a change to preview it on the map. Rotate with Q / E. Close to discard.');
+ if(level<5){
+  const n=level+1;
+  btn('detail','↑ '+ranks[n]+' · '+fees[n]+'g '+billText(supply('keep')),()=>preview(ranks[n],'+40 HP · +1 squad slot · Day '+days[n]+'<br>Unlocks '+Object.values(catalogue).filter(t=>t.need===n&&t.name).map(t=>t.name).join(', '),()=>{},fees[n],supply('keep'),round<days[n]?'Available day '+days[n]:'',n))
+ }
+ if(!estate.bailey)btn('detail','Inner court · 40g 12S',()=>preview('Inner court','+80 HP and +4 range',a=>a.bailey=true,40,{stone:12},level<3?'Requires Keep 3':''));
+ add('Roof & stone · Free');
+ palettes.forEach(([name,dark],i)=>btn('detail','<i style="background:'+dark+'"></i>'+name,()=>preview(name,'Roof, trim and stone finish',a=>a.style=i),i===estate.style));
+ for(const side of [-1,1]){
+  const wing=estate.wings[side],p=wingPoint(side),need=side<0?2:3;
+  const blocked=lots.some(l=>D(l,p)<6)||walls.some(w=>near(p,w)<3.3);
+  add((side<0?'West':'East')+' wing · '+(wing||'32g · Keep '+need));
+  if(wing){
+   add(wingTypes[wing]);btn('detail','Dismantle',()=>preview('Remove '+wing,'Recover 16 gold',a=>delete a.wings[side],-16,{},wing==='Lodge'&&squads.length>cap()-2?'Watch needs Lodge':''))
+  }else for(const [t,desc] of Object.entries(wingTypes))if(!ownsWing(t))btn('detail',t,()=>preview(t,desc,a=>a.wings[side]=t,32,{},level<need?'Requires Keep '+need:blocked?'Clear space beside keep':''))
+ }
 }
 function refit(l){
  if(l?.t!=='tower')return outfit(l);
@@ -3535,17 +3695,7 @@ function villageRender(){
   batch.setMatrixAt(batch.count++,temp.matrix)
  }
  const shadow=g=>cyl(g,0,0,0,.4,.4,.012,8,'#65602f');
- if(fair.visible){
-  const angle=fair.rotation.y;
-  for(let i=0;i<4;i++){
-   const x=i-1.5,z=i===1?-.1:1.94+.18*Math.sin(t+i);
-   stamp('guest'+i,g=>{
-    cyl(g,0,.47,0,.21,.37,.89,7,['#416896','#916636','#346d47','#a5342f'][i]);
-    cyl(g,0,1.04,0,.23,.22,.39,8,'#efb17d');cyl(g,0,1.24,0,.25,.26,.19,7,'#623e25')
-   },fair.position.x+x*Math.cos(angle)+z*Math.sin(angle),.04,fair.position.z-x*Math.sin(angle)+z*Math.cos(angle),angle,.06*Math.sin(t*2+i))
-  }
- }
- for(let [i,a] of h.people.entries()){
+  for(let [i,a] of h.people.entries()){
   if(a.hidden)continue;
   const field=a.farm&&a.wait>0&&a.index===1;
   const lean=field?.34+.32*Math.sin(t*5):night?.16:0,step=Math.sin(a.step),y=riverDeck(a)||.12;
@@ -3756,35 +3906,6 @@ function scoreTick(){
  if(i%8!==6)chime(key*Math.pow(2,scale[note]/12),1.4,.16);
  if(i===17&&!night&&calendar().s!==3)chime(1680,.28,.055,1.56);
  if(calendar().weather==='Showers')chime(980+Math.random()*350,.08,.038,.57)
-}
-
-// The fair is scenery. It moves out of the way of construction and never occupies a plot.
-const fair=group(scene),booth=bake(g=>{
- const oak='#865236';
- for(const x of [-1.44,1.44])for(const z of [-.79,.79])box(g,x,1.22,z,.12,2.48,.12,oak);
- for(let i=-4;i<=4;i++){
-  const x=i*.4,c=i%2?'#f4dd98':'#b33b38';
-  for(const side of [-1,1])box(g,x,2.62,.59*side,.405,.1,1.37,c).rotation.x=side*.44;
-  box(g,x,2.21,1.21,.4,.29,.12,c);
-  box(g,x,.6,.8,.39,1,.64,oak);
-  cyl(g,x,1.22,.79,.17,.2,.31,7,['#df9c38','#85a348','#dd4e26'][(i+4)%3])
- }
- for(let i=0;i<3;i++)cyl(g,2,.49,i*.78-.78,.34,.42,.95,8,oak);
- for(let i=-3;i<=3;i++){
-  const x=i*.82,y=3.28+.075*i*i;
-  box(g,x,y,0,.88,.05,.05,oak).rotation.z=.18*i;
-  cyl(g,x,y-.25,0,.33,.015,.55,3,i%2?'#11737b':'#f5b938')
- }
- for(const side of [-1,1])cyl(g,side*2.86,2.14,0,.06,.09,4.32,6,oak)
-});
-fair.add(booth);
-function positionFair(){
- fair.visible=false;if(night||!occasion())return;
- for(let i=0;i<16;i++){
-  const p=at(center,i<8?10:15,-.99+(i%8)*pi/4);
-  if(invalid(p,2.7)||paved[id(p)]||lots.some(l=>D(l,p)<6)||walls.some(w=>near(p,w)<4))continue;
-  fair.position.set(p.x,0,p.z);fair.rotation.y=Math.atan2(-p.x,-p.z);fair.visible=true;break
- }
 }
 
 icons();const homeGhost=[0,1,2,3].map(variant=>bake(g=>houseModel(g,{variant})));resize();renderer.shadowMap.autoUpdate=false;initial();ui();if(choosing)council();$('fatal').remove();requestAnimationFrame(frame)
