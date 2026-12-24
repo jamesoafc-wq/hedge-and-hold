@@ -264,20 +264,52 @@ button,input,select,#sheet,.bar,#panel,#fixture,#tools,#toast,#finder{border-rad
   }
   function mosaic(b,r,c){return b.pattern===1?r%4===1:b.pattern===2?(r+Math.abs(c%10-5))%6===0:b.pattern===3?(Math.floor(c/2)+Math.floor(r/2))%2===0:false}
   function quadrant(b){
-    const g=new T.Group(),{box,line,bake}=kit(),seats=g.userData.seats=[],sx=Math.sign(b.x),sz=Math.sign(b.z),trim=S.trim||cream,main=S.color,rail=0x253b48,
-    n=b.variant==='compact'?5:b.variant==='deep'?9:7,roof=b.addons.includes('roof')&&viewFloor===-1,
-    pt=(r,a,y)=>({x:sx*((9+r)*Math.cos(a)-9),z:sz*((5+r)*Math.sin(a)-7),y}),
+    const g=new T.Group(),{box,line,bake,piece}=kit(),seats=g.userData.seats=[],sx=Math.sign(b.x),sz=Math.sign(b.z),trim=S.trim||cream,main=S.color,rail=0x253b48,
+    rows=b.variant==='compact'?5:b.variant==='deep'?9:7,count=b.addons.includes('third')?3:b.addons.includes('upper')?2:1,covered=b.addons.includes('roof')&&viewFloor===-1,
+    point=(r,a,y)=>({x:sx*((9+r)*Math.cos(a)-9),z:sz*((5+r)*Math.sin(a)-7),y}),
     draw=(c,p,w,h,d,rot)=>box(c,p.x,p.y,p.z,w,h,d,0,rot),
     beam=(c,p,q,d)=>line(c,p.x,p.y,p.z,q.x,q.y,q.z,d),
-    path=[{x:sx*4,y:.13,z:sz*7.2}],arc=Math.PI/40;
-    for(let i=0;i<12;i++){
-      let h=(.17+.38*(n-1))*(i+1)/12,p={x:sx*(4-i*.055),z:sz*(6.8-i*.361),y:h};
-      draw(0xadb5b5,{...p,y:h/2},1.5,h,.4,0);path.push(p)
+    arc=Math.PI/40;
+    function panel(a,b,c,d,col){
+      piece({attributes:{position:{array:[a,b,c,d].flatMap(p=>[p.x,p.y,p.z])}},index:{array:[0,1,2,2,3,0,0,2,1,2,0,3]}},col,0,0,0,1,1,1)
     }
-    for(let s of [-1,1])beam(rail,{x:sx*(4+s*.72),z:sz*6.9,y:1},{x:sx*(3.4+s*.72),z:sz*2.8,y:.38*n+.78},.089);
-    for(let i=n-1;i>=0;i--)path.push(pt((i+.5)*8.65/n,10*arc,.17+.38*i));
+    function profile(c,t){
+ let f=count-1;
+ if(!c?.roof||c.f!==f)c={kind:'flat',type:'grand',reach:b.fullCover};
+ let rows=(c.type==='grand'?8:c.type==='terrace'?5:7)+(c.variant==='compact'?-2:c.variant==='deep'?1:0);
+ let top=Math.min(2.92,(f?Math.max(4,rows-2):rows)*(!f&&c.type==='terrace'?.31:c.type==='grand'?.424:.39));
+ let ceiling=.13+Math.max(top+2.29,(f?2.96:Math.max(2.64,top+.11))+(!f&&c.boxes?2.22:.76)),z=-5+9.79*t;
+ return [10-(9.79+(c.reach?2*f+.24:-1.1))*t,ceiling+(c.join&&!c.boxes?4.12-ceiling:0)*Math.max(0,(1-z)/6)**2+(c.kind==='arch'?Math.sqrt(Math.max(0,1-(z/5)**2))*1.89:c.kind==='sail'?1.95*((z+5)/10)**1.55:.078*(z+5))]
+}
+    let access=[{x:sx*4,y:.13,z:sz*7.2}];
+    for(let tier=0;tier<count&&(viewFloor<0||tier<=viewFloor);tier++){
+    let base=4*tier,offset=2*tier,n=tier?Math.max(4,rows-2):rows,roof=covered&&tier===count-1,
+    pt=(r,a,y)=>point(r+offset,a,y+base),
+    edge=(j,y)=>({x:sx*((18+offset)*Math.min(1,(20-j)/10)-9),z:sz*((14+offset)*Math.min(1,j/10)-7),y:y+base}),
+    door=b.cornerDoors?.[tier],path=door?[{x:door.x-b.x,z:door.z-b.z,y:base+.14}]:access.slice();
+    if(tier&&!door){
+     let start=path.at(-1);
+     for(let i=1;i<=9;i++){
+      let p={x:sx*(4+offset),z:sz*(3.4+offset+i*.36),y:start.y+(base+.14-start.y)*i/9};
+      draw(rail,{...p,y:p.y-.12},1.3,.24,.44,0);path.push(p)
+     }
+    }
+    {
+    for(let i=0;i<12;i++){
+      let h=(.17+.38*(n-1))*(i+1)/12,p={x:sx*(4+offset-i*.055),z:sz*(6.8+offset-i*.361),y:h+base};
+      draw(0xadb5b5,{...p,y:base+h/2},1.5,h,.4,0);path.push(p)
+    }
+    for(let s of [-1,1])beam(rail,{x:sx*(4+offset+s*.72),z:sz*(6.9+offset),y:base+1},{x:sx*(3.4+offset+s*.72),z:sz*(2.8+offset),y:base+.38*n+.78},.089);
+    }access=path.slice();let approach=path.length;for(let i=n-1;i>=0;i--)path.push(pt((i+.5)*8.65/n,10*arc,.17+.38*i));
     for(let j=0;j<20;j++){
       let a=(j+.5)*arc;
+      panel(pt(8.4,j*arc,.04),edge(j,.04),edge(j+1,.04),pt(8.4,(j+1)*arc,.04),0x929fa2);
+      if(j!==7&&j!==12){
+        panel(edge(j,0),edge(j+1,0),edge(j+1,3.88),edge(j,3.88),0x385361);
+        beam(main,edge(j,3.77),edge(j+1,3.77),.35);
+        beam(trim,edge(j,3.55),edge(j+1,3.55),.09);
+      }
+      beam(rail,edge(j,0),edge(j,4),.13);
       function strip(c,r,y,h,d,scale=1){
        let p=pt(r,j*arc,y),q=pt(r,(j+1)*arc,y),rot=Math.atan2(p.z-q.z,q.x-p.x);
        draw(c,pt(r,a,y),(Math.hypot(q.x-p.x,q.z-p.z)+.07)*scale,h,d,rot);return rot
@@ -288,25 +320,30 @@ button,input,select,#sheet,.bar,#panel,#fixture,#tools,#toast,#finder{border-rad
         const tone=mosaic(b,i,j)?trim:main;
         draw(tone,pt(r,a,y+.27),.53,.14,.45,rot);
         draw(tone,pt(r+.21,a,y+.5),.54,.49,.11,rot);
-        let p=pt(r,a,y+.42),route=path.slice(0,n-i+1);
+        let p=pt(r,a,y+.42),route=path.slice(0,approach+n-i);
         for(let k=10;k!==j;k+=Math.sign(j-k))route.push(pt(r,(k+.5)*arc,y));
-        seats.push({...p,tier:0,standing:false,r:Math.atan2(-sx*Math.cos(a),-sz*Math.sin(a)),route:[...route,p]})
+        seats.push({...p,tier,standing:false,r:Math.atan2(-sx*Math.cos(a),-sz*Math.sin(a)),route:[...route,p]})
       }
       if(j!==9&&j!==10)strip(main,8.65,.38*n/2+.37,.38*n+.74,.17);
       if(j!==9&&j!==10)strip(trim,8.65,.38*n+.76,.09,.22);
       if(roof){
-        let h=n*.38+2.67,col=b.roofPaint==='club'?main:b.roofPaint==='ivory'?0xfff5db:0x76909b;
-        let start=b.fullCover?0:2;
-        for(let i=start;i<9;i++)strip(col,i+.48,h-.07*i,.17,1.14);
-        strip(main,start,h-.19,.42,.16);strip(trim,start,h+.04,.08,.21);
-        if(j%4===0||j===19){
-          beam(rail,pt(8.5,a,0),pt(8.5,a,h-.55),.18);
-          beam(rail,pt(8.5,a,h-1.25),pt(start,a,h-.23),.13);
-          beam(cream,pt(8.5,a,h-.44),pt(start,a,h+.09),.09)
+        let col=b.roofPaint==='club'?main:b.roofPaint==='ivory'?0xfff5db:0x76909b;
+        function canopy(k,t){
+          let mix=k/20,[r,h]=profile(b.neighbours?.[0],t),[u,y]=profile(b.neighbours?.[1],t);
+          return pt(r+(u-r)*mix-1,k*arc,h+(y-h)*mix)
         }
+        for(let k=0;k<10;k++){
+          let p=canopy(j,k/10),q=canopy(j,(k+1)/10);
+          panel(p,q,canopy(j+1,(k+1)/10),canopy(j+1,k/10),col);
+          if(j%4===0)beam(rail,p,q,.11)
+        }
+        let p=canopy(j,0),q=canopy(j+1,0);
+        panel(p,q,edge(j+1,4.1),edge(j,4.1),col);
+        beam(main,canopy(j,1),canopy(j+1,1),.36);
+        if(j%4===0)beam(rail,pt(9,j*arc,0),p,.18)
       }
     }
-    bake(g,'Corner bowl');return g
+    }bake(g,'Corner bowl');return g
   }
   function standModel(b){
     if(b.type==='corner')return quadrant(b);
@@ -1365,15 +1402,15 @@ function vehicle(x,z,r,id,bus,y=.15,brake=false){
  origin(x,y,z,r);
  const local=bus==='bus',wagon=id%4===1,mini=id%4===2,sport=id%4===3;
  const w=bus?2.46:mini?1.73:1.86,l=bus?local?7.56:8.38:mini?3.45:wagon?4.46:4.09;
- const col=bus?local?0xd53d30:0xf5f2e4:paint[id%paint.length],glass=0x253c4d;
- const trim=local?0xffd46c:S.color;
+ const col=bus?local?[0x327682,0x3e657a,0x49786c][id%3]:0xf5f2e4:paint[id%paint.length],glass=0x253c4d;
+ const trim=local?0xf0ecd4:S.color;
  if(bus){
   box(0,.91,0,w,1.41,l,col);
   box(0,1.93,0,w-.04,1.16,l-.05,glass);
   box(0,1.22,0,w+.02,.2,l+.02,trim);
   if(local){
-   box(0,2.55,0,w,.33,l,col);box(0,3.15,0,w-.04,.92,l-.02,glass);
-   box(0,3.67,0,w,.2,l,col);
+   box(0,2.55,0,w,.33,l,col);box(0,2.79,-.6,1.55,.2,3.8,0xdce4de);
+   box(0,.62,0,w+.02,.36,l+.02,trim);
    box(0,2.53,l/2+.03,2,.31,.075,ink);
    box(-.51,2.53,l/2+.08,.65,.13,.03,0xffc234);
    box(-w/2,1,2.3,.07,1.77,1.07,glass);
@@ -1383,7 +1420,7 @@ function vehicle(x,z,r,id,bus,y=.15,brake=false){
    for(let j=-1;j<=1;j++)box(0,.87,j*1.13,w+.03,.42,.05,0xa4afad);
    box(0,1.35,l/2,2.3,1.15,.09,glass)
   }
-  for(let j=-3;j<=3;j++)box(0,local?2.47:1.94,j*1.06,w,local?2.21:1.12,.083,local?col:ink)
+  for(let j=-3;j<=3;j++)box(0,1.94,j*1.06,w,1.12,.083,local?col:ink)
  }else{
   const h=wagon?1.05:sport?.87:.96,top=wagon?.67:sport?.44:.56;
   box(0,(h+.23)/2,0,w,h-.23,l,col);
@@ -1448,9 +1485,12 @@ function makeTrip(lot,slot,out){
   inside.push(pos(slot.x,slot.z));face=b.r+Math.atan2(-plan.east,-plan.south)
  }else{
   // Pull into the marked stop rather than blocking the through lane.
-  let stop=pos(plan.east*4.72,plan.south*2.79);
+  let stop=pos(plan.east*5.55,plan.south*3.55);
   face=b.r+Math.atan2(plan.south,-plan.east);
-  track[out?0:track.length-1]=stop
+  let sx=Math.sin(face),sz=Math.cos(face),n=out?1:-1;
+  let lead={x:stop.x+n*sx*3.5,z:stop.z+n*sz*3.5};
+  while(track.length>1&&dist(track[out?0:track.length-1],stop)<5.8)out?track.shift():track.pop();
+  if(out)track.unshift(stop,lead);else track.push(lead,stop)
  }
  // Back into the aisle before engaging forward drive. The reversing arc and
  // the route to the gate meet facing the same direction.
@@ -1532,6 +1572,7 @@ function syncTrips(m,changed){
    if(!s.count||s.car||!key||s.arrived!=null)continue;
    let elapsed=m.departing?1-m.rush:0;
    if(m.departing&&elapsed>s.due+.28)continue;
+   if(l.b.type==='bus'&&!m.departing){if(m.playing)s.arrived=now-1;continue}
    if(m.playing||m.departing||m.rush>s.wave*.43+.17){
     if(start(l,s,null,s.inbound.len,true)){
      Object.assign(s.car,{state:'parked',speed:0,until:time+.3,r:s.inbound.face??s.car.r});
@@ -1543,7 +1584,7 @@ function syncTrips(m,changed){
  // Reconcile late arrivals at the end of the pre-match window, including fast-forward.
  if(!demo&&!m.departing&&m.untilKick<=.78&&m.untilKick>=0){
    for(let l of lots)for(let s of l.plan.slots)if(s.count&&s.arrived==null){
-    if(!s.car)start(l,s,null,s.inbound.len,true);
+    if(l.b.type==='bus'){s.arrived=now;continue}if(!s.car)start(l,s,null,s.inbound.len,true);
     let a=s.car;
     if(a){let p=s.inbound;Object.assign(a,sample(p,p.len),{state:'parked',d:p.len,speed:0,wait:0,until:time+2.5,r:p.face??a.r});s.arrived=now}
    }
@@ -1551,7 +1592,7 @@ function syncTrips(m,changed){
  lastHours=now;
 }
 const straight=dir=>path([{x:-160*dir,z:90-1.83*dir},{x:160*dir,z:90-1.83*dir}]);
-function moveTraffic(dt,stats){
+let nextBus=0;function moveTraffic(dt,stats){
  const busy=clip(stats.traffic||0),leaving=!!stats.departing,live=!!stats.playing;
  const rush=live?1:clip(stats.rush||0),demand=stats.motorFans??Math.max(0,stats.attendance-80);
  const supply=lots.reduce((n,l)=>n+(l.b.type==='parking'?(l.b.addons?.includes('extra')?360:180):0),0);
@@ -1560,8 +1601,8 @@ function moveTraffic(dt,stats){
   const slots=lot.plan.slots,t=lot.b.type,bus=t==='bus',coach=t==='coachpark';
   lot.next-=dt;lot.release-=dt;
   if(!leaving&&rush>0&&(bus&&live||!live&&stats.untilKick>.78||demo)&&lot.next<=0&&cars.length<640){
-   const slot=slots.find(s=>s.count&&!s.car&&rush>=s.wave*.43&&(!live&&s.arrived==null||bus&&live&&s.arrived!=null&&S.match.minute>=46));if(slot&&bus&&slot.arrived!=null)slot.pickup=true;
-   if(slot&&start(lot,slot))lot.next=bus?7:1.18+busy*.2
+   const slot=slots.find(s=>s.count&&!s.car&&rush>=s.wave*.43&&(!live&&s.arrived==null||bus&&live&&s.arrived!=null&&S.match.minute>=46+Math.floor(s.wave*32)));
+   if(slot&&(!bus||time>=nextBus)&&start(lot,slot)){if(bus){nextBus=time+4+serial%4;if(live)slot.pickup=true}lot.next=bus?7:1.18+busy*.2}
   }
   const ready=slots.filter(s=>s.car?.state==='parked'&&s.car.until<=time&&(!rush||bus&&!s.pickup&&!leaving&&time>s.car.until+1||leaving&&1-rush>=Math.max(s.boarding||0,s.due+.18))).sort((a,b)=>a.outbound.len-b.outbound.len);
   if(ready.length&&lot.release<=0&&
@@ -1601,7 +1642,7 @@ function moveTraffic(dt,stats){
   const loc=sample(p,a.d);
   a.x=loc.x;a.z=loc.z;a.bearing=loc.r;
   let target=loc.r+(a.d<p.reverse?PI:0);
-  if(a.state==='in'&&remaining<1&&a.lot.b.type!=='bus')target=p.face;
+  if(a.state==='in'&&remaining<1)target=p.face;
   a.r+=Math.atan2(Math.sin(target-a.r),Math.cos(target-a.r))*Math.min(1,dt*9);
   if(a.d>=p.len-.01){
    if(a.state==='in'){
@@ -2150,8 +2191,16 @@ const tiles=new Map(),live=new Set(),dx=[0,2,0,-2],dz=[-2,0,2,0],privateKind=k=>
 const snapTile=x=>2*Math.floor((x+1e-6)/2)+1;
 function side(b){return (6-Math.round(b.r/(Math.PI/2)))%4}
 function stepBack(b,f){return b.stacked?0:f*2}
-function bayConflict(b,f){let test={...b,addons:f===1?['upper']:['upper','third']};return S.buildings.some(c=>c!==b&&c!==moving&&tierClash(test,c))||[-5,-3,-1,1,3,5].some(x=>Array.from({length:f},(_,i)=>backCell(b,x,i,f)).some(Boolean))}
-function behindTier(b,x,z,f){let dx=x-b.x,dz=z-b.z,u=dx*Math.cos(b.r)-dz*Math.sin(b.r),d=-dx*Math.sin(b.r)-dz*Math.cos(b.r);return b.type!=='corner'&&stand(b.type)&&f<= (b.addons.includes('third')?2:b.addons.includes('upper')?1:0)&&Math.abs(u)<6&&d>-5&&d<5+stepBack(b,f)}
+function bayConflict(b,f){if(b.type==='corner')return S.buildings.some(t=>t.type==='room'?t.floor===f&&cornerZone(b,t.x,t.z,f):t!==moving&&tierClash({...b,addons:f===1?['upper']:['upper','third']},t));let test={...b,addons:f===1?['upper']:['upper','third']};return S.buildings.some(c=>c!==b&&c!==moving&&tierClash(test,c))||[-5,-3,-1,1,3,5].some(x=>Array.from({length:f},(_,i)=>backCell(b,x,i,f)).some(Boolean))}
+function cornerZone(b,x,z,f){
+ let u=x*Math.sign(b.x)-30,w=z*Math.sign(b.z)-54;
+ return u>0&&w>0&&u<18+2*f&&w<14+2*f
+}
+function cornerEntry(b,t,i){
+ let sx=Math.sign(b.x),sz=Math.sign(b.z),f=t.floor;
+ return (t.x===sx*(49+2*f)&&i===(sx>0?3:1)&&Math.abs(t.z*sz-65-2*f)<=1)||(t.z===sz*(69+2*f)&&i===(sz>0?0:2)&&Math.abs(t.x*sx-43-2*f)<=1)
+}
+function behindTier(b,x,z,f){if(b.type==='corner')return f<=(b.addons.includes('third')?2:b.addons.includes('upper')?1:0)&&cornerZone(b,x,z,f);let dx=x-b.x,dz=z-b.z,u=dx*Math.cos(b.r)-dz*Math.sin(b.r),d=-dx*Math.sin(b.r)-dz*Math.cos(b.r);return b.type!=='corner'&&stand(b.type)&&f<= (b.addons.includes('third')?2:b.addons.includes('upper')?1:0)&&Math.abs(u)<6&&d>-5&&d<5+stepBack(b,f)}
 function landing(b,x,f){return backCell(b,x,stepBack(b,f)/2,f)}
 function backCell(b,x,i,f){let d=6+i*2+Number(Math.abs(b.z)===62);return at(snapTile(b.x+x*Math.cos(b.r)-d*Math.sin(b.r)),snapTile(b.z-x*Math.sin(b.r)-d*Math.cos(b.r)),f)}
 function linkTile(b,k){return b[k]==null?(k==='tunnel'&&b.autoPort!=null?landing(b,b.autoPort,0):null):landing(b,b[k]*3,0)}
@@ -2202,6 +2251,19 @@ for(let b of q){b.edges.forEach((e,i)=>{if(openEdge(e))visit(beside(b,i))});if(b
 }
 const hasCheck=S.buildings.some(b=>b.type==='gate'||live.has(b)&&(b.edges.some(isGate)||['scanner','ticket','cashier','widegate','member','fastgate'].includes(b.item)));
 for(let b of S.buildings)if(stand(b.type)){
+if(b.type==='corner'){
+ b.neighbours=[[43,48],[24,63]].map(([x,z])=>{
+ let c=S.buildings.find(c=>stand(c.type)&&c.x===Math.sign(b.x)*x&&c.z===Math.sign(b.z)*z);
+ if(!c)return null;
+ let f=c.addons.includes('third')?2:c.addons.includes('upper')?1:0;
+ return {f,kind:roofKind(c),reach:c.fullCover,roof:c.addons.includes('roof'),paint:c.roofPaint,join:[-5,-3,-1,1,3,5].some(x=>landing(c,x,f)),type:c.type,variant:c.variant,boxes:c.addons.includes('boxes')}
+});
+ b.cornerDoors=[0,1,2].map(f=>{
+ let t=[...live].find(t=>t.floor===f&&!privateKind(t.kind)&&t.edges.some((e,i)=>openEdge(e)&&cornerEntry(b,t,i)));
+ return t?{x:t.x,z:t.z}:null
+ });
+ b.inside=b.cornerDoors.map(Boolean);b.accessReady=b.inside.slice();continue
+}
 b.autoPort=null;
 if(b.type!=='corner'&&b.tunnel==null&&hasCheck){
  let xs=[-1,1,-3,3].filter(x=>b.playerTunnel==null||Math.abs(x-3*b.playerTunnel)>2.25);
@@ -2392,7 +2454,7 @@ function plan(){
    if(!p.route?.length)continue;
    let first=p.route[0],tag=[first.x,first.y,first.z].join('/');
    if(first.y<1&&b.tunnel!=null){let room=linkTile(b,"tunnel");if(room&&(!live.has(room)||privateKind(room.kind)||!openEdge(room.edges[side(b)])))continue}if(!routes.has(tag)){
-    let end=world(b,first);if(first.y<1&&linkTile(b,'tunnel')){let t=linkTile(b,'tunnel');end={x:t.x,z:t.z,y:.14}}if(first.y>3){let landingCell=landing(b,first.x,Math.round(first.y/4));if(landingCell)end={x:landingCell.x,z:landingCell.z,y:landingCell.floor*4+.14}}let base=j*2+routes.size;let a=approach(end,base,false,false),v=approach(end,base+1,false,true);
+    let end=world(b,first);if(first.y<1&&linkTile(b,'tunnel')){let t=linkTile(b,'tunnel');end={x:t.x,z:t.z,y:.14}}if(first.y>3&&b.type!=='corner'){let landingCell=landing(b,first.x,Math.round(first.y/4));if(landingCell)end={x:landingCell.x,z:landingCell.z,y:landingCell.floor*4+.14}}let base=j*2+routes.size;let a=approach(end,base,false,false),v=approach(end,base+1,false,true);
     routes.set(tag,[a||v,v||a])
    }
    let trip=routes.get(tag)[k%2];if(trip)slots.push({b,p,trip,rank:hash(j*1217+k+1)})
@@ -2537,7 +2599,7 @@ function roomPos(x,y){setRay(x,y);let p=ray.ray.intersectPlane(new T.Plane(new T
 let a=snapTile(p.x),b=snapTile(p.z),u=p.x-a,v=p.z-b,i=Math.abs(u)>Math.abs(v)?u<0?3:1:v<0?0:2;return {x:a,z:b,i,rim:Math.max(Math.abs(u),Math.abs(v))>.65}}
 function cancelStroke(){stroke=null;roomCursor='';clearGhost()}
 function startStroke(x,y){stroke=roomPos(x,y);roomPreview(true)}
-function tierHere(t,i){return S.buildings.find(b=>stand(b.type)&&side(b)===i&&t.floor>0&&b.addons.includes(t.floor===1?'upper':'third')&&[-5,-3,-1,1,3,5].some(x=>landing(b,x,t.floor)===t))}
+function tierHere(t,i){return S.buildings.find(b=>b.type==='corner'?t.floor>0&&b.addons.includes(t.floor===1?'upper':'third')&&cornerEntry(b,t,i):stand(b.type)&&side(b)===i&&t.floor>0&&b.addons.includes(t.floor===1?'upper':'third')&&[-5,-3,-1,1,3,5].some(x=>landing(b,x,t.floor)===t))}
 function tunnelSlots(c){
  let i=side(c),d=6+Number(Math.abs(c.z)===62);
  return [-3,-1,1,3].map(off=>{
@@ -2657,7 +2719,9 @@ while(guides.children.length)dispose(guides.children[0]);
 if(tab!=='studio')return;
 function mark(x,z,c,ring=false){let o=new T.Mesh(ring?new T.RingGeometry(.62,.78,20):new T.ConeGeometry(.43,.86,6),new T.MeshBasicMaterial({color:c,depthTest:false}));if(ring)o.rotation.x=-pi/2;else o.rotation.z=pi;o.position.set(x,level*4+(ring?.22:1.15),z);o.renderOrder=12;guides.add(o)}
 for(let b of S.buildings)if(stand(b.type)){
-if(b.type==='corner')continue;if(level&&b.addons.includes(level===1?'upper':'third')){
+if(b.type==='corner'){if(level<=(b.addons.includes('third')?2:b.addons.includes('upper')?1:0)){
+ for(let [x,z] of [[48+level*2,65+level*2],[43+level*2,68+level*2]])mark(Math.sign(b.x)*x,Math.sign(b.z)*z,b.inside[level]?0x96ee47:0xffb54b)
+}continue}if(level&&b.addons.includes(level===1?'upper':'third')){
 let x=b.indoorPort[level]||-1;mark(b.x+x*Math.cos(b.r)-(5.12+stepBack(b,level))*Math.sin(b.r),b.z-x*Math.sin(b.r)-(5.12+stepBack(b,level))*Math.cos(b.r),b.inside[level]?0x96ee47:0xffb54b)}
 else if(!level){
  if((pen==='portal'||pen==='playerPortal')&&(b.variant!=='compact'||b.addons.includes('upper')))for(let {x,z} of tunnelSlots(b)){
@@ -2680,7 +2744,7 @@ function roofKind(b){return b.roofStyle||(b.type==='grand'?'arch':b.type==='terr
 function bayAction(k,val,price){
 let b=selected;if(!b||price>S.cash&&price>0)return;
 remember();S.cash-=price;
-if(k==='run'){for(let c of roofRun(b)){if(!c.addons.includes('roof'))c.addons.push('roof');Object.assign(c,{roofStyle:roofKind(b),roofPaint:b.roofPaint,fullCover:b.fullCover,pattern:b.pattern})}}
+if(k==='fitCorner'){let c=b.neighbours.find(c=>c?.roof);if(c){b.roofPaint=c.paint;b.fullCover=c.reach;if(!b.addons.includes('roof'))b.addons.push('roof')}}else if(k==='run'){for(let c of roofRun(b)){if(!c.addons.includes('roof'))c.addons.push('roof');Object.assign(c,{roofStyle:roofKind(b),roofPaint:b.roofPaint,fullCover:b.fullCover,pattern:b.pattern})}}
 else if(['fullCover','roofPaint','pattern'].includes(k))b[k]=val;
 else if(k==='roofStyle'){b.roofStyle=val;if(!b.addons.includes('roof'))b.addons.push('roof')}
 else if(k==='removeRoof'){b.addons=b.addons.filter(t=>t!=='roof')}
@@ -2693,9 +2757,9 @@ function option(k,v,n,c,on,block=false){return btn(n+'<span class="price">'+(on?
 let run=b.type==='corner'?[]:roofRun(b).filter(c=>!c.addons.includes('roof')||roofKind(c)!==roofKind(b)||c.roofPaint!==b.roofPaint||!!c.fullCover!==!!b.fullCover||c.pattern!==b.pattern);
 let customise='<b class="option">Seat weave</b><div class="tabs">'+['Original','Hoops','Chevron','Checks'].map((n,i)=>option('pattern',i,n,0,(b.pattern||0)===i)).join('')+'</div>';
 if(has('roof'))customise+='<b class="option">Canopy reach</b><div class="tabs">'+option('fullCover',0,'Set back',0,!b.fullCover)+option('fullCover',1,'Flush to front',0,!!b.fullCover)+'</div><div class="tabs">'+['steel','club','ivory'].map((p,i)=>option('roofPaint',p,['Metal','Club','Ivory'][i],0,(b.roofPaint||'steel')===p)).join('')+'</div>'+(run.length?option('run',1,'Copy roof & seats to '+run.length+' adjacent bay'+(run.length===1?'':'s')+'',run.reduce((s,c)=>s+(c.addons.includes('roof')?400:2400),0),false):'');
-if(b.type==='corner')return '<h2>Corner quadrant</h2><small>'+baySize(b)+' seats · rear aisle</small>'+customise+'<div class="tabs">'+(has('roof')?option('removeRoof',0,'Remove roof',0,false):option('roofStyle','flat','Fan canopy',2400,false))+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>';
+if(b.type==='corner')return '<h2>Corner quadrant</h2><small>'+baySize(b)+' seats · '+tiers+' tiers</small><div class="tabs">'+option('upper',1,'Second tier',7600,has('upper'),bayConflict(b,1))+option('third',1,'Third tier',11900,has('third'),!has('upper')||bayConflict(b,2))+'</div><small>Build rooms against either square rear edge. Connect a door at the floor marker.</small>'+btn('Build behind corner','behindStand()')+customise+(b.neighbours?.some(c=>c?.roof)?option('fitCorner',1,'Match neighbouring canopy',has('roof')?0:2400,false):'')+'<div class="tabs">'+(has('roof')?option('removeRoof',0,'Remove roof',0,false):option('roofStyle','flat','Fan canopy',2400,false))+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>';
 return '<h2>'+D[b.type].label+'</h2><div class="sub">'+baySize(b)+' places · '+tiers+' tier'+(tiers===1?'':'s')+' · '+(b.variant||'standard')+'</div><div class="tabs">'+['compact','standard','deep'].map((v,i)=>option('variant',v,['Small','Regular','Deep'][i],Math.max(0,termCost(b.type,v)-termCost(b.type,b.variant)),(b.variant||'standard')===v,v==='compact'&&(b.tunnel!=null||b.playerTunnel!=null)&&tiers===1)).join('')+'</div><div class="tabs">'+['upper','third','boxes','sign'].map((t,i)=>option(t,1,['Second tier','Third tier','Boxes','Sponsor sign'][i],[7600,11900,5200,3300][i],has(t),t==='third'&&!has('upper')||!b.stacked&&(i===0&&bayConflict(b,1)||i===1&&bayConflict(b,2)))).join('')+'</div><b class="option">Roof profile</b><div class="tabs">'+['flat','arch','sail'].map((v,i)=>option('roofStyle',v,['Flat','Arched','Sail'][i],(has('roof')?400:2400)+i*350,has('roof')&&roofKind(b)===v)).join('')+(has('roof')?option('removeRoof',0,'Remove',0,false):'')+'</div>'+customise+'<small>'+(b.stacked?'Legacy vertical deck':(!has('upper')&&bayConflict(b,1)||has('upper')&&!has('third')&&bayConflict(b,2))?'Clear the upper floor behind this bay for a deeper deck.':'Each tier steps back 2 m. Rooms below replace support columns.')+'</small>'+['comfort','finish'].map((k,j)=>'<b class="option">'+(j?'Finish & barriers':b.type==='terrace'?'Terrace comfort':'Seat comfort')+'</b><div class="tabs">'+(j?['Steel','Club colours','Glass']:['Basic','Comfort','Luxury']).map((n,i)=>option(k,i,n,Math.max(0,i-(b[k]||0))*(j?1000:1250),(b[k]||0)===i)).join('')+'</div>').join('')+'<small>Comfort and finish improve demand. Boxes earn hospitality income.</small>'+accessSummary(b)+'<small>'+(canTunnel?'Fit tier access or a player tunnel in Interiors on G.':'Tunnels require regular depth or a second tier.')+'</small>'+'<div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>'}
-function behindStand(){let b=selected;cx=b.x-11*Math.sin(b.r);cz=b.z-11*Math.cos(b.r);span=40;tilt=1.18;level=0;openStudio('concourse')}
+function behindStand(){let b=selected;cx=b.type==='corner'?Math.sign(b.x)*49:b.x-11*Math.sin(b.r);cz=b.type==='corner'?Math.sign(b.z)*69:b.z-11*Math.cos(b.r);span=40;tilt=1.18;level=0;openStudio('concourse')}
 function refund(b){return Math.floor(.6*(stand(b.type)?termCost(b.type,b.variant):D[b.type].cost))}
 function entranceModel(b){let g=new THREE.Group();function part(w,h,d,x,y,z,c){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,z);o.castShadow=true;g.add(o)}
 for(let x of [-2.6,2.6]){part(.5,3.5,.6,x,1.75,0,0x374755);part(.3,3.25,.12,x,1.6,.36,S.trim)}part(6,1,1.7,0,3.6,0,S.color);part(6.1,.14,1.82,0,4.1,0,S.trim);part(5.8,.2,3.9,0,.1,0,0x96958c);part(1.8,2.6,2.2,1.55,1.35,0,0xd8d8c6);part(1.7,1,.1,1.55,1.88,1.12,0x355467);
@@ -3000,7 +3064,7 @@ function setRay(x,y){ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},
 function tierClash(a,b){
  if(!stand(a.type)||a.stacked||!a.addons.includes('upper')||['room','path','road','plaza','parking','coachpark','bus','gate','staffgate'].includes(b.type))return false;
  let h=a.addons.includes('third')?4:2,[w,d]=dims(b),x=a.x-(5+h/2)*Math.sin(a.r),z=a.z-(5+h/2)*Math.cos(a.r);
- return Math.abs(x-b.x)<(w+(Math.abs(Math.sin(a.r))>.5?h:12))/2-.01&&Math.abs(z-b.z)<(d+(Math.abs(Math.sin(a.r))>.5?12:h))/2-.01
+ if(a.type==='corner')return cornerZone(a,b.x-Math.sign(a.x)*(w/2-.1),b.z-Math.sign(a.z)*(d/2-.1),h/2);return Math.abs(x-b.x)<(w+(Math.abs(Math.sin(a.r))>.5?h:12))/2-.01&&Math.abs(z-b.z)<(d+(Math.abs(Math.sin(a.r))>.5?12:h))/2-.01
 }
 function overlaps(a,b){let [w,d]=dims(a),[u,v]=dims(b);return Math.abs(a.x-b.x)<(w+u)/2-.01&&Math.abs(a.z-b.z)<(d+v)/2-.01}
 function candidate(p){
