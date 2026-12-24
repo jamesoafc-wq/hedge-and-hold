@@ -3,7 +3,7 @@
 *{box-sizing:border-box}body{margin:0;background:#76984c;color:#192f32;font:14px/1.38 system-ui,sans-serif;overflow:hidden;--ink:#102d30;--lime:#d4f477;--paper:#fffbed;--shadow:0 6px 25px #10282030,0 2px 3px #10282030}canvas{display:block;touch-action:none}button,input,select{font:inherit;color:inherit;border:0;border-radius:9px;padding:10px 13px;font-weight:650}button{cursor:pointer;background:#e6e8dc;transition:.15s;touch-action:manipulation}button:hover:not(:disabled){filter:brightness(1.09);transform:translateY(-1px);box-shadow:0 2px 5px #11262335}button:active{transform:scale(.97)}button:disabled{opacity:.48;cursor:default}h1,h2,h3,p{margin:0}h1{font:italic 1000 clamp(38px,4vw,66px)/1 Arial,sans-serif;letter-spacing:-.075em}h2{font-size:24px;line-height:1.1;letter-spacing:-1px}h3{font-size:17px;margin:14px 0 5px}small{font-size:12px;color:#5f7069;display:block}label,.k{font-size:10px;font-weight:850;text-transform:uppercase;letter-spacing:1.35px;display:block}input,select{background:#f6f5e9;border:1px solid #cad2c3;width:100%;margin:5px 0 12px;font-size:16px}input[type=range]{padding:0}input[type=color]{height:37px;padding:3px;cursor:pointer}#creator{position:fixed;inset:0;display:flex;align-items:center;padding:4vw;background:linear-gradient(90deg,#0b2a2e66,transparent 74%);overflow:auto}#sheet{width:min(405px,92vw);background:var(--paper);border-radius:22px;box-shadow:var(--shadow);overflow:hidden;margin:auto 0}#brand{background:var(--ink);color:#fff9e7;padding:22px 25px;position:relative;border-bottom:5px solid var(--lime)}#brand .k{color:var(--lime);letter-spacing:3px;margin:6px 0 0 3px}#formbody{padding:20px 25px}#identity{display:flex;gap:15px;align-items:center;margin-bottom:17px}#preview{width:69px;flex:none}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.primary{background:var(--lime)!important;color:var(--ink)!important}.wide{width:100%;padding:13px}#start{background:var(--ink);color:white;display:flex;justify-content:space-between;margin-top:13px}.bar{position:fixed;display:flex;align-items:center;gap:5px;padding:6px;background:var(--ink);border-radius:14px;color:white;box-shadow:var(--shadow)}.bar button,.dark button{background:#ffffff12;color:inherit}.bar button.active,.selected{background:var(--lime)!important;color:var(--ink)!important}#hud{left:16px;top:16px;right:16px;padding:9px 12px;gap:10px}#hud b{font-size:16px;white-space:nowrap}#hud small,.dark small{color:#b7d0c6}.divider{border-left:1px solid #ffffff30;padding:0 10px 0 17px}#clubname{overflow:hidden;text-overflow:ellipsis;max-width:19vw;display:block}#nav{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap}#cam{right:16px;bottom:16px}#panel,#fixture,#tools,#toast,#caption{position:fixed;box-shadow:var(--shadow);border-radius:16px}#panel{left:16px;top:94px;width:min(362px,94vw);max-height:calc(100dvh - 190px);overflow:auto;background:var(--paper);padding:16px;scrollbar-width:thin}#panel p{margin:6px 0 10px}#panel button{padding:8px 10px;font-size:13px}#panel h2{margin:5px 0 13px}#panel .tabs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0}#panel .tabs button{font-size:12px;padding:7px 9px}#panel .row,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 0;border-bottom:1px solid #88918238}#panel .row small{font-weight:450}#panel table{width:100%;font-size:13px}#panel button.item{width:100%;display:flex;text-align:left;align-items:center;gap:9px;margin:5px 0;padding:10px;background:#ececdf}#panel button.item small{font-size:11px;margin-top:2px}#panel button.item b{margin-left:auto}#fixture{right:16px;top:94px;width:238px;background:var(--ink);color:white;padding:14px 16px}#fixture b{display:block;font-size:17px;margin:5px 0}#fixture .k{color:var(--lime)}#tools,#toast,#caption{left:50%;transform:translateX(-50%);bottom:88px;background:var(--paper);padding:8px 12px;text-align:center;max-width:95vw;width:max-content}#toast{top:99px;bottom:auto;background:#fff1bc;max-width:min(440px,85vw);pointer-events:none;font-weight:700;z-index:8}#caption{bottom:20px;left:auto;right:25px;transform:none;color:white;background:#102d30ef;padding:12px 18px}#tools button{padding:6px;margin-left:5px}#crest{width:40px;cursor:pointer}.warn{color:#ffc891}svg{display:block}#panel .close{float:right;border-radius:50%;width:32px;height:32px;padding:0} [hidden]{display:none!important}
 @media(max-width:1100px){#cam{bottom:80px;flex-direction:column}#hud{gap:5px}#hud button,#nav button{padding:9px}.divider{padding:0 6px}.lite{display:none}#hud b{font-size:14px}}
 @media(max-width:810px){#hud{flex-wrap:wrap;top:5px;left:5px;right:5px}#fixture{top:125px;right:5px;width:180px;font-size:12px}#nav{max-width:98vw;overflow:auto;bottom:5px}#panel{top:125px;left:5px;max-height:calc(100dvh - 250px)}#panel:not([hidden])~#fixture,#caption{display:none}#tools{bottom:65px;font-size:12px;width:85vw}#cam{right:4px}#hud button{padding:6px}#creator{padding:8px}#sheet{margin:auto}#brand{padding:12px 18px}#formbody{padding:14px}#crest{width:26px}}
-#levels{top:258px;right:16px;display:grid;grid-template-columns:repeat(5,1fr);width:238px;padding:7px;gap:3px}#levels button{padding:8px 3px;font-size:12px}#levels .k{grid-column:1/-1;padding:3px 5px;font-size:10px}#panel .zones{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0}#panel .zones button{text-align:left;font-size:12px}#panel .sub{padding:9px;background:#e7edda;border-radius:7px;margin:9px 0}#panel .option{margin-top:10px;display:block;font-weight:750}#panel .tabs .price{font-size:10px;display:block;font-weight:450}#nav{max-width:calc(100vw - 475px);overflow:auto}#panel h3{margin:11px 0 4px}#fixture{max-height:154px}#tools{z-index:3;font-size:13px}#toast{top:auto;bottom:145px;max-width:450px}#panel .tabs{margin:6px 0}@media(max-width:1160px){#nav{max-width:98vw}#levels{right:10px;top:266px}}@media(max-width:810px){#levels{top:auto;bottom:119px;width:175px;right:5px}#levels .k{display:none}#tools{max-width:98vw}#panel{max-height:calc(100dvh - 290px)}}</style></head><body>
+#levels{top:258px;right:16px;display:grid;grid-template-columns:repeat(5,1fr);width:238px;padding:7px;gap:3px}#levels button{padding:8px 3px;font-size:12px}#levels .k{grid-column:1/-1;padding:3px 5px;font-size:10px}#panel .zones{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0}#panel .zones button{text-align:left;font-size:12px}#panel .sub{padding:9px;background:#e7edda;border-radius:7px;margin:9px 0}#panel .option{margin-top:10px;display:block;font-weight:750}#panel .tabs .price{font-size:10px;display:block;font-weight:450}#nav{max-width:calc(100vw - 475px);overflow:auto}#panel h3{margin:11px 0 4px}#fixture{max-height:154px}#tools{z-index:3;font-size:13px}#toast{top:auto;bottom:145px;max-width:450px}#panel .tabs{margin:6px 0}@media(max-width:1160px){#nav{max-width:98vw}#levels{right:10px;top:266px}}@media(max-width:810px){#levels{top:auto;bottom:119px;width:175px;right:5px}#levels .k{display:none}#tools{max-width:98vw}#panel{max-height:calc(100dvh - 290px)}}#panel .parts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:9px 0}#panel .parts button{font-size:12px;line-height:1.25;background:#e7e9db;text-align:left;min-height:43px}#panel .parts .price{display:block;color:#57645b;font-size:11px;margin-top:2px;font-weight:500}#panel .strips{gap:3px}#panel .strips button{font-size:12px;padding:7px 8px;background:#244344;color:white}#panel .zones{grid-template-columns:1fr 1fr 1fr}#panel .zones button{font-size:11px;padding:7px 5px;text-align:center}#panel .sub{font-size:12px}#panel .sub button{margin-top:6px;background:#fffdf4}#panel .strips button.selected{color:#102d30}#tools{pointer-events:none;max-width:70vw}#tools button{pointer-events:auto}#panel{overscroll-behavior:contain}#toast{font-size:13px}</style></head><body>
 <div id="game" hidden><div id="hud" class="bar"></div><div id="nav" class="bar"></div><div id="cam" class="bar"><button onclick="yaw-=Math.PI/4" title="Rotate Q">↶</button><button onclick="yaw+=Math.PI/4" title="Rotate E">↷</button><button onclick="zoom(.8)">＋</button><button onclick="zoom(1.25)">−</button><button onclick="home()" title="Centre on ground">◎</button></div><div id="panel" hidden></div><div id="fixture" class="dark"></div><div id="tools" hidden></div></div>
 <div id="creator"><section id="sheet"><div id="brand"><h1>TURNSTILE</h1><div class="k">Football club chairman</div></div><form id="formbody"><div id="identity"><div id="preview"></div><div><h2 id="clubtitle"></h2><small id="fieldtitle"></small></div></div>
 <label>Club name<input id="club" value="Pennine Rovers" maxlength="26" required pattern=".*\S.*"></label><label>Ground name<input id="ground" value="Mill Bank" required maxlength="26" pattern=".*\S.*"></label>
@@ -153,7 +153,14 @@
     if(player!=null&&player!==fan)holes.push([player,1.16]);
     const first=fan!=null?[at(fan,.14,-5.2),at(fan,.14,4.3)]:[at(0,.14,5.2),at(0,.14,4.3)];
     const gapX=[0,-1.8,1.8,-3,3].find(x=>holes.every(([u,w])=>Math.abs(x-u)>w+.55));
-    const bayHeight=5.4;
+    const bayHeight=4;
+    const indoor=i=>i>0&&i<built&&!!b.inside?.[i]&&Number.isFinite(b.indoorPort?.[i]);
+    const port=i=>Math.max(-5,Math.min(5,b.indoorPort[i]));
+    // Suppress one flight at a time. When only one flight is needed,
+    // keep the remaining stair well on the opposite side to the new entry.
+    const needStairs=built>1&&!indoor(1)||built>2&&!indoor(2);
+    const stairSign=needStairs&&[1,2].some(i=>indoor(i)&&port(i)>0)?-1:1;
+    stand.userData.outdoorFlights=[];
     // Clip one horizontal sill around apertures. A portal stays clear from the concourse to the apron.
     function segments(left,right,gaps,fn){
       let a=left;
@@ -197,20 +204,43 @@
       box(cream,x,2.36,-3.5,w*1.35,.06,.18);
       for(const dir of [-1,1])line(cream,x+dir*.31,.16,-4.13,x,.16,-3.76,.082);
     }
-    const left=-5.88,right=built>1?4.84:5.88;
+    const left=needStairs&&stairSign<0?-4.84:-5.88,right=needStairs&&stairSign>0?4.84:5.88;
+    const centre=(left+right)/2,extent=right-left;
     let ceiling=0,backTop=0,access=first;
     for(let tier=0;tier<count;tier++){
       const y0=.13+tier*bayHeight, standing=!tier&&terrace;
       const front=tier?2.05:3.59;
       const n=tier?Math.max(4,rows-2):rows;
-      const rise=Math.min(standing?.31:grand?.424:.39,2.92/n);
+      const rise=Math.min(standing?.31:grand?.424:.39,(built>tier+1?1.88:2.92)/n);
       const dz=(front+(tier?3.33:3.07))/n;
-      const top=y0+rise*n,axis=tier?0:gapX,openings=tier?[]:holes;
+      const top=y0+rise*n,entry=indoor(tier)?port(tier):null;
+      const openings=tier?(entry==null?[]:[[entry,.79]]):holes;
+      const axis=tier?(entry!=null&&Math.abs(entry)<1.5?(entry>0?-1.68:1.68):0):gapX;
+      if(entry!=null){
+        // This approach replaces any route via the lower bank and its outer stair.
+        access=[at(entry,tier*4+.14,-5.2),at(entry,y0+.02,-4.13),at(entry,y0+.02,front+.38)];
+        box(0x66747a,entry,y0,-1.22,1.56,.04,7.54);
+        box(steel,entry,y0-.075,-4.89,1.59,.135,.22);
+        for(const side of [-1,1]){
+          const post=entry+side*.756;
+          box(main,post,y0+1.14,-4.89,.136,2.28,.174);
+          box(steel,post,y0+1.135,-4.11,.09,2.27,1.46);
+          box(trim,post-side*.15,y0+.03,-1.22,.058,.025,7.48);
+          line(cream,entry+side*.28,y0+.055,-4.21,entry,y0+.055,-3.87,.075);
+          box(alloy,post,y0+.87,-.812,.065,.068,4.94);
+          for(let k=0;k<=4;k++)box(steel,post,y0+.44,-3.22+k*1.2,.057,.88,.057);
+        }
+        box(skin,entry,y0+2.58,-4.15,1.58,.76,1.62);
+        box(main,entry,y0+2.34,-4.946,1.72,.31,.09);
+        box(0xccffcd,entry,y0+2.14,-4.22,1.06,.058,.23);
+        // One or two bands identify the floor at a glance.
+        for(let k=0;k<tier;k++)box(trim,entry+(k-(tier-1)*.5)*.2,y0+2.34,-4.998,.116,.198,.014);
+      }
       const aisle=aisles[tier]=access.concat(at(axis,y0,front+.38));
       const shelf=tier?front+.99:4.9;
       if(tier){
-        box(steel,-.51,y0-.19,-.92,10.96,.36,7.85);
-        box(cream,-.51,y0-.21,shelf,10.96,.14,.08);
+        box(steel,centre,y0-.145,-.96,extent+.14,.275,8.01);
+        box(cream,centre,y0-.21,shelf,extent+.14,.14,.08);
         barrier(left,right,y0,shelf);
       }else segments(left,right,holes.concat([[axis,.58]]),(a,c)=>barrier(a,c,y0,shelf));
       for(let row=0;row<n;row++){
@@ -273,7 +303,7 @@
         }
       }
       // Rear elevation and floor band. Portals keep their headroom.
-      const rear=tier?2.96:Math.max(2.64,top+.11);
+      const rear=tier?2.96:Math.max(2.64,top-y0+.11);
       segments(left,right,openings,(a,c)=>{
         box(skin,(a+c)*.5,y0+rear*.5,-4.16,c-a,rear,1.62);
         for(let x=a+.18;x<c-.08;x+=1.25)box(finish===2?alloy:cream,x,y0+rear*.5,-4.966,.073,rear,.055);
@@ -283,39 +313,44 @@
       box(main,(left+right)/2,band,-4.51,right-left,.42,.954);
       box(trim,(left+right)/2,band+.25,-4.51,right-left,.088,.954);
       if(!tier&&has('boxes')){
-        const by=Math.max(band,2.73);
-        box(cream,-.5,by+.95,-4.18,10.77,1.89,1.63);
+        const low=built>1,by=low?2.76:Math.max(band,2.73),height=low?.995:1.89;
+        box(cream,centre,by+height*.5,-4.18,extent-.175,height,1.63);
         for(let i=-2;i<=2;i++){
-          let x=-.5+i*2.11;
+          let x=centre+i*2.08;
           for(const [z,dir] of [[-3.343,1],[-4.975,-1]]){
-            box(ink,x,by+1.03,z,2.05,1.315,.042);
-            box(0x6493a3,x-.51,by+1.03,z+dir*.016,.93,1.19,.033);
-            box(0x33657a,x+.51,by+1.03,z+dir*.016,.93,1.19,.033);
+            box(ink,x,by+height*.53,z,2.05,height*.72,.042);
+            box(0x6493a3,x-.51,by+height*.53,z+dir*.016,.93,height*.625,.033);
+            box(0x33657a,x+.51,by+height*.53,z+dir*.016,.93,height*.625,.033);
           }
-          box(main,x,by+.245,-3.34,2.11,.265,.13);
+          box(main,x,by+.125,-3.34,2.11,.197,.13);
         }
-        box(steel,-.5,by+1.905,-4.11,10.84,.165,1.75);
+        box(steel,centre,by+height+.01,-4.11,extent-.1,.165,1.75);
       }
       if(tier+1<count){
+        for(let x of [left+.14,right-.14]){
+          if(entry!=null&&Math.abs(x-entry)<.81)continue;
+          box(steel,x,y0+bayHeight/2,-4.7,.159,bayHeight,.18);
+          line(steel,x,top,-4.7,x,y0+bayHeight-.25,.46,.136);
+        }
+      }
+      if(tier+1<count&&!indoor(tier+1)){
+        stand.userData.outdoorFlights.push(tier+1);
         // Outer dog-leg stair with flat return landing, clear of the tier rakers.
-        const sx=5.41,start=tier?2.61:4.25,end=-4.17,target=y0+bayHeight,mid=y0+bayHeight*.5;
-        const steps=13,inner=5.13,outer=5.72;
+        const sx=stairSign*5.41,start=tier?2.61:4.25,end=-4.17,target=y0+bayHeight,mid=y0+bayHeight*.5;
+        const steps=11,inner=stairSign*5.13,outer=stairSign*5.72;
         for(let i=0;i<steps;i++){
           const z1=start+(end-start)*(i+.5)/steps,z2=end+(2.62-end)*(i+.5)/steps;
-          box(alloy,inner,y0+(i+.5)*2.7/steps,z1,.584,2.7/steps,Math.abs(start-end)/steps);
-          box(0xced6d4,outer,mid+(i+.5)*2.7/steps,z2,.57,2.7/steps,(2.62-end)/steps);
+          box(alloy,inner,y0+(i+.5)*bayHeight*.5/steps,z1,.584,bayHeight*.5/steps,Math.abs(start-end)/steps);
+          box(0xced6d4,outer,mid+(i+.5)*bayHeight*.5/steps,z2,.57,bayHeight*.5/steps,(2.62-end)/steps);
         }
         box(alloy,sx,mid-.1,-4.47,1.16,.2,.62);
         box(alloy,sx,target-.09,2.82,1.16,.18,.429);
-        for(const x of [4.92,5.86]){
+        for(const x of [stairSign*4.92,stairSign*5.86]){
           line(steel,x,y0+.9,start,x,mid+.9,end,.071);
           line(steel,x,mid+.9,end,x,target+.9,2.62,.071);
         }
         access=access.concat(at(inner,y0,start),at(inner,mid,end),at(outer,mid,end),at(outer,target,2.62));
-        for(let x of [-5.76,4.69]){
-          box(steel,x,y0+bayHeight/2,-4.7,.159,bayHeight,.18);
-          line(steel,x,top,-4.7,x,target-.25,.46,.136);
-        }
+
       }
       backTop=band;
       ceiling=Math.max(top+2.29,band+.76,!tier&&has('boxes')?band+2.22:0);
@@ -407,6 +442,7 @@
   }
   Object.assign(window,{pitchModel,standModel,fillStand(){},boardModel,updateBoard});
 })();
+
 
 </script><script>
 /* Club grounds • keyed modules, local entrance +Z. Each model shares a single painted mesh. */
@@ -587,7 +623,7 @@ function metrics(){
  }
  const rent=Math.round(25*indoor.desk+hire+190*n('gym')+80*n('hotel')+45*(p('gym')+p('hotel'))+Math.min(4,n('office'))*45+25*Math.min(4,p('office')));
  const staff=S.manager*320+S.coach*210, wages=staff+S.team.reduce((a,b)=>a+b.wage,0);
- const maintenance=tiles.size*2+Object.values(units).reduce((a,b)=>a+b,0)*8+Math.round(capacity/45);
+ const maintenance=Math.ceil(tiles.size/2)+Object.values(units).reduce((a,b)=>a+b,0)*8+Math.round(capacity/45);
  let daily=rent+150+S.tier*130-maintenance-Math.round(wages/7);
  const lights=n('light')+p('light'),toilets=indoor.wc+n('toilet')*300+150*p('toilet'),gates=180+indoor.entry+n('gate')*450+p('gate')*200;
  const transport=140+n('parking')*180+n('coachpark')*120+n('bus')*240+80*(p('parking')+p('coachpark')+p('bus'))+n('plaza')*60+30*p('plaza');
@@ -1024,16 +1060,16 @@ window.tickTraffic=function(dt,stats){
 (()=>{
  const T=THREE, H=Math.PI/2;
  const furnishings={
-   concourse:[['kiosk','Food stall',900],['bench','Supporter bench',180],['vending','Vending machines',480]],
-   hospitality:[['sofa','Lounge suite',1150],['buffet','Buffet bar',1050],['table','Dining set',750]],
-   bar:[['counter','Beer taps & bar',1250],['booth','Upholstered booth',590],['high','High table & stools',370]],
-   restaurant:[['table','Fine dining set',750],['buffet','Carvery counter',1050],['booth','Dining booth',590]],
-   changing:[['lockers','Player lockers',800],['shower','Shower stalls',1100],['bench','Boot bench',180]],
-   office:[['desk','Workstation',580],['file','Filing cabinets',300],['meeting','Meeting table',900]],
-   security:[['console','CCTV station',1350],['desk','Control desk',580],['locker','Equipment lockers',450]],
-   kitchen:[['stove','Range & extractor',1100],['sink','Dish station',650],['prep','Food preparation',600]],
-   entry:[['ticket','Ticket booth',700],['scanner','Ticket scanners',1100],['bench','Waiting bench',180]],
-   toilet:[['wc','Toilet cubicles',800],['basin','Wash basins',420],['accessible','Accessible WC',900]]
+   concourse:[['kiosk','Food stall',900],['bench','Supporter bench',180],['vending','Vending machines',480],["pies","Pie warmer",650],["coffee","Coffee cart",840],["merch","Scarf stand",780],["water","Water station",280],["info","Information point",340],["bin","Recycling bins",110],["screen","Fixture screen",450]],
+   hospitality:[['sofa','Lounge suite',1150],['buffet','Buffet bar',1050],['table','Dining set',750],["champagne","Champagne cart",1350],["boxchair","Padded box seats",690],["host","Host desk",750],["canapes","Canapé stand",780],["award","Trophy case",960],["coat","Cloakroom",330],["loungeTV","Cinema screen",1050]],
+   bar:[['counter','Beer taps & bar',1250],['booth','Upholstered booth',590],['high','High table & stools',370],["ale","Cask taps",860],["fridge","Bottle fridge",640],["darts","Darts board",185],["barTV","Live sports TV",610],["snack","Bar snacks",385],["barstool","Bar stools",170],["barrel","Barrel table",320]],
+   restaurant:[['table','Fine dining set',750],['buffet','Carvery counter',1050],['booth','Dining booth',590],["chefpass","Chef’s pass",890],["wine","Wine rack",750],["waiter","Waiter station",560],["round","Bistro table",710],["candle","Candlelit table",950],["dessert","Dessert trolley",670],["menu","Menu stand",240]],
+   changing:[['lockers','Player lockers',800],['shower','Shower stalls',1100],['bench','Boot bench',180],["physio","Physio bed",980],["tactics","Tactics board",385],["kit","Shirt rail",360],["boot","Boot rack",240],["ice","Ice bath",1250],["hydration","Recovery drinks",310],["hamper","Laundry trolley",190]],
+   office:[['desk','Workstation',580],['file','Filing cabinets',300],['meeting','Meeting table',900],["laptop","Laptop desk",570],["books","Bookcase",280],["printer","Photocopier",475],["reception","Reception desk",850],["armchair","Visitor chairs",310],["board","Planning board",270],["model","Stadium model",950]],
+   security:[['console','CCTV station',1350],['desk','Control desk',580],['locker','Equipment lockers',450],["cameras","Monitor wall",1380],["radio","Dispatch desk",640],["metalcheck","Detector arch",1280],["firstaid","First aid cabinet",450],["safe","Cash safe",690],["radios","Radio chargers",300],["securitychair","Operator chair",195]],
+   kitchen:[['stove','Range & extractor',1100],['sink','Dish station',650],['prep','Food preparation',600],["oven","Pizza oven",1140],["fryer","Chip fryer",750],["chiller","Cold store",930],["dishwash","Dishwasher",620],["grill","Griddle",960],["rack","Pan shelves",330],["freezer","Chest freezer",630]],
+   entry:[['ticket','Ticket booth',700],['scanner','Ticket scanners',1100],['bench','Waiting bench',180],["fastgate","Express reader",1450],["widegate","Accessible lane",1050],["cashier","Cash desk",570],["queue","Queue barriers",140],["bagcheck","Bag inspection",880],["wayfind","Direction signs",120],["member","Members’ entrance",1640]],
+   toilet:[['wc','Toilet cubicles',800],['basin','Wash basins',420],['accessible','Accessible WC',900],["urinal","Urinals",490],["handdry","Hand dryers",280],["baby","Baby change",530],["soap","Hygiene station",170],["mirror","Vanity mirror",210],["towel","Towel dispenser",145],["cleaner","Cleaning trolley",210]]
  };
  for(const items of Object.values(furnishings))items.push(['plant','Planter',95],['stairs','Staircase',1350]);
  window.furnishings=furnishings;
@@ -1045,16 +1081,17 @@ window.tickTraffic=function(dt,stats){
  window.roomModel=function(b){
    const g=new T.Group(),floor=b.floor||0,level=window.viewFloor??-1,cut=level===floor,cap=level===-1;
    if(level>=0&&level<3&&floor>level)return g;
-   const at=delta=>S.buildings.find(o=>o.type==='room'&&o.x===b.x&&o.z===b.z&&o.floor===floor+delta);
-   const upper=cap&&at(1),below=floor>0&&at(-1),team=S.color||0x166099,trim=S.trim||0xffc55c;
+   const neighbour=delta=>at(b.x,b.z,floor+delta);
+   const upper=cap&&neighbour(1),below=floor>0&&neighbour(-1),team=S.color||0x166099,trim=S.trim||0xffc55c;
    const [ground,tone]=shades[b.kind]||shades.concourse,main=batch(),glass=batch(),paint=new T.Color();
    let sin=0,cos=1;
    function orient(a){sin=Math.sin(a);cos=Math.cos(a)}
+   let fit=1;
    function draw(shape,x,y,z,w,h,d,color,buf=main){
      const attr=shape.attributes,pos=attr.position.array,n=attr.normal.array,base=buf.position.length/3;
      paint.set(color);
      for(let i=0;i<pos.length;i+=3){
-       const u=x+w*pos[i],v=z+d*pos[i+2];
+       const u=fit*(x+w*pos[i]),v=fit*(z+d*pos[i+2]);
        buf.position.push(u*cos+v*sin,4*floor+.105+y+h*pos[i+1],v*cos-u*sin);
        buf.normal.push(n[i]*cos+n[i+2]*sin,n[i+1],n[i+2]*cos-n[i]*sin);
        buf.color.push(paint.r,paint.g,paint.b);
@@ -1079,46 +1116,300 @@ window.tickTraffic=function(dt,stats){
      B(x,.54,z,.33,1.08,.96,metal);B(x,1.12,z,.37,.12,.98,coal);B(x,1.2,z+.26,.19,.04,.24,0x7df2a6);
      B(x+.46,.77,z,.61,.08,.085,trim);B(x+.3,.59,z,.34,.37,.08,team);
    }
+   // The stairwell below cuts through the upper slab at the head of the flight.
+   const finish=b.floorStyle||'auto';
+   const woodfloor=finish==='wood'||(finish==='auto'&&[0xb78860,0xbe895b,0xb07b50].includes(ground));
+   const slab=({wood:0xca9764,terrazzo:0xe2d6c0,tile:0xd5e1de,club:team,slate:0x526771})[finish]||ground;
    if(below?.item==='stairs'){
-     orient(below.facing||0);B(-1.72,-.066,0,.56,.13,4,ground);B(.93,-.066,0,2.14,.13,4,ground);B(-.79,-.066,1.21,1.3,.13,1.58,ground);
-     for(let i of [-1.48,-.11]){B(i,.45,-.75,.06,.9,.06,coal);B(i,.91,-.75,.07,.08,2.32,metal)}
+     orient(below.facing||0);
+     B(0,-.066,.79,2,.13,.42,slab);
+     B(0,-.066,-.94,2,.13,.12,slab);
+     for(let sign of [-1,1])B(sign*.94,-.066,-.15,.12,.13,1.46,slab);
+     B(-.44,-.066,.18,.88,.13,.8,slab);
+     // L-shaped guardrail around the opening, clear of the upward flight.
+     for(let [x,z] of [[-.83,-.2],[0,-.2],[0,.54],[.84,.54],[-.83,-.83],[.84,-.83]])
+       B(x,.485,z,.055,.97,.055,coal);
+     for(let y of [.52,.98]){
+       B(-.413,y,-.2,.88,.055,.055,metal);B(0,y,.155,.055,.055,.76,metal);
+       B(.84,y,-.13,.055,.055,1.44,metal);B(0,y,-.83,1.72,.055,.055,metal);
+       B(-.83,y,-.515,.055,.055,.63,metal);
+     }
+     for(let x of [.08,.29,.5,.71])B(x,.007,.64,.118,.014,.09,trim);
    }else{
-     B(0,-.066,0,4,.13,4,ground);
-     const hardwood=[0xb78860,0xbe895b,0xb07b50].includes(ground);
-     for(let a of [-1,0,1]){B(a,.002,0,.016,.004,4,hardwood?oak:metal);if(!hardwood)B(0,.002,a,4,.004,.016,metal)}
+     B(0,-.066,0,2,.13,2,slab);
+     if(woodfloor){
+       for(let j=0;j<4;j++)B((j-1.5)*.5,.003,0,.48,.006,1.99,j%2?honey:slab);
+     }else if(finish==='terrazzo'){
+       for(let j=0;j<9;j++)B(Math.sin(j*13+4)*.83,.002,Math.cos(j*7+2)*.89,.045,.005,.034,j%2?white:0x958a76);
+     }else if(finish==='club'){
+       B(0,.004,0,1.82,.01,1.82,trim);B(0,.013,0,1.72,.009,1.72,team);
+     }else{
+       const joint=finish==='tile'?white:finish==='slate'?0x435360:metal;
+       for(let v of [-.984,0]){B(0,.003,v,2,.005,.014,joint);B(v,.003,0,.014,.005,2,joint)}
+     }
    }
+   // Each side owns its inner half of a shared wall. Exterior faces are always visible.
    for(let i=0;i<4;i++){
      orient(-i*H);
      const edge=b.edges?.[i]||'open';if(edge==='open')continue;
-     const height=cut?.42:3.88,door=edge==='door'||edge==='turnstile',pane=edge==='glass'||edge==='window',sill=edge==='window'?.95:.18;
-     const wall=(x,y,w,h,c=plaster,d=.14)=>B(x,y,-1.915,w,h,d,c);
-     if(door){
-       for(let k of [-1,1]){wall(k*1.43,height*.5,1.14,height);wall(k*1.43,.14,1.14,.27,tone,.16);wall(k*.88,Math.min(height,2.66)/2,.12,Math.min(height,2.66),team,.19)}
-       if(!cut){wall(0,3.25,1.75,1.26);wall(0,2.68,1.94,.24,team,.19);wall(0,2.86,1.94,.08,trim,.19)}
-       B(0,.019,-1.8,1.6,.03,.38,edge==='turnstile'?trim:metal);
-       if(edge==='turnstile')reader(-.61,-1.49);
-     }else if(pane){
-       let top=Math.min(sill,height);wall(0,top/2,4,top,edge==='glass'?coal:plaster);
-       wall(0,top,4,.069,tone,.158);
+     const wall=(x,y,w,h,c=plaster,d=.082,z=-.945)=>B(x,y,z,w,h,d,c);
+     const gate=['turnstile','fullgate','smartgate'].includes(edge);
+     const pass=gate||edge==='door'||edge==='double'||edge==='portal';
+     const pane=['glass','window','strip','arch','frosted'].includes(edge);
+     const height=cut?.58:3.88;
+     if(pass){
+       const half=edge==='portal'?.865:edge==='door'?.535:edge==='double'?.8:.715;
+       const head=edge==='portal'?3.14:edge==='double'?2.85:2.53;
+       const frame=edge==='portal'?trim:gate?coal:team;
+       for(let k of [-1,1]){
+         const mid=k*(1+half)/2;
+         wall(mid,height*.5,1-half,height,edge==='portal'?coal:plaster);
+         wall(mid,.123,1-half,.24,tone,.1);
+         wall(k*half,Math.min(head,height)*.5,.085,Math.min(head,height),frame,.125);
+         if(!cut&&edge==='double')wall(k*(half+.09),1.45,.045,2.6,brass,.125);
+         if(cut)wall(mid,.605,1-half,.072,frame,.15);
+       }
+       const signal=gate?0x65e79b:edge==='portal'?trim:edge==='double'?brass:metal;
+       B(0,.008,-.872,half*2,.026,.224,signal);
        if(!cut){
-         B(0,(3.55+sill)/2,-1.92,3.9,3.55-sill,.046,sky,glass);
-         for(let u of [-1.94,0,1.94])wall(u,(3.55+sill)/2,.085,3.55-sill,coal,.165);
-         wall(0,3.7,4,.38,coal);wall(0,3.6,4,.07,tin,.17);wall(0,2.88,4,.062,coal,.12);
+         wall(0,(3.88+head)/2,half*2,3.88-head,edge==='portal'?team:plaster);
+         wall(0,head,.095+half*2,.135,frame,.128);
+         wall(0,head+.13,.095+half*2,.068,signal,.13);
+         if(gate||edge==='portal'){
+           wall(0,head+.39,1.055,.316,coal,.132);
+           for(let j=-1;j<=1;j++)wall(j*.245,head+.39,.144,.115,signal,.155);
+         }
+       }
+       if(gate){
+         const smart=edge==='smartgate',full=edge==='fullgate';
+         for(let s of [-1,1]){
+           const x=s*.582;
+           B(x,.506,-.72,.22,1.012,.486,smart?white:metal);
+           B(x,1.042,-.72,.247,.083,.52,coal);
+           B(x,1.102,-.612,.16,.042,.164,0x5affb4);
+           B(x,.508,-.467,.134,.517,.04,team);
+           if(smart){
+             B(x,1.478,-.842,.128,.84,.099,coal);
+             B(x,1.732,-.829,.213,.319,.18,dark);
+             B(x,1.749,-.729,.159,.213,.03,sky);
+             B(s*.448,.718,-.724,.092,.804,.365,sky,glass);
+           }
+         }
+         if(full){
+           const h=cut?1.13:2.42;
+           C(-.431,h*.5,-.713,.066,h,coal);
+           for(let y=.235;y<h-.12;y+=.29){
+             B(-.199,y,-.713,.486,.048,.048,tin);B(-.431,y,-.504,.048,.048,.43,tin)
+           }
+           if(!cut){for(let x of [.361,.487,.613])wall(x,1.704,.033,1.314,metal,.091);wall(0,2.384,1.33,.124,metal,.124)}
+         }else if(!smart){
+           C(-.42,.468,-.735,.093,.937,coal);
+           B(-.18,.873,-.735,.535,.071,.073,trim);
+           B(-.42,.872,-.552,.074,.074,.387,tin);
+           B(-.42,.608,-.738,.087,.449,.089,tin);
+         }
+       }
+     }else if(pane){
+       const strip=edge==='strip',frost=edge==='frosted',arch=edge==='arch',sheet=edge==='glass';
+       const sill=sheet?.145:strip?1.942:arch?.51:.79;
+       const top=sheet?3.67:strip?2.923:arch?2.39:3.166;
+       const frame=arch?wood:strip?team:frost?0x546267:coal;
+       const tint=frost?0xc0e3df:sheet?0x699fb6:strip?0x699fc3:arch?0x9bc7ca:sky;
+       const jamb=sheet?.041:arch?.163:.088;
+       let base=Math.min(height,sill);
+       wall(0,base/2,2,base,sheet?coal:plaster);
+       wall(0,base,2,.064,frame,.117);
+       if(!cut){
+         const n=(top+sill)/2;
+         B(0,n,-.945,2-jamb*2,top-sill,.052,tint,frost?main:glass);
+         for(let k of [-1,1])wall(k*(1-jamb/2),n,jamb,top-sill,frame,.097);
+         if(!sheet&&!strip)wall(0,n,.046,top-sill,frame,.099);
+         if(sheet)wall(0,2.942,2,.061,coal,.108);
+         if(frost)for(let y of [1.13,1.33,1.53,1.73,1.93])wall(0,y,1.793,.055,white,.067);
+         if(arch){
+           // Rounded fanlight over the paired windows.
+           for(let j=-5;j<=5;j++){
+             const w=2/11,x=j*w,h=Math.sqrt(Math.max(0,.76-x*x))*.931;
+             if(h>0)B(x,top+h*.5,-.945,w+.001,h,.051,tint,glass);
+             wall(x,top+h+(3.88-top-h)/2,w,3.88-top-h,plaster);
+             wall(x,top+h,w,.077,frame,.106)
+           }
+           wall(0,top,1.8,.073,frame,.1);wall(0,top+.38,.049,.78,frame,.111);
+         }else{
+           wall(0,(3.88+top)/2,2,3.88-top,sheet?coal:plaster);
+           wall(0,top,2,.077,frame,.11);
+           if(strip)wall(0,top+.085,2,.074,trim,.101);
+         }
+       }else{
+         if(sheet)B(0,.391,-.945,1.944,.49,.062,sky,glass);
+         wall(0,height+.04,2,.09,frame,.155);
+         wall(0,height+.1,1.798,.041,tint,.13);
+         if(!sheet)for(let x of strip?[-.79,.79]:arch?[-.77,-.385,0,.385,.77]:frost?[-.7,-.46,-.23,0,.23,.46,.7]:[0])wall(x,height+.129,.057,.033,frost?white:frame,.143);
        }
      }else{
-       wall(0,height*.5,4,height);wall(0,.155,4,.3,tone,.163);
-       if(!cut){wall(0,3.37,4,.48,team,.16);wall(0,3.07,4,.1,trim,.165)}
+       wall(0,height*.5,2,height);wall(0,.144,2,.28,tone,.105);
+       if(!cut){wall(0,3.34,2,.436,team,.107);wall(0,3.058,2,.091,trim,.11)}
+       else wall(0,height+.026,2,.075,coal,.154)
      }
-     if(cut&&!door)wall(0,height+.02,4,.055,pane?sky:coal,.17);
    }
+
    orient(b.facing||0);
    const k=b.item;
-   if(k==='stairs'){
-     for(let j=0;j<16;j++){
-       let z=1.52-j*.2;B(-.79,.185+j*.25,z,1.26,.13,.21,j%2?tin:metal);
-       for(let s of [-1.38,-.2]){if(j%3===0)B(s,.62+j*.25,z,.052,.86,.052,coal);B(s,1.03+j*.25,z,.068,.25,.204,coal)}
+   const category=b.catalog||b.kind;
+   function interior(i){
+     const red=0xd34b37,blue=0x3675b7,cream=0xfeebce,mint=0x6dd494,claret=0x8f3748,inks=[red,team,green,honey,tin];
+     const shelf=(y,z=-.48,w=1.48,c=oak)=>B(0,y,z,w,.075,.54,c);
+     function unit(c=oak,h=.94,z=-.54,w=1.48){
+       B(0,h*.5,z,w-.1,h,.58,c);B(0,h,z,w,.08,.68,c===metal?tin:honey);
+       B(0,.075,z,w,.13,.58,coal);
+       for(let j of [-1,1])B(j*.29,h*.76,z+.297,.18,.038,.02,brass)
      }
-   }else if(k==='plant'){
+     function bottle(x,y,z,col=green){C(x,y+.12,z,.069,.24,col);C(x,y+.27,z,.032,.1,col);C(x,y+.155,z,.072,.089,cream);C(x,y+.316,z,.034,.032,brass)}
+     function board(y,w=.98,h=.7,c=dark,z=-.65){
+       B(0,y,z,w+.1,h+.09,.09,coal);B(0,y,z+.055,w,h,.025,c)
+     }
+     function trims(y,c=white,n=3,z=-.57){for(let j=0;j<n;j++)B(0,y+.118*j,z,j%2?.43:.56,.036,.021,c)}
+     function screen(y,w=1.38,z=-.65){
+       board(y,w,.78,0x387948,z);B(0,y,z+.075,.02,.72,.01,white);
+       for(let j of [-1,1]){B(j*w*.46,y,z+.075,.026,.72,.01,white);
+         for(let m of [-1,1])B(0,y+m*.36,z+.074,w*.94,.018,.01,white);
+         for(let m=0;m<4;m++)O(j*(.13+.32*(m%2)),y+.34*(m/3-.5),z+.089,.042,j<0?team:trim)}
+     }
+     function stool(x,z){C(x,.37,z,.054,.74,coal);C(x,.06,z,.22,.088,metal);C(x,.77,z,.245,.12,tone)}
+     function trolley(){
+       for(let x of [-.54,.54]){C(x,.56,-.38,.033,.93,brass);for(let z of [-.18,-.59])O(x,.11,z,.089,coal)}
+       for(let y of [.25,1])shelf(y,-.38,1.23,wood)
+     }
+     function legs(){for(let x of [-.64,.64])B(x,1,-.7,.054,2,.066,coal)}
+     function dishes(y,z){for(let j=-2;j<=2;j++){let x=j*.245;C(x,y+.026,z,.115,.049,white);O(x,y+.095,z,.079,j%2?honey:red)}}
+     function chair(x,z,col){seat(x,z,1,col);for(let j of [-1,1])B(x+j*.258,.63,z,.077,.2,.49,col)}
+     switch(i){
+       case 'stairs':
+         for(let j=0;j<9;j++){
+           let z=.72-.158*j;
+           for(let a of [-1,1]){
+             let y=a<0?(j+1)*2/9:4-j*2/9;B(.4*a,y-.06,z,.745,.12,.16,j%2?tin:metal);
+             for(let x of [.023*a,.782*a]){if(j%3===0)B(x,y+.4,z,.04,.84,.04,coal);B(x,y+.82,z,.052,.225,.159,coal)}
+           }
+         }
+         B(0,1.93,-.724,1.56,.14,.316,tin);B(0,2.85,-.848,1.58,.058,.043,coal);
+         for(let x of [-.77,0,.77])B(x,2.42,-.848,.044,.86,.044,coal);
+         break;
+       case 'pies':case 'snack':
+         unit(i==='pies'?team:wood);B(0,1.38,-.53,1.36,.77,.11,coal);
+         for(let y of [1.015,1.37]){shelf(y,-.31,1.31,tin);for(let j=-2;j<=2;j++){let x=j*.228;C(x,y+.119,-.28,.1,.13,i==='pies'?honey:inks[j+2]);C(x,y+.19,-.28,.108,.034,cream)}}
+         B(0,1.765,-.4,1.44,.11,.57,i==='pies'?red:trim);B(0,1.391,-.062,1.28,.65,.03,sky,glass);break;
+       case 'coffee':
+         trolley();B(-.21,1.35,-.48,.73,.62,.42,red);B(-.21,1.28,-.25,.59,.36,.08,coal);C(-.18,1.16,-.19,.092,.16,cream);
+         for(let x of [.23,.41])for(let j=0;j<5;j++)C(x,1.09+j*.064,-.32,.078,.1,white);break;
+       case 'merch':case 'kit':case 'coat':
+         legs();B(0,1.89,-.7,1.34,.059,.052,brass);B(0,.092,-.7,1.39,.092,.32,wood);
+         for(let j=-2;j<=2;j++){let x=j*.242,col=i==='coat'?j%2?coal:claret:j%2?team:trim;
+           B(x,1.22,-.57,.189,1.29,.18,col);B(x,1.71,-.59,.235,.16,.23,col);
+           if(i==='merch')for(let y of [.68,.81,1.49])B(x,y,-.47,.19,.049,.03,white);
+           if(i==='kit')B(x,1.51,-.47,.055,.14,.03,white)}
+         break;
+       case 'water':
+         B(0,.49,-.56,.53,.97,.5,white);B(0,.71,-.3,.39,.34,.06,coal);C(0,1.03,-.56,.11,.2,tin);C(0,1.39,-.56,.229,.6,sky);break;
+       case 'info':case 'menu':case 'wayfind':
+         C(0,.88,-.48,.061,1.76,metal);C(0,.058,-.48,.34,.092,coal);board(1.52,.88,i==='menu'?1.13:.7,i==='menu'?coal:team,-.48);
+         if(i==='wayfind'){B(0,1.53,-.4,.56,.09,.026,white);for(let j=-2;j<=2;j++)B(.29-Math.abs(j)*.09,1.53+j*.077,-.4,.095,.082,.024,white)}
+         else trims(i==='menu'?1.16:1.4,white,i==='menu'?6:3,-.4);break;
+       case 'bin':case 'hamper':
+         for(let j of i==='bin'?[-1,0,1]:[0]){let x=j*.49,w=i==='bin'?.42:1.09;B(x,.46,-.5,w,.87,.53,tin);B(x,.884,-.5,w+.04,.1,.59,i==='bin'?[blue,green,coal][j+1]:team);B(x,.94,-.5,w*.75,.024,.25,dark)}
+         if(i==='hamper')for(let j=-2;j<=2;j++)O(j*.18,.95,-.42,.13,j%2?white:trim);break;
+       case 'screen':case 'barTV':case 'loungeTV':case 'tactics':
+         legs();screen(i==='tactics'?1.37:1.94);if(i==='loungeTV')unit(coal,.56);if(i==='barTV')stool(0,.19);if(i==='screen'){B(0,1.34,-.645,1.46,.2,.09,team);trims(1.34,trim,1)}break;
+       case 'champagne':case 'dessert':case 'canapes':
+         trolley();if(i==='champagne'){for(let j=-2;j<=2;j++)bottle(j*.18,1.04,-.4,j%2?green:claret);dishes(.3,-.39)}
+         else{dishes(.31,-.36);dishes(1.05,-.37);if(i==='dessert'){C(0,1.33,-.32,.21,.21,cream);O(0,1.5,-.32,.076,red)}}break;
+       case 'boxchair':case 'armchair':case 'securitychair':
+         for(let x of i==='securitychair'?[0]:[-.37,.37])chair(x,-.11,i==='boxchair'?team:i==='securitychair'?coal:claret);break;
+       case 'host':case 'reception':case 'waiter':case 'cashier':case 'laptop':case 'radio':
+         unit(i==='radio'?metal:i==='cashier'?team:wood,.82);monitor(-.28,-.55);
+         if(i==='radio'){C(.5,1.22,-.52,.025,.76,coal);B(.5,1,-.5,.22,.32,.19,coal)}
+         else if(i==='cashier'||i==='waiter'){B(.46,.98,-.44,.41,.21,.3,dark);B(.46,1.11,-.44,.36,.04,.24,sky)}
+         else pot(.48,-.42,.86,.185);if(i==='laptop')seat(-.19,.32,1);break;
+       case 'award':
+         unit(wood,.48);for(let j=-1;j<=1;j++){let x=j*.44;C(x,.64,-.48,.192,.14,coal);C(x,.97,-.48,.045,.58,brass);C(x,1.28,-.48,.161,.24,brass);O(x,1.43,-.48,.164,j?tin:brass)}
+         B(0,1.22,-.18,1.42,1.46,.04,sky,glass);shelf(1.96);break;
+       case 'ale':case 'barrel':
+         for(let x of i==='ale'?[-.35,.35]:[0]){C(x,.52,-.34,.31,1,oak);for(let y of [.15,.81])C(x,y,-.34,.32,.065,coal);
+           if(i==='ale'){C(x,1.25,-.34,.053,.53,brass);B(x,1.51,-.22,.078,.076,.29,tin);O(x,1.63,-.33,.102,team)}
+           else{C(x,1.06,-.34,.45,.083,honey);bottle(0,1.11,-.37)}}
+         break;
+       case 'barstool':stool(-.42,-.32);stool(.42,-.32);break;
+       case 'fridge':case 'wine':case 'books':case 'rack':
+         B(0,1,-.72,1.42,2,.16,i==='books'?oak:coal);
+         for(let j=0;j<4;j++){let y=.19+j*.45;shelf(y,-.48,1.44,i==='rack'?tin:wood);
+           if(i==='rack'){for(let x of [-.44,0,.44]){C(x,y+.18,-.46,.18,.23,tin);C(x,y+.32,-.46,.2,.052,coal)}}
+           else for(let a=-3;a<=3;a++){let x=a*.18;if(i==='books')B(x,y+.21,-.48,.135,.35,.28,inks[(a+3+j)%5]);else bottle(x,y+.04,-.42,i==='wine'?claret:inks[(a+3+j)%5])}}
+         if(i==='fridge')B(0,1,-.17,1.38,1.91,.041,sky,glass);break;
+       case 'darts':
+         legs();board(1.54,1.32,1.32,wood);for(let j=0;j<6;j++)draw(orb,0,1.57,-.565+j*.027,.55-j*.096,.55-j*.096,.045,[dark,white,green,red,dark,red][j]);break;
+       case 'chefpass':case 'hydration':
+         unit(i==='chefpass'?metal:team,.88);
+         if(i==='chefpass'){dishes(.93,-.48);for(let x of [-.66,.66])C(x,1.32,-.63,.036,.82,metal);shelf(1.74,-.49,1.45,coal);for(let x of [-.39,0,.39])C(x,1.66,-.47,.13,.11,honey)}
+         else for(let j=-3;j<=3;j++)bottle(j*.188,.92,-.54,j%2?trim:sky);break;
+       case 'round':case 'candle':
+         C(0,.395,0,.078,.79,brass);C(0,.8,0,.465,.08,i==='round'?honey:white);
+         for(let a of [-1,1]){seat(0,a*.606,a,claret);C(0,.863,a*.271,.148,.033,tin)}
+         if(i==='candle'){C(0,1.023,0,.046,.37,cream);O(0,1.243,0,.057,honey)}else pot(0,0,.84,.105);break;
+       case 'physio':case 'baby':
+         for(let x of [-.69,.69])B(x,.39,-.36,.073,.78,.67,metal);
+         B(0,.81,-.36,1.59,.17,.75,i==='baby'?cream:sky);B(-.57,.945,-.36,.4,.1,.65,white);if(i==='baby')B(0,1,-.699,1.59,.28,.06,tin);break;
+       case 'boot':
+         for(let y of [.23,.64,1.05]){shelf(y);for(let j=-3;j<=3;j++)B(j*.18,y+.125,-.45,.13,.16,.35,inks[Math.floor((j+3)/2)])}
+         for(let x of [-.68,.68])B(x,.57,-.57,.08,1.12,.4,wood);break;
+       case 'ice':
+         C(0,.4,-.2,.63,.78,metal);C(0,.815,-.2,.64,.076,white);C(0,.86,-.2,.57,.027,sky);for(let j=0;j<6;j++)B(.4*Math.sin(j),.91,-.2+.38*Math.cos(j),.12,.12,.135,white);break;
+       case 'printer':case 'safe':case 'firstaid':
+         B(0,.64,-.51,.89,1.24,.63,i==='safe'?coal:white);
+         if(i==='firstaid'){B(0,.75,-.17,.55,.117,.04,red);B(0,.75,-.17,.12,.55,.04,red)}
+         if(i==='safe'){B(0,.64,-.17,.71,1.02,.05,metal);B(.23,.64,-.123,.05,.26,.06,coal);O(-.12,.83,-.14,.105,coal)}
+         if(i==='printer'){B(0,1.28,-.44,.92,.14,.69,coal);B(0,1.42,-.52,.9,.14,.54,tin);B(0,.93,-.176,.69,.17,.04,dark);B(0,.9,-.11,.45,.031,.35,white)}break;
+       case 'board':
+         legs();board(1.54,1.38,1,white);for(let j=-2;j<=2;j++)B(j*.23,1.31+j*.04,-.55,.15,.39+j*.08,.024,inks[j+2]);break;
+       case 'model':
+         unit(wood,.9);B(0,.99,-.5,1.13,.07,.57,green);for(let z of [-.76,-.23])B(0,1.089,z,1.12,.19,.13,team);for(let x of [-.6,.6])B(x,1.08,-.5,.12,.18,.65,tin);break;
+       case 'cameras':
+         legs();for(let j=-1;j<=1;j++)for(let y of [1.1,1.53,1.96]){let x=j*.48;B(x,y,-.56,.47,.39,.11,coal);B(x,y,-.495,.4,.3,.02,j?sky:mint);B(x+.13,y+.1,-.474,.055,.032,.01,red)}break;
+       case 'metalcheck':case 'member':
+         for(let x of [-.59,.59]){B(x,1.12,0,.16,2.24,.54,i==='member'?team:metal);B(x,1.78,.28,.08,.4,.03,mint)}B(0,2.29,0,1.36,.17,.57,i==='member'?brass:coal);break;
+       case 'radios':
+         unit(coal);for(let j=-2;j<=2;j++){let x=j*.22;B(x,1.13,-.48,.153,.31,.13,coal);B(x,1.176,-.406,.096,.07,.026,mint);C(x+.05,1.399,-.47,.014,.31,dark)}break;
+       case 'oven':case 'fryer':case 'grill':
+         unit(metal);B(0,.55,-.22,1.05,.48,.05,dark);for(let x of [-.47,0,.47])O(x,.854,-.21,.056,red);
+         if(i==='oven'){B(0,1.36,-.51,1.4,.79,.6,red);B(0,1.28,-.19,1.08,.44,.05,coal);C(0,1.12,-.26,.26,.056,honey);C(.45,1.994,-.53,.112,.53,metal)}
+         if(i==='grill'){B(0,1,-.45,1.37,.075,.52,coal);for(let x of [-.43,0,.43])C(x,1.076,-.47,.159,.085,wood)}
+         if(i==='fryer')for(let x of [-.34,.34]){B(x,1.1,-.46,.56,.26,.39,coal);B(x,1.24,-.46,.46,.04,.31,honey);B(x,1.15,-.2,.078,.079,.32,wood)}break;
+       case 'chiller':case 'dishwash':case 'freezer':{
+         let h=i==='chiller'?2:1,w=i==='dishwash'?.83:1.43;unit(metal,h,-.48,w);
+         B(0,h*.52,-.17,w-.14,h*.84,.052,tin);B(0,h*.76,-.118,.5,.059,.05,coal);
+         if(i==='chiller')B(0,1,-.119,.054,1.84,.053,metal);
+         if(i==='freezer')B(0,1.04,-.48,1.45,.09,.69,white);break}
+       case 'fastgate':case 'widegate':
+         for(let x of [-.63,.63]){B(x,.56,0,.226,1.12,.84,coal);B(x,1.159,0,.24,.11,.85,i==='fastgate'?mint:sky);B(x,1.24,.11,.18,.066,.19,dark)}
+         if(i==='fastgate')B(0,.698,0,1.08,.46,.041,sky,glass);break;
+       case 'queue':
+         for(let x of [-.58,.58]){for(let z of [-.61,.61]){C(x,.47,z,.047,.94,metal);C(x,.051,z,.17,.094,coal)}B(x,.858,0,.051,.13,1.23,team)}break;
+       case 'bagcheck':
+         unit(coal,.71);B(0,1.16,-.48,.94,.82,.68,metal);B(0,1.1,-.126,.68,.54,.06,dark);B(0,.81,.036,.69,.084,.57,coal);B(.35,1.61,-.4,.074,.094,.091,mint);break;
+       case 'urinal':
+         B(0,1,-.69,1.52,2,.09,tin);for(let x of [-.38,.38]){B(x,.89,-.58,.48,.87,.14,white);C(x,.56,-.44,.219,.29,white);C(x,.714,-.44,.18,.023,sky)}B(0,.96,-.39,.06,1.13,.55,tone);break;
+       case 'handdry':case 'soap':case 'mirror':case 'towel':
+         B(0,1.06,-.71,1.42,2.12,.11,tin);
+         if(i==='mirror'){board(1.467,1.24,.91,sky);shelf(.91)}
+         else for(let x of [-.33,.33]){B(x,1.39,-.54,.43,.52,.28,i==='soap'?sky:white);B(x,1.18,-.381,.32,.083,.04,dark);if(i==='towel')B(x,1.05,-.359,.25,.23,.032,cream)}break;
+       case 'cleaner':
+         trolley();C(0,.478,-.36,.21,.4,honey);for(let x of [-.33,.33])bottle(x,1.045,-.37,sky);break;
+       default:return false
+     }
+     return true
+   }
+   const added=k&&interior(k);
+   fit=.5;
+   if(added){}else if(k==='plant'){
      B(0,.22,-1.29,2.57,.44,.68,oak);for(let i of [-1,0,1]){O(i*.76,.64,-1.29,.43,green);O(i*.76,.96,-1.29,.29,0xa6c75b)}
    }else if(k==='desk'||k==='console'){
      B(0,.8,-.89,2.82,.1,.98,k==='desk'?oak:coal);for(let x of [-1,1])B(x,.4,-.85,.54,.77,.74,tin);
@@ -1190,15 +1481,26 @@ window.tickTraffic=function(dt,stats){
        for(let x of [-1,1]){C(x,.39,.04,.069,.74,metal);C(x,.79,.04,.268,.12,tone)}
      }
    }
+   fit=1;
    orient(0);
    if(cap&&!upper){
-     let skyroof=b.roofStyle==='glass',metalroof=b.roofStyle==='metal';
-     B(0,3.93,0,4,.15,4,skyroof?sky:metalroof?0x637482:0xc8c9bc,skyroof?glass:main);
-     for(let i=0;i<4;i++){orient(-i*H);if(b.edges?.[i]!=='open')B(0,4.027,-1.93,4,.19,.13,coal)}
+     const skyroof=b.roofStyle==='glass',metalroof=b.roofStyle==='metal',garden=b.roofStyle==='green';
+     B(0,3.93,0,2,.15,2,skyroof?sky:metalroof?0x566675:garden?0x668843:0xc8c9bc,skyroof?glass:main);
+     for(let i=0;i<4;i++){
+       orient(-i*H);
+       if(b.edges?.[i]!=='open')B(0,4.027,-.934,2,.19,.13,coal);
+     }
      orient(0);
-     if(metalroof||skyroof)for(let i=-2;i<=2;i++)B(i*.79,4.042,0,.05,.078,4,metalroof?metal:coal);
-     else if(['kitchen','toilet','changing'].includes(b.kind)){B(-1,4.17,-1,.92,.32,.75,metal);C(-1,4.35,-1,.29,.058,coal);C(-1,4.39,-1,.118,.04,tin)}
+     if(metalroof||skyroof){
+       for(let j=0;j<(metalroof?4:2);j++)B(-.971+j*(metalroof?.5:1),4.022,0,.048,.066,2,metalroof?metal:coal);
+       if(skyroof)B(0,4.022,-.966,2,.066,.048,coal)
+     }else if(garden){
+       for(let x of [-.55,.013,.553])for(let z of [-.53,.27])O(x,4.01,z,.247+.08*Math.sin(z*6+b.x+x+b.z),z>0?0x90ae50:0x7d9b49)
+     }else if(['kitchen','toilet','changing'].includes(b.kind)&&['stove','shower','accessible'].includes(b.item)){
+       B(-.34,4.13,-.32,.813,.254,.683,metal);C(-.34,4.293,-.32,.264,.069,coal);C(-.34,4.342,-.32,.13,.043,tin)
+     }
    }
+
    for(let data of [main,glass]){
      if(!data.index.length)continue;
      const geom=new T.BufferGeometry();for(let prop of ['position','normal','color'])geom.setAttribute(prop,new T.Float32BufferAttribute(data[prop],3));
@@ -1209,31 +1511,70 @@ window.tickTraffic=function(dt,stats){
    return g;
  };
 })();
+
+
+
 </script><script>var viewFloor=-1;
-const tiles=new Map(),live=new Set(),dx=[0,4,0,-4],dz=[-4,0,4,0],privateKind=k=>['changing','security','office','kitchen'].includes(k),at=(x,z,f=0)=>tiles.get(x+','+z+','+f),beside=(b,i)=>at(b.x+dx[i],b.z+dz[i],b.floor),openEdge=e=>['door','turnstile','open'].includes(e);
-function linkTile(b,k){
-if(b[k]==null)return;let x=b.x+3*b[k]*Math.cos(b.r)-7*Math.sin(b.r),z=b.z-3*b[k]*Math.sin(b.r)-7*Math.cos(b.r);
-return at(4*Math.floor(x/4)+2,4*Math.floor(z/4)+2)}
+const tiles=new Map(),live=new Set(),dx=[0,2,0,-2],dz=[-2,0,2,0],privateKind=k=>['changing','security','office','kitchen'].includes(k),at=(x,z,f=0)=>tiles.get(x+','+z+','+f),beside=(b,i)=>at(b.x+dx[i],b.z+dz[i],b.floor),openEdge=e=>['door','double','turnstile','fullgate','smartgate','open','portal'].includes(e);
+const snapTile=x=>2*Math.floor((x+1e-6)/2)+1;
 function side(b){return (6-Math.round(b.r/(Math.PI/2)))%4}
+function landing(b,x,f){let d=6+Number(Math.abs(b.z)===62);return at(snapTile(b.x+x*Math.cos(b.r)-d*Math.sin(b.r)),snapTile(b.z-x*Math.sin(b.r)-d*Math.cos(b.r)),f)}
+function linkTile(b,k){return b[k]==null?null:landing(b,b[k]*3,0)}
 function stitch(b,i,e){b.edges[i]=e;let n=beside(b,i);if(n)n.edges[(i+2)%4]=e}
-function connectBay(b,k){let n=linkTile(b,k);if(n)stitch(n,side(b),'door')}
+function connectBay(b,k){let n=linkTile(b,k);if(n)stitch(n,side(b),'portal')}
+function migratePlan(){
+if(S.planVersion===3)return;
+let old=S.buildings;S.buildings=old.flatMap(b=>{
+if(b.type!=='room')return [b];
+return [-1,1].flatMap(x=>[-1,1].map(z=>{let keep=x===-1&&z===-1;
+let edges=b.edges.map((e,i)=>dx[i]*x+dz[i]*z>0?e:'open');
+return {...b,x:b.x+x,z:b.z+z,catalog:b.kind,item:keep?b.item:'',edges}}))});
+for(let b of S.buildings)if(stand(b.type)&&Math.abs(b.z)===62){
+let c={...b,z:Math.sign(b.z)*63};if(!S.buildings.some(o=>o!==b&&overlaps(c,o)))b.z=c.z}
+S.planVersion=3}
 const A=128*128,mask=new Uint8Array(3*A),cells=[],cell=(x,z,f=0)=>Math.floor(x/2)+64+128*(64+Math.floor(z/2))+A*f,world=i=>({x:i%128*2-127,y:4*Math.floor(i/A),z:Math.floor(i%A/128)*2-127});
+const signatures={bar:'counter ale',restaurant:'table round chefpass',kitchen:'stove oven grill fryer',changing:'lockers shower physio',office:'desk reception laptop',security:'console cameras metalcheck',entry:'ticket scanner fastgate widegate cashier',hospitality:'sofa buffet champagne',toilet:'wc accessible urinal'};
+const isGate=e=>['turnstile','fullgate','smartgate'].includes(e);
+function identify(){
+let seen=new Set();
+for(let b of tiles.values())if(!seen.has(b)){
+let queue=[b],scores={},winner='concourse',best=0;seen.add(b);
+for(let t of queue){
+for(let i=0;i<4;i++){let n=beside(t,i);if(n&&t.edges[i]==='open'&&!seen.has(n)){seen.add(n);queue.push(n)}}
+if(t.edges.some(isGate))scores.entry=(scores.entry||0)+6;
+let k=t.catalog;if(t.item&&!['plant','stairs'].includes(t.item)&&k&&k!=='concourse'){
+let weight=signatures[k]?.split(' ').includes(t.item)?5:1;scores[k]=(scores[k]||0)+weight
+}}
+for(let [k,v] of Object.entries(scores))if(v>best&&v>=3){best=v;winner=k}
+for(let t of queue){t.kind=winner;t.area=queue.length}
+}}
 function routes(){
 tiles.clear();live.clear();mask.fill(0);mask.fill(15,0,A);cells.length=0;
 function obstacle(x,z,w,d){for(let i=Math.floor((x-w/2)/2);i<Math.ceil((x+w/2)/2);i++)for(let j=Math.floor((z-d/2)/2);j<Math.ceil((z+d/2)/2);j++)mask[cell(2*i,2*j)]=0}
 obstacle(0,0,68,104);
 for(let b of S.buildings)if(b.type==='room')tiles.set([b.x,b.z,b.floor].join(),b);else if(!['path','road','staffgate','gate','parking','coachpark','bus','plaza'].includes(b.type))obstacle(b.x,b.z,...dims(b));
-for(let b of tiles.values())for(let x of [-1,1])for(let z of [-1,1]){
-let n=cell(b.x+x,b.z+z,b.floor);cells[n]=b;mask[n]=15;b.edges.forEach((e,i)=>{if(x*dx[i]+z*dz[i]>0&&(!openEdge(e)||b.floor&&!beside(b,i)))mask[n]&=~(1<<i)});
+identify();
+for(let b of tiles.values()){
+let n=cell(b.x,b.z,b.floor);cells[n]=b;mask[n]=15;
+b.edges.forEach((e,i)=>{if(!openEdge(e)||b.floor&&!beside(b,i))mask[n]&=~(1<<i)});
 if(b.item==='stairs'&&at(b.x,b.z,b.floor+1))mask[n]|=16;
 if(at(b.x,b.z,b.floor-1)?.item==='stairs')mask[n]|=32}
-for(let staff of [false,true]){let q=[],seen=new Set();
+for(let staff of [false,true]){
+let q=[],seen=new Set();
 function visit(b){if(b&&!seen.has(b)&&(staff||!privateKind(b.kind))){seen.add(b);q.push(b);if(staff===privateKind(b.kind))live.add(b)}}
 for(let b of tiles.values())if(!b.floor&&b.edges.some((e,i)=>openEdge(e)&&!beside(b,i)&&mask[cell(b.x+dx[i],b.z+dz[i])]))visit(b)
 for(let b of q){b.edges.forEach((e,i)=>{if(openEdge(e))visit(beside(b,i))});if(b.item==='stairs')visit(at(b.x,b.z,b.floor+1));let down=at(b.x,b.z,b.floor-1);if(down?.item==='stairs')visit(down)}
 }
+for(let b of S.buildings)if(stand(b.type)){
+b.inside=[false,false,false];b.indoorPort=[0,0,0];b.accessReady=[false,false,false];
+for(let f=1;f<=2;f++){
+if(!b.addons.includes(f===1?'upper':'third'))continue;
+let offsets=[-1,1,-3,3,-5,5],valid=x=>{let t=landing(b,x,f);return t&&live.has(t)&&!privateKind(t.kind)&&!beside(t,side(b))&&openEdge(t.edges[side(b)])};
+let found=offsets.find(x=>valid(x)&&landing(b,x,f).edges[side(b)]==='portal')??offsets.find(valid);
+if(found!=null){b.accessReady[f]=true;b.inside[f]=!b.forceOutside;b.indoorPort[f]=found}
+}}
 }
-function destinations(staff){return [...live].filter(b=>privateKind(b.kind)===staff&&b.item&&!['stairs','plant'].includes(b.item)&&(viewFloor<0||b.floor<=viewFloor)).map(b=>({x:b.x+1,y:b.floor*4+.15,z:b.z+1,kind:b.kind}))}
+function destinations(staff){return [...live].filter(b=>privateKind(b.kind)===staff&&b.item&&!['stairs','plant'].includes(b.item)&&(viewFloor<0||b.floor<=viewFloor)).map(b=>({x:b.x,y:b.floor*4+.15,z:b.z,kind:b.kind}))}
 const from=new Int32Array(A*3),todo=new Int32Array(A*3),deltas=[-128,1,128,-1,A,-A];
 function walkRoute(a,b,staff=false){
 function valid(n){return mask[n]&&(staff||!privateKind(cells[n]?.kind))}
@@ -1246,24 +1587,25 @@ if(from[end]===-1)return [];let path=[{...b,y:b.y||0}],last=0;
 for(let i=end;i!==s;i=from[i]){let d=from[i]-i;if(d!==last||Math.abs(d)===A)path.push(world(i));last=d}
 path.push(world(s),{...a,y:a.y||0});return alignDoors(path.reverse())}
 
+
 function alignDoors(path){
 let out=[path[0]];
 for(let i=1;i<path.length;i++){
 let a=path[i-1],b=path[i],dy=b.y-a.y;
-if(Math.abs(dy)>3.9){
-let t=at(4*Math.floor(a.x/4)+2,4*Math.floor(a.z/4)+2,Math.round(Math.min(a.y,b.y)/4));
-if(t){let r=t.facing||0;for(let n of dy>0?[0,1]:[1,0]){let z=n?-1.55:1.55;out.push({x:t.x-.79*Math.cos(r)+z*Math.sin(r),z:t.z+.79*Math.sin(r)+z*Math.cos(r),y:4*(t.floor+n)+.13})}}
-}else if(Math.abs(a.x-b.x)+Math.abs(a.z-b.z)>1.9){
-let steps=Math.max(Math.abs(b.x-a.x),Math.abs(b.z-a.z))/2;
-if(Number.isInteger(steps))for(let j=0;j<steps;j++){let x=a.x+(b.x-a.x)*j/steps,z=a.z+(b.z-a.z)*j/steps,f=Math.round(a.y/4),k=a.x===b.x?b.z>a.z?2:0:b.x>a.x?1:3;let t=cells[cell(x,z,f)],u=cells[cell(x+dx[k]/2,z+dz[k]/2,f)];if(t!==u&&(t||u)){let tile=t||u,side=t?k:(k+2)%4;if(['door','turnstile'].includes(tile.edges[side]))out.push({x:tile.x+dx[side]/2,z:tile.z+dz[side]/2,y:f*4+.13})}}
-}
+if(Math.abs(dy)>3.8){
+let t=at(snapTile(a.x),snapTile(a.z),Math.round(Math.min(a.y,b.y)/4));
+if(t){let r=t.facing||0,run=[[-.4,.72,.12],[-.4,-.65,2],[.4,-.65,2],[.4,.72,4.12]];
+for(let [x,z,h] of dy>0?run:run.reverse())out.push({x:t.x+x*Math.cos(r)+z*Math.sin(r),z:t.z+z*Math.cos(r)-x*Math.sin(r),y:4*t.floor+h})}}
 out.push(b)}
 return out
 }
 function services(){
-let a={};for(let b of live){if(b.item)a[b.item]=(a[b.item]||0)+1;if(!b.floor&&b.kind==='entry')a.turn=(a.turn||0)+b.edges.filter((e,i)=>e==='turnstile'&&!beside(b,i)).length}
-const n=k=>a[k]||0;
-return {closed:tiles.size-live.size,food:110*n('kiosk')+50*n('vending')+135*n('counter'),wc:100*(n('wc')+n('accessible')),entry:150*(n('scanner')+n('ticket'))+160*n('turn')+75*Math.min(3,n('console')),dining:Math.min([...live].filter(b=>b.kind==='restaurant'&&['table','booth'].includes(b.item)).length*12,n('stove')*48),vip:[...live].filter(b=>b.kind==='hospitality'&&['table','sofa','buffet'].includes(b.item)).length*12,desk:Math.min(5,n('desk')),prep:Math.min(2,n('lockers'))*(S.buildings.some(b=>b.type==='staffgate')?.75:.25),appeal:Math.min(.15,S.buildings.reduce((v,b)=>v+(b.comfort||0)*.006+(b.finish||0)*.004+Number(b.type==='board')*.005,0))}}
+let a={},gate=0,meal=0,vip=0;
+for(let b of live){if(b.item)a[b.item]=(a[b.item]||0)+1;if(!b.floor)b.edges.forEach((e,i)=>{if(!beside(b,i))gate+=({turnstile:160,fullgate:220,smartgate:320}[e]||0)});
+if(b.kind==='restaurant'&&['booth','table','round'].includes(b.item))meal+=6;
+if(b.kind==='hospitality'&&['table','sofa','buffet','champagne','boxchair'].includes(b.item))vip+=6}
+let n=(...ks)=>ks.reduce((v,k)=>v+(a[k]||0),0);
+return {closed:tiles.size-live.size,food:110*n('kiosk','pies')+50*n('vending','coffee','snack')+135*n('counter','ale'),wc:100*n('wc','accessible')+60*n('urinal'),entry:150*n('scanner','ticket','cashier','widegate','member')+230*n('fastgate')+gate+75*Math.min(3,n('console','metalcheck','cameras')),dining:Math.min(meal,n('stove','oven','grill','fryer')*48),vip,desk:Math.min(5,n('desk','laptop','reception')),prep:Math.min(2,n('lockers','physio','tactics'))*(S.buildings.some(b=>b.type==='staffgate')?.75:.25),appeal:Math.min(.15,n('screen','barTV','loungeTV','darts','award','water','firstaid')*.002+S.buildings.reduce((v,b)=>v+(b.comfort||0)*.006+(b.finish||0)*.004+Number(b.type==='board')*.005,0))}}
 function baySize(b){return Math.round(({terrace:180,seats:240,grand:420}[b.type])*({compact:.55,deep:1.2}[b.variant]||1)*(b.addons.includes('third')?2.45:b.addons.includes('upper')?1.75:1))}
 
 </script><script>/* Miniature spectators. Share a walk to the stand, then take an aisle to an individual seat. */
@@ -1358,8 +1700,8 @@ function sample(lane,d){
 function plan(){
  people=[];dirty=false;
  const bs=S.buildings,gates=bs.filter(b=>b.type==='gate'),staff=bs.filter(b=>b.type==='staffgate'),bays=bs.filter(b=>stand(b.type));
- for(let room of bs)if(room.type==='room'&&!room.floor&&room.kind==='entry'){
-  room.edges?.forEach((e,i)=>{if(e==='turnstile'&&(typeof nextRoom!=='function'||!nextRoom(room,i)))gates.push({x:room.x+[0,1,0,-1][i],z:room.z+[-1,0,1,0][i],y:.15})})
+ for(let room of bs)if(room.type==='room'&&!room.floor&&room.edges.some(isGate)){
+  room.edges?.forEach((e,i)=>{if(isGate(e)&&!beside(room,i))gates.push({x:room.x+[0,1,0,-1][i],z:room.z+[-1,0,1,0][i],y:.15})})
  }
  const lots=bs.filter(b=>['parking','bus','coachpark'].includes(b.type)&&window.route?.(b)?.length);
  for(let x of [0,-52,52])lots.push({x,z:85});
@@ -1388,8 +1730,8 @@ function plan(){
   for(let [k,p] of seats.entries()){
    if(!p.route?.length)continue;
    let first=p.route[0],tag=[first.x,first.y,first.z].join('/');
-   if(b.tunnel!=null){let room=linkTile(b,"tunnel");if(room&&(!live.has(room)||privateKind(room.kind)||!openEdge(room.edges[side(b)])))continue}if(!routes.has(tag)){
-    let end=world(b,first),a=approach(end,j*3,false,false),v=approach(end,j*3+1,false,true);
+   if(first.y<1&&b.tunnel!=null){let room=linkTile(b,"tunnel");if(room&&(!live.has(room)||privateKind(room.kind)||!openEdge(room.edges[side(b)])))continue}if(!routes.has(tag)){
+    let end=world(b,first);if(first.y>3){let landingCell=landing(b,first.x,Math.round(first.y/4));if(landingCell)end={x:landingCell.x,z:landingCell.z,y:landingCell.floor*4+.14}}let a=approach(end,j*3,false,false),v=approach(end,j*3+1,false,true);
     routes.set(tag,[a||v,v||a])
    }
    let trip=routes.get(tag)[k%2];if(trip)slots.push({b,p,trip,rank:hash(j*1217+k+1)})
@@ -1490,62 +1832,115 @@ window.tickFans=function(dt,m){
 };
 })();
 </script><script>const zones={concourse:['Concourse','Kiosks and vending serve supporters.'],entry:['Turnstiles','Use a scanner or a ground-floor turnstile.'],toilet:['Toilets','Each WC serves 100 fans.'],bar:['Fans’ bar','Counters serve 135 drinks.'],hospitality:['Hospitality','Sofas and tables add premium places.'],restaurant:['Restaurant','Tables seat 12. A kitchen stove supplies 48.'],kitchen:['Kitchen','Stoves supply the restaurant. Staff only.'],changing:['Changing rooms','Lockers improve match preparation. Add a staff entrance for the full benefit.'],office:['Offices','Workstations earn income.'],security:['Security','CCTV improves crowd handling.']};
-let kind='concourse',pen='zone',item='',corner=null,level=0,paintRot=0,roomCursor='',variant='standard';
+let kind='concourse',pen='floor',item='',corner=null,level=0,paintRot=0,roomCursor='',variant='standard';
 const floors=document.createElement('div');floors.id='levels';floors.className='bar';document.getElementById('game').append(floors);
 function btn(text,act,on=false,off=false){return '<button class="'+(on?'selected':'')+'" onclick="'+act+'" '+(off?'disabled':'')+'>'+text+'</button>'}
 function renderLevels(){floors.innerHTML='<span class="k">'+(viewFloor===-1?'Exterior':viewFloor===3?'Roof removed':['Ground floor','First floor','Second floor'][level])+'</span>'+['Roof','Open','G','1','2'].map((s,i)=>btn(s,'floorView('+[-1,3,0,1,2][i]+')',viewFloor===[-1,3,0,1,2][i])).join('')}
-function floorView(f){viewFloor=f;if(f>=0&&f<=2)level=f;else if(tab==='studio'){tab='';equip('')}corner=null;roomCursor='';clearGhost();renderLevels();rebuild();update();if(tab==='studio')prepareRoom()}
-function openStudio(k){if(k)kind=k;tab='';equip('');tab='studio';pen='zone';corner=null;paintRot=0;floorView(level);$('panel').scrollTop=0}
-function zoneSelect(k){kind=k;brush('zone')}
-function brush(p,it=''){pen=p;item=it;corner=null;roomCursor='';clearGhost();prepareRoom();update()}
-function prepareRoom(){tunnelGuides();grid.visible=true;grid.position.y=4*level+.19;$('tools').hidden=false;$('tools').innerHTML='<span id="tip">'+instructions()+'</span>'+ (pen==='item'?btn('Rotate R','turnItem()'):'')+btn('Done',"openPanel('')");roomPreview(true)}
-function turnItem(){paintRot=(paintRot+1)%4;roomPreview(true)}
-function instructions(){return pen==='zone'?corner?'Click opposite corner to build':'Click two corners · same tile twice for one':pen==='item'?'Place on a '+zones[kind][0].toLowerCase()+' tile':pen==='remove'?'Remove a floor tile':pen==='clear'?'Remove furniture':pen.startsWith('roof')?'Choose a roof tile':'Click the nearest edge of a tile'}
-function studioPanel(){return '<h2>Interiors</h2><small>4 m tiles · '+money(350+level*150)+' each · '+['Ground','First','Second'][level]+' floor · Green fan / blue player tunnels</small><div class="zones">'+Object.entries(zones).map(([k,[name]])=>btn(name,"zoneSelect('"+k+"')",kind===k)).join('')+'</div><div class="sub"><b>'+zones[kind][0]+'</b><small>'+zones[kind][1]+'</small></div><div class="tabs">'+btn('Draw room',"brush('zone')",pen==='zone')+btn('Demolish',"brush('remove')",pen==='remove')+'</div><h3>Walls & access</h3><div class="tabs">'+Object.entries({wall:'Wall',window:'Window',glass:'Glass',door:'Door',open:'Opening',turnstile:'Turnstile'}).map(([k,n])=>btn(n,"brush('"+k+"')",pen===k)).join('')+'</div><h3>Furnish</h3><div class="tabs">'+furnishings[kind].map(([k,n,c])=>btn(n+'<span class="price">'+money(c)+'</span>',"brush('item','"+k+"')",pen==='item'&&item===k)).join('')+btn('Clear item',"brush('clear')",pen==='clear')+'</div><h3>Roof finish</h3><div class="tabs">'+['flat','metal','glass'].map(k=>btn(k[0].toUpperCase()+k.slice(1),"brush('roof"+k+"')",pen==='roof'+k)).join('')+'</div><small>Build above an existing floor. Put stairs on the lower tile. Draw against a tunnel to connect it. Select Roof to see the outside.</small>'}
-function roomPos(x,y){setRay(x,y);let p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-level*4-.2),new T.Vector3());if(!p)return null;let a=Math.floor(p.x/4)*4+2,b=Math.floor(p.z/4)*4+2,u=p.x-a,v=p.z-b;return {x:a,z:b,i:Math.abs(u)>Math.abs(v)?u<0?3:1:v<0?0:2}}
-function roomPlan(p){
-let {x,z,i}=p,b=at(x,z,level),list=[],cost=0,why='';
-if(pen==='zone'){
-let a=corner||p;
-for(let X=Math.min(x,a.x);X<=Math.max(x,a.x);X+=4)for(let Z=Math.min(z,a.z);Z<=Math.max(z,a.z);Z+=4){
-let t=at(X,Z,level);if(t?.kind===kind)continue;
-if(t){why='Remove the existing room first';continue}
-let c={...parcel('room',X,Z),kind,floor:level,edges:['wall','wall','wall','wall'],item:'',facing:0,roofStyle:'flat'};list.push(c);
-if(Math.abs(X)>118||Math.abs(Z)>117||Math.abs(Z-90)<6||Math.abs(X)<39&&Math.abs(Z)<58)why='Outside the buildable area';
-else if(level&&!at(X,Z,level-1))why='Build a supporting floor first';
-else if(!level&&S.buildings.some(d=>d.type!=='room'&&overlaps(c,d)))why='Space occupied';
-if(list.length>160)return {b,list:[],why:'Draw a smaller section',cost:0}
-}
-cost=list.length*(350+level*150);if(!list.length&&!why)why='Already built'
-}else if(!b)why='Draw a room here first';
-else if(pen==='remove'){if(at(x,z,level+1))why='Remove the floor above first'}
-else if(pen==='item'){cost=furnishings[kind].find(a=>a[0]===item)[2];if(b.kind!==kind)why='Needs '+zones[kind][0];else if(item==='stairs'&&level===2)why='Already at the top floor';else if(b.item)why='Clear the existing item first'}
-else if(pen==='clear'){if(!b.item)why='Nothing to clear'}
-else if(pen.startsWith('roof')){cost=pen==='roofflat'?0:pen==='roofmetal'?75:140;if(at(x,z,level+1))why='Choose the top floor'}
-else {cost=({wall:60,door:100,window:120,open:0,glass:190,turnstile:650})[pen];if(pen==='turnstile'&&(b.kind!=='entry'||level||beside(b,i)))why='Choose an exterior edge of ground-floor Turnstiles';else if(b.edges[i]===pen)why='Already fitted';else if(level&&!beside(b,i)&&['open','door'].includes(pen))why='Upper floors need a landing'}
-if(cost>S.cash&&cost>0)why='Insufficient funds';
-return {b,list,cost,why}}
-function roomPreview(force=false){if(!mouse||tab!=='studio')return;let p=roomPos(...mouse);if(!p)return;let h=[p.x,p.z,p.i,corner?.x,corner?.z,level,pen,item,kind,paintRot].join();if(!force&&h===roomCursor)return;roomCursor=h;clearGhost();let {b,list,cost,why}=roomPlan(p),col=why?0xf66549:0xb9fc65;
-let edge=['wall','window','door','open','turnstile','glass'].includes(pen);
-for(let t of list.length?list:[p]){let m=new T.Mesh(cube,new T.MeshBasicMaterial({color:col,transparent:true,opacity:.48,depthTest:false}));m.renderOrder=10;m.scale.set(edge&&dx[p.i]!==0?.4:3.86,.18,edge&&dz[p.i]!==0?.4:3.86);m.position.set(t.x+(edge?dx[p.i]/2:0),4*level+.32,t.z+(edge?dz[p.i]/2:0));ghost.add(m)}
-if(b&&pen==='item'&&!why){let g=roomModel({...b,item,facing:paintRot*pi/2});g.position.set(b.x,.18,b.z);ghost.add(g)}
-$('tip').textContent=why||(pen==='zone'&&!corner?instructions():pen==='zone'?list.length+' tiles · '+money(cost):instructions()+' · '+money(cost))}
-function roomClick(x,y){
-let p=roomPos(x,y);if(!p)return;let {b,list,cost,why}=roomPlan(p);if(why)return notify(why);
-if(pen==='zone'&&!corner){corner=p;roomPreview(true);return}
-remember();S.cash-=cost;if(pen==='zone'){
-S.buildings.push(...list);for(let t of list)tiles.set([t.x,t.z,level].join(),t);
-let join=false;for(let t of list)for(let i=0;i<4;i++){let n=beside(t,i);if(n&&list.includes(n))stitch(t,i,'open');else if(n&&!join){stitch(t,i,n.kind===kind?'open':'door');join=true}}
-if(!level){for(let i of [2,0,1,3]){let t=list.find(o=>!beside(o,i)&&!S.buildings.some(c=>stand(c.type)&&overlaps({...o,x:o.x+dx[i],z:o.z+dz[i]},c)));if(t&&(!join||kind==='entry')){stitch(t,i,kind==='entry'?'turnstile':'door');break}}
-for(let c of S.buildings)if(stand(c.type))for(let k of ['playerTunnel','tunnel'])if(c[k]!=null&&list.includes(linkTile(c,k)))connectBay(c,k)}
-corner=null
-}else if(pen==='remove'){for(let i=0;i<4;i++)stitch(b,i,'wall');S.buildings.splice(S.buildings.indexOf(b),1)}
-else if(pen==='item'||pen==='clear'){b.item=pen==='clear'?'':item;b.facing=paintRot*pi/2}
-else if(pen.startsWith('roof'))b.roofStyle=pen.slice(4);
-else stitch(b,p.i,pen);
-rebuild();update();roomPreview(true)}
-function roomInspect(b){return '<h2>'+zones[b.kind][0]+'</h2><p>'+['Ground','First','Second'][b.floor]+' floor · '+(live.has(b)?'Accessible':'Needs a route or stairs')+'</p><p>'+(furnishings[b.kind].find(a=>a[0]===b.item)?.[1]||'Empty tile')+'</p>'+btn('Edit this room',"level="+b.floor+";openStudio('"+b.kind+"')")}
+function floorView(f){cancelStroke();viewFloor=f;if(f>=0&&f<=2)level=f;else if(tab==='studio'){tab='';equip('')}corner=null;roomCursor='';clearGhost();renderLevels();rebuild();update();if(tab==='studio')prepareRoom()}
 
+let drawer='Structure',stroke=null;
+const specs={
+ Structure:{floor:['Floor',90],shell:['Enclosed floor',140],wall:['Wall',45],door:['Door',80],double:['Double door',140],open:['Wall eraser',0],stairs:['Stairs',1350],portal:['Tier access',120],remove:['Remove floor',0]},
+ Glazing:{window:['Window',70],strip:['Ribbon',90],arch:['Arched',145],glass:['Full glass',150],frosted:['Frosted',120]},
+ Entry:{turnstile:['Waist-high',450],fullgate:['Full height',650],smartgate:['Smart gates',900]},
+ Finish:{matwood:['Oak',50],matslate:['Slate',55],matterrazzo:['Terrazzo',75],mattile:['Tiles',40],matclub:['Club colours',50],matauto:['Original',0],roofflat:['Flat roof',0],roofmetal:['Metal roof',55],roofglass:['Glass roof',95],roofgreen:['Green roof',120]}}
+const spec=Object.assign({},...Object.values(specs)),edgePen=k=>['wall','door','double','open','portal',...Object.keys(specs.Glazing),...Object.keys(specs.Entry)].includes(k),floorPen=k=>k==='floor'||k==='shell';
+function openStudio(k){if(k)kind=k;tab='';equip('');tab='studio';drawer='Structure';pen='floor';item='';paintRot=0;floorView(level);$('panel').scrollTop=0}
+function brush(p,it=''){cancelStroke();pen=p;item=it;prepareRoom();update()}
+function drawerSet(d){drawer=d;brush(d==='Fittings'?'look':Object.keys(specs[d])[0])}
+function zoneSelect(k){kind=k;brush('look')}
+function prepareRoom(){tunnelGuides();grid.visible=true;grid.position.y=4*level+.19;grid.material.opacity=.38;$('tools').hidden=false;$('tools').innerHTML='<span id="tip">'+instructions()+'</span>'+ (pen==='item'||pen==='stairs'?btn('Rotate R','turnItem()'):'')+btn('Done',"openPanel('')");roomPreview(true)}
+function turnItem(){paintRot=(paintRot+1)%4;roomPreview(true)}
+function instructions(){return pen==='look'?'Inspect a space or choose a fitting':pen==='item'?'Click a free floor tile':pen==='stairs'?'Put stairs below the upper landing':edgePen(pen)?'Drag along floor edges':'Drag across the grid'}
+function studioPanel(){
+let tabs=Object.keys(specs).concat('Fittings'),hot=k=>btn(spec[k][0]+'<span class="price">'+(k==='floor'?money(90+40*level):k==='shell'?money(140+40*level):spec[k][1]?money(spec[k][1]):'Free')+'</span>',"brush('"+k+"')",pen===k);
+let head='<h2>Interiors</h2><small>2 m grid · '+['Ground','First','Second'][level]+' floor · Drag with middle mouse to pan</small><div class="tabs strips">'+tabs.map(d=>btn(d,"drawerSet('"+d+"')",drawer===d)).join('')+'</div>';
+let help={Structure:'Drag out a floor, then draw walls along its edges. Enclosed floor includes walls and a door. Add furniture to define the room.',Glazing:'Drag along a floor edge to replace a run of walls. Glazing divides spaces and blocks movement.',Entry:'Draw on an outer ground-floor edge. Entry capacity per segment is 160, 220 or 320 supporters.',Finish:'Drag to finish several tiles. Use Roof to see your exterior.'}
+if(drawer!=='Fittings')return head+'<div class="sub">'+help[drawer]+'</div><div class="parts">'+Object.keys(specs[drawer]).map(hot).join('')+'</div>'+ (drawer==='Structure'?'<h3>Reach the upper tiers</h3><small>Place stairs on G, build a floor above them on 1 and extend it to the stand. Check for an automatic doorway or use Tier access on the highlighted edge. Repeat on 2. The outdoor stairs disappear when an indoor route is ready.</small>'+accessSummary():'')+'<p>'+btn('Browse fittings',"drawerSet(\'Fittings\')")+'</p>';
+return head+'<div class="zones">'+Object.entries(zones).map(([k,[n]])=>btn(n,"zoneSelect('"+k+"')",kind===k)).join('')+'</div><div class="sub">'+(signatures[kind]?'★ defines a '+zones[kind][0].toLowerCase()+' space. ':'Open areas default to concourse. ')+zones[kind][1]+'</div><div class="tabs">'+btn('Inspect',"brush('look')",pen==='look')+btn('Remove item',"brush('clear')",pen==='clear')+'</div><div class="parts">'+furnishings[kind].map(([k,n,c])=>btn((signatures[kind]?.split(' ').includes(k)?'★ ':'')+n+'<span class="price">'+money(c)+'</span>',"brush('item','"+k+"')",pen==='item'&&item===k)).join('')+'</div><small>Doors, walls and windows separate rooms. A mix of fittings gives the space its dominant use. Stairs, plants and benches are shared.</small>'}
+function roomPos(x,y){setRay(x,y);let p=ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-level*4-.18),new T.Vector3());if(!p)return null;
+let a=snapTile(p.x),b=snapTile(p.z),u=p.x-a,v=p.z-b,i=Math.abs(u)>Math.abs(v)?u<0?3:1:v<0?0:2;return {x:a,z:b,i}}
+function cancelStroke(){stroke=null;roomCursor='';clearGhost()}
+function startStroke(x,y){stroke=roomPos(x,y);roomPreview(true)}
+function tierHere(t,i){return S.buildings.find(b=>stand(b.type)&&side(b)===i&&t.floor>0&&b.addons.includes(t.floor===1?'upper':'third')&&[-5,-3,-1,1,3,5].some(x=>landing(b,x,t.floor)===t))}
+function taskAt(p){
+let a=stroke||p,edge=edgePen(pen),i=a.i,x1=edge&&dx[i]?a.x:p.x,z1=edge&&dz[i]?a.z:p.z;
+if(['item','stairs','look','clear'].includes(pen))a=p;
+let list=[],why='',price=0,info='',build=floorPen(pen),it=pen==='stairs'?'stairs':item,mat=pen.startsWith('mat'),roof=pen.startsWith('roof'),obstacles=build?S.buildings.filter(t=>t.type!=='room'):[];
+if((Math.abs(x1-a.x)/2+1)*(Math.abs(z1-a.z)/2+1)>196)return {list,why:'Draw a smaller area',price};
+for(let x=Math.min(a.x,x1);x<=Math.max(a.x,x1);x+=2)for(let z=Math.min(a.z,z1);z<=Math.max(a.z,z1);z+=2){
+let b=at(x,z,level),sideIndex=i,cost=spec[pen]?.[1]||0;
+if(edge&&!b){b=at(x+dx[i],z+dz[i],level);sideIndex=(i+2)%4}
+if(build){
+if(b)continue;b={...parcel('room',x,z),floor:level,kind:'concourse',catalog:'concourse',edges:Array(4).fill(pen==='shell'||level?'wall':'open'),item:'',facing:0,roofStyle:'flat'};cost+=level*40;
+if(Math.abs(x)>119||Math.abs(z)>117||Math.abs(z-90)<5||Math.abs(x)<38&&Math.abs(z)<57)why='Keep the pitch and public road clear';
+else if(level&&!at(x,z,level-1))why='Build a supporting floor first';
+else if(!level&&obstacles.some(d=>overlaps(b,d)))why='Space occupied'
+}else if(!b){if(!stroke||stroke.x===p.x&&stroke.z===p.z)why='Lay floor first';continue}
+else if(edge){
+let n=beside(b,sideIndex);if(b.edges[sideIndex]===pen)continue;
+if(isGate(pen)&&(level||n))why='Use an outside ground-floor edge';
+else if(pen==='portal'&&!tierHere(b,sideIndex))why='Fit against the back of an upper tier';
+else if(level&&!n&&['open','door','double'].includes(pen)&&!tierHere(b,sideIndex))why='Upper floors need a landing'
+}else if(pen==='remove'){if(at(x,z,level+1))why='Remove the floor above first'}
+else if(pen==='item'||pen==='stairs'){
+cost=pen==='stairs'?1350:furnishings[kind].find(row=>row[0]===it)[2];
+if(b.item)why='Remove the existing fitting first';else if(at(x,z,level-1)?.item==='stairs')why='Keep the stair landing free';else if(it==='stairs'&&(level===2||at(x,z,level+1)?.item))why='Stairs need an empty floor above'
+}else if(pen==='clear'&&!b.item)why='No fitting here';
+else if(roof&&at(x,z,level+1))why='Choose a top floor';
+else if(mat&&b.floorStyle===pen.slice(3)||roof&&b.roofStyle===pen.slice(4))continue;
+list.push({b,i:sideIndex});price+=cost;
+if(!build)info=zones[b.kind][0]+' · '+b.area*4+' m²'+(live.has(b)?'':' · No access')}
+if(!list.length&&!why)why='Nothing to change';if(price>S.cash&&price)why='Insufficient funds';return {list,why,price,info,it,edge,build}}
+function roomPreview(force=false){if(!mouse||tab!=='studio')return;let p=roomPos(...mouse);if(!p)return;let h=[p.x,p.z,p.i,stroke?.x,stroke?.z,level,pen,item,paintRot].join();if(!force&&h===roomCursor)return;roomCursor=h;clearGhost();
+let {list,why,price,info,it,edge}=taskAt(p),col=why?0xf66549:0xb9fc65;
+for(let {b,i} of list.length?list:[{b:p,i:p.i}]){let m=new T.Mesh(cube,new T.MeshBasicMaterial({color:col,transparent:true,opacity:edge?.78:.39,depthTest:false}));m.renderOrder=10;m.scale.set(edge&&dx[i]!==0?.22:1.93,.18,edge&&dz[i]!==0?.22:1.93);m.position.set(b.x+(edge?dx[i]/2:0),4*level+.3,b.z+(edge?dz[i]/2:0));ghost.add(m)}
+if((pen==='item'||pen==='stairs')&&!why){let b=list[0].b,g=roomModel({...b,item:it,catalog:kind,facing:paintRot*pi/2});g.position.set(b.x,.1,b.z);ghost.add(g)}
+$('tip').textContent=why||[info,pen==='look'?'Inspect':list.length>1?(edge?list.length*2+' m':list.length*4+' m²'):instructions(),price?money(price):''].filter(Boolean).join(' · ')}
+
+function roomClick(x,y){
+let p=roomPos(x,y);if(!p){cancelStroke();return}
+let {list,why,price,it,build,edge}=taskAt(p);cancelStroke();if(why){notify(why);roomPreview(true);return}
+let b=list[0].b;if(pen==='look'){selected=b;openPanel('inspect');return}
+remember();S.cash-=price;
+if(build){
+let fresh=new Set(list.map(t=>t.b));for(let t of fresh){S.buildings.push(t);tiles.set([t.x,t.z,level].join(),t)}
+let link=false;
+for(let t of fresh)for(let i=0;i<4;i++){
+let n=beside(t,i);if(!n)continue;
+if(fresh.has(n))stitch(t,i,'open');
+else if(pen==='shell'){stitch(t,i,link?'wall':'door');link=true}
+else stitch(t,i,n.edges[(i+2)%4]==='portal'||isGate(n.edges[(i+2)%4])?'door':n.edges[(i+2)%4])
+}
+if(pen==='shell'&&!link&&!level)outer:for(let i of [2,0,1,3])for(let t of fresh)if(!beside(t,i)&&!S.buildings.some(c=>stand(c.type)&&overlaps({...t,x:t.x+dx[i],z:t.z+dz[i]},c))){stitch(t,i,'door');break outer}
+for(let c of S.buildings)if(stand(c.type)){
+if(!level){for(let k of ['playerTunnel','tunnel'])if(fresh.has(linkTile(c,k)))connectBay(c,k)}
+else if(c.addons.includes(level===1?'upper':'third')&&![-1,1,-3,3,-5,5].some(offset=>landing(c,offset,level)?.edges[side(c)]==='portal')){
+for(let offset of [-1,1,-3,3,-5,5]){let n=landing(c,offset,level);if(fresh.has(n)){stitch(n,side(c),'portal');break}}
+}}
+}else if(pen==='remove'){let all=new Set(list.map(t=>t.b));for(let t of all)for(let j=0;j<4;j++)stitch(t,j,'wall');S.buildings=S.buildings.filter(t=>!all.has(t))}
+else if(pen==='item'||pen==='stairs'||pen==='clear'){b.item=pen==='clear'?'':it;b.facing=paintRot*pi/2;b.catalog=kind}
+else for(let {b:t,i} of list){if(edge)stitch(t,i,pen);else if(pen.startsWith('mat'))t.floorStyle=pen.slice(3);else t.roofStyle=pen.slice(4)}
+rebuild();update();tunnelGuides();roomPreview(true);
+if(it==='stairs'&&b.item==='stairs'&&!at(b.x,b.z,b.floor+1))notify('Select '+(b.floor+1)+' and draw the landing over these stairs.');
+else if((pen==='item'||edge)&&live.has(b))notify(zones[b.kind][0]+' · '+b.area*4+' m²');
+else if((pen==='item'||build||edge)&&!live.has(b))notify('No route in yet · add a door or stairs.')}
+function roomInspect(b){return '<h2>'+zones[b.kind][0]+'</h2><p>'+['Ground','First','Second'][b.floor]+' floor · '+b.area*4+' m² · '+(live.has(b)?'Accessible':'Needs a route or stairs')+'</p><p>'+(furnishings[b.catalog||b.kind]?.find(a=>a[0]===b.item)?.[1]||'Empty tile')+'</p>'+btn('Edit fittings',"level="+b.floor+";openStudio('"+(b.catalog||b.kind)+"');drawerSet('Fittings')")}
+function toggleAccess(){selected.forceOutside=!selected.forceOutside;rebuild();update()}
+function accessSummary(b){
+let bays=b?[b]:S.buildings.filter(t=>stand(t.type)),n=0,links=0,ready=0;
+for(let c of bays)for(let f of [1,2])if(c.addons.includes(f===1?'upper':'third')){n++;if(c.inside[f])links++;if(c.accessReady[f])ready++}
+if(!n)return '';
+return '<div class="sub"><b>'+links+' / '+n+' upper tiers served indoors</b><small>'+(ready<n?'Outside stairs stay until a public route reaches each tier.':'Indoor routes available.')+'</small>'+(b?btn(b.forceOutside?'Use indoor routes':'Keep outside stairs','toggleAccess()',false,!ready&&!b.forceOutside):'')+'</div>'}
+function floorGuides(){
+while(guides.children.length)dispose(guides.children[0]);
+if(tab!=='studio')return;
+function mark(x,z,c,ring=false){let o=new T.Mesh(ring?new T.RingGeometry(.62,.78,20):new T.ConeGeometry(.43,.86,6),new T.MeshBasicMaterial({color:c,depthTest:false}));if(ring)o.rotation.x=-pi/2;else o.rotation.z=pi;o.position.set(x,level*4+(ring?.22:1.15),z);o.renderOrder=12;guides.add(o)}
+for(let b of S.buildings)if(stand(b.type)){
+if(level&&b.addons.includes(level===1?'upper':'third')){
+let x=b.indoorPort[level]||-1;mark(b.x+x*Math.cos(b.r)-5.12*Math.sin(b.r),b.z-x*Math.sin(b.r)-5.12*Math.cos(b.r),b.inside[level]?0x96ee47:0xffb54b)}
+else if(!level)for(let k of ['tunnel','playerTunnel'])if(b[k]!=null)mark(b.x+b[k]*3*Math.cos(b.r)-5.6*Math.sin(b.r),b.z-b[k]*3*Math.sin(b.r)-5.6*Math.cos(b.r),k==='tunnel'?0xaaff45:0x42dfff)
+}else if(b.type==='room'&&b.item==='stairs'&&b.floor===level-1)mark(b.x,b.z,0x05eaff,true)}
 </script><script>function termCost(t,v){return Math.round(D[t].cost*({compact:.6,deep:1.25}[v]||1))}
 function setVariant(v){variant=v;hint='';update();preview(true)}
 function bayChooser(){return '<div class="sub"><b>Section depth</b><div class="tabs">'+['compact','standard','deep'].map((k,i)=>btn(['Small','Regular','Deep'][i],"setVariant('"+k+"')",variant===k)).join('')+'</div><small>Click Done, then select a bay to design it.</small></div>'}
@@ -1563,8 +1958,8 @@ function bayPanel(b){
 let has=t=>b.addons.includes(t),tiers=has('third')?3:has('upper')?2:1,canTunnel=b.variant!=='compact'||tiers>1;
 function option(k,v,n,c,on,block=false){return btn(n+'<span class="price">'+(on?'Fitted':c?money(c):'Free')+'</span>',"bayAction('"+k+"',"+(typeof v==='string'?"'"+v+"'":v)+","+c+")",on,on||block||c>S.cash&&c>0)}
 function access(k,label){let t=linkTile(b,k),other=k==='tunnel'?'playerTunnel':'tunnel';return '<b class="option">'+label+'</b><div class="tabs">'+[-1,0,1,null].map((n,i)=>option(k,n,['Left','Centre','Right','None'][i],n===null||b[k]!=null?0:k==='tunnel'?1800:2600,(b[k]??null)===n,n!==null&&b[other]===n)).join('')+'</div><small>'+(t?openEdge(t.edges[side(b)])?'Linked to '+zones[t.kind][0]:'Add a rear door':b[k]!=null?'Opens outside · build behind the stand to link it.':'')+'</small>'}
-return '<h2>'+D[b.type].label+'</h2><div class="sub">'+baySize(b)+' places · '+tiers+' tier'+(tiers===1?'':'s')+' · '+(b.variant||'standard')+'</div><div class="tabs">'+['compact','standard','deep'].map((v,i)=>option('variant',v,['Small','Regular','Deep'][i],Math.max(0,termCost(b.type,v)-termCost(b.type,b.variant)),(b.variant||'standard')===v,v==='compact'&&(b.tunnel!=null||b.playerTunnel!=null)&&tiers===1)).join('')+'</div><div class="tabs">'+['upper','third','boxes','sign'].map((t,i)=>option(t,1,['Second tier','Third tier','Boxes','Sponsor sign'][i],[7600,11900,5200,3300][i],has(t),t==='third'&&!has('upper'))).join('')+'</div><b class="option">Roof profile</b><div class="tabs">'+['flat','arch','sail'].map((v,i)=>option('roofStyle',v,['Flat','Arched','Sail'][i],(has('roof')?400:2400)+i*350,has('roof')&&(b.roofStyle||'flat')===v)).join('')+(has('roof')?option('removeRoof',0,'Remove',0,false):'')+'</div>'+['comfort','finish'].map((k,j)=>'<b class="option">'+(j?'Finish & barriers':b.type==='terrace'?'Terrace comfort':'Seat comfort')+'</b><div class="tabs">'+(j?['Steel','Club colours','Glass']:['Basic','Comfort','Luxury']).map((n,i)=>option(k,i,n,Math.max(0,i-(b[k]||0))*(j?1000:1250),(b[k]||0)===i)).join('')+'</div>').join('')+'<small>Comfort and finish improve demand. Boxes earn hospitality income.</small>'+(canTunnel?access('tunnel','Supporter tunnel')+access('playerTunnel','Player tunnel'):'<p>Choose regular depth or a second tier to fit tunnels.</p>')+'<div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>'}
-function behindStand(){let b=selected;cx=b.x-11*Math.sin(b.r);cz=b.z-11*Math.cos(b.r);span=56;tilt=1.18;level=0;openStudio('concourse')}
+return '<h2>'+D[b.type].label+'</h2><div class="sub">'+baySize(b)+' places · '+tiers+' tier'+(tiers===1?'':'s')+' · '+(b.variant||'standard')+'</div><div class="tabs">'+['compact','standard','deep'].map((v,i)=>option('variant',v,['Small','Regular','Deep'][i],Math.max(0,termCost(b.type,v)-termCost(b.type,b.variant)),(b.variant||'standard')===v,v==='compact'&&(b.tunnel!=null||b.playerTunnel!=null)&&tiers===1)).join('')+'</div><div class="tabs">'+['upper','third','boxes','sign'].map((t,i)=>option(t,1,['Second tier','Third tier','Boxes','Sponsor sign'][i],[7600,11900,5200,3300][i],has(t),t==='third'&&!has('upper'))).join('')+'</div><b class="option">Roof profile</b><div class="tabs">'+['flat','arch','sail'].map((v,i)=>option('roofStyle',v,['Flat','Arched','Sail'][i],(has('roof')?400:2400)+i*350,has('roof')&&(b.roofStyle||'flat')===v)).join('')+(has('roof')?option('removeRoof',0,'Remove',0,false):'')+'</div>'+['comfort','finish'].map((k,j)=>'<b class="option">'+(j?'Finish & barriers':b.type==='terrace'?'Terrace comfort':'Seat comfort')+'</b><div class="tabs">'+(j?['Steel','Club colours','Glass']:['Basic','Comfort','Luxury']).map((n,i)=>option(k,i,n,Math.max(0,i-(b[k]||0))*(j?1000:1250),(b[k]||0)===i)).join('')+'</div>').join('')+'<small>Comfort and finish improve demand. Boxes earn hospitality income.</small>'+accessSummary(b)+(canTunnel?access('tunnel','Supporter tunnel')+access('playerTunnel','Player tunnel'):'<p>Choose regular depth or a second tier to fit tunnels.</p>')+'<div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>'}
+function behindStand(){let b=selected;cx=b.x-11*Math.sin(b.r);cz=b.z-11*Math.cos(b.r);span=40;tilt=1.18;level=0;openStudio('concourse')}
 function refund(b){return Math.floor(.6*(stand(b.type)?termCost(b.type,b.variant):D[b.type].cost))}
 function entranceModel(b){let g=new THREE.Group();function part(w,h,d,x,y,z,c){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,z);o.castShadow=true;g.add(o)}
 for(let x of [-2.6,2.6]){part(.5,3.5,.6,x,1.75,0,0x374755);part(.3,3.25,.12,x,1.6,.36,S.trim)}part(6,1,1.7,0,3.6,0,S.color);part(6.1,.14,1.82,0,4.1,0,S.trim);part(5.8,.2,3.9,0,.1,0,0x96958c);part(1.8,2.6,2.2,1.55,1.35,0,0xd8d8c6);part(1.7,1,.1,1.55,1.88,1.12,0x355467);
@@ -1603,7 +1998,7 @@ category('Community',[
 ['astro','Astro pitch',22,34,9000,'Hire for £145–510 per day','Evening hours','Pro surface'],
 ['gym','Leisure centre',12,10,8000,'£190 a day plus linked pitch hire','Fitness studio','Spa'],
 ['changing','Changing rooms',10,6,4000,'Link Astro pitches and improve training','Locker wing','Recovery suite']])
-D.room={label:'Interior',w:4,d:4,cost:350};D.staffgate={label:'Players & staff entrance',w:6,d:4,cost:1450,info:'Separate access to changing rooms and offices'};D.board={label:'Scoreboard',w:8,d:2,cost:3250,info:'Live scores and final results · rotate towards fans'};groups.Stands.push('board','staffgate');const stand=t=>['terrace','seats','grand'].includes(t),transport=t=>['parking','coachpark','bus'].includes(t),line=t=>t==='road'||t==='path';
+D.room={label:'Interior',w:2,d:2,cost:90};D.staffgate={label:'Players & staff entrance',w:6,d:4,cost:1450,info:'Separate access to changing rooms and offices'};D.board={label:'Scoreboard',w:8,d:2,cost:3250,info:'Live scores and final results · rotate towards fans'};groups.Stands.push('board','staffgate');const stand=t=>['terrace','seats','grand'].includes(t),transport=t=>['parking','coachpark','bus'].includes(t),line=t=>t==='road'||t==='path';
 let S={buildings:[]},demo=true,stats,tab='',cat='Stands',tool='',rot=0,selected=null,moving=null,anchor=null,speed=0,toastTime,span=131,width=131,yaw=.67,angle=.67,cx=0,cz=0,tilt=.75,prevCrowd=-1;
 function notify(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(toastTime);toastTime=setTimeout(()=>$('toast').hidden=true,3400)}
 function crest(){
@@ -1645,19 +2040,14 @@ function stamp(b){return JSON.stringify(b)+(stand(b.type)||b.type==='room'?viewF
 for(let b of S.buildings)if(!nodes.has(b)){let o=model(b);if(b.type==='light'&&!demo){let lamp=new T.Sprite(shine);lamp.position.set(0,b.addons.includes('extra')?22:17,.9);lamp.scale.setScalar(17);o.add(lamp)}o.userData.stamp=stamp(b);scene.add(o);nodes.set(b,o)}prevCrowd=-1}
 function parcel(type,x,z,r=0,addons=[]){return {type,x,z,r,addons}}
 for(let i=-4;i<=4;i++){S.buildings.push(parcel(i%3?'seats':'grand',-43,i*12,pi/2,['roof',...(Math.abs(i)<3?['upper','boxes','sign']:[])]));if(i<3)S.buildings.push(parcel('seats',43,i*12,-pi/2,['roof']))}
-for(let i=-2;i<=2;i++)S.buildings.push(parcel('terrace',i*12,-62,0,['roof']));
+for(let i=-2;i<=2;i++)S.buildings.push(parcel('terrace',i*12,-63,0,['roof']));
 for(let x of [-38,38])for(let z of [-60,60])S.buildings.push(parcel('light',x,z));
 for(let [i,t] of ['shop','bar','burger','toilet','gate','shop'].entries())S.buildings.push(parcel(t,i*10-25,69))
 S.buildings.push(parcel('parking',59,76),parcel('astro',68,-19),parcel('gym',68,7),parcel('academy',-65,-12),parcel('training',-70,24))
 S.buildings.push(parcel('board',16,61,pi),parcel('staffgate',-36,76));rebuild();scene.add(createMatch(),createTraffic(),createFans());renderLevels();
 
 const guides=new T.Group();scene.add(guides);
-function tunnelGuides(){
-while(guides.children.length)dispose(guides.children[0]);
-if(tab!=='studio'||level!==0)return;
-for(let b of S.buildings)if(stand(b.type))for(let k of ['tunnel','playerTunnel'])if(b[k]!=null){
-let o=new T.Mesh(new T.ConeGeometry(.59,1.2,6),new T.MeshBasicMaterial({color:k==='tunnel'?0xaaff45:0x42dfff,depthTest:false}));o.rotation.z=pi;o.position.set(b.x+b[k]*3*Math.cos(b.r)-5.7*Math.sin(b.r),1.55,b.z-b[k]*3*Math.sin(b.r)-5.7*Math.cos(b.r));o.renderOrder=20;guides.add(o)
-}}
+function tunnelGuides(){floorGuides()}
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),grid=new T.GridHelper(240,120,0xf9ffc3,0xf9ffc3);grid.material.opacity=.19;grid.material.transparent=true;grid.position.y=.14;grid.visible=false;scene.add(grid)
 let keys={},down=null,mouse=null,ghost=new T.Group(),hint='',trail=[],reason='',undo=[],lastSkip=0;scene.add(ghost);
 function zoom(f){span=clamp(span*f,16,300)}
@@ -1669,8 +2059,8 @@ function setRay(x,y){ray.setFromCamera({x:2*x/innerWidth-1,y:1-2*y/innerHeight},
 function overlaps(a,b){let [w,d]=dims(a),[u,v]=dims(b);return Math.abs(a.x-b.x)<(w+u)/2-.01&&Math.abs(a.z-b.z)<(d+v)/2-.01}
 function candidate(p){
 let t=tool,r=rot,x=Math.round(p.x),z=Math.round(p.z)
-if(stand(t)){if(Math.abs(x)/34>Math.abs(z)/52){r=x<0?pi/2:-pi/2;x=x<0?-43:43;z=clamp(Math.round(z/12),-4,4)*12}else{r=z<0?0:pi;z=z<0?-62:62;x=clamp(Math.round(x/12),-2,2)*12}}
-if(line(t)){let n=D[t].w;x=Math.round(x/n)*n;z=Math.round(z/n)*n}
+if(stand(t)){if(Math.abs(x)/34>Math.abs(z)/52){r=x<0?pi/2:-pi/2;x=x<0?-43:43;z=clamp(Math.round(z/12),-4,4)*12}else{r=z<0?0:pi;z=z<0?-63:63;x=clamp(Math.round(x/12),-2,2)*12}}
+if(!stand(t)&&!line(t)){let [w,d]=dims({type:t,r});x=Math.round((p.x-w/2)/2)*2+w/2;z=Math.round((p.z-d/2)/2)*2+d/2}if(line(t)){let n=D[t].w;x=Math.round(x/n)*n;z=Math.round(z/n)*n}
 return {...(moving||{}),...parcel(t,x,z,r,moving?.addons||[]),...(stand(t)?{variant:moving?.variant||variant}:{})}}
 function plan(p){let a=candidate(p),path=[a];if(anchor){path=[];let n=D[tool].w;let {x,z}=anchor;path.push(anchor);while(x!==a.x||z!==a.z){if(x!==a.x)x+=Math.sign(a.x-x)*n;else z+=Math.sign(a.z-z)*n;path.push(parcel(tool,x,z))}}
 if(line(tool))path=path.filter(b=>!S.buildings.some(c=>c!==moving&&c.type===b.type&&c.x===b.x&&c.z===b.z));
@@ -1686,10 +2076,10 @@ if(!line(tool)){let o=model(a);o.traverse(m=>{if(m.material){m.material.transpar
 let note=transport(tool)?connected(a)?' · Connected':' · Needs road':'';
 if(['astro','changing','gym'].includes(tool)){let circle=new T.Mesh(new T.RingGeometry(31.7,32,80),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));circle.rotation.x=-pi/2;circle.position.set(a.x,.25,a.z);ghost.add(circle);let linked=S.buildings.filter(c=>c!==moving&&c.type!==tool&&['astro','gym','changing'].includes(c.type)&&Math.hypot(c.x-a.x,c.z-a.z)<=32);linked.forEach(c=>marker(c,0x77ffff));note=' · '+linked.length+' nearby'}
 $('tip').textContent=why||((moving?'Move ':line(tool)?anchor?'Finish run · ':'Start run · ':'')+D[tool].label+' '+(price?money(price):'')+note)}
-function equip(t,b=null){while(guides.children.length)dispose(guides.children[0]);grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool;clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
+function equip(t,b=null){while(guides.children.length)dispose(guides.children[0]);grid.material.opacity=.19;grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool;clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
 function rotate(){rot+=pi/2;preview(true)}
 function remember(){undo.push({list:structuredClone(S.buildings),cash:S.cash});if(undo.length>25)undo.shift()}
-function revert(){let old=undo.pop();if(!old)return notify('No recent building changes to undo');S.cash=old.cash;S.buildings=old.list;rebuild();if(tab==='studio'){corner=null;update();roomPreview(true)}else openPanel('')}
+function revert(){let old=undo.pop();if(!old)return notify('No recent building changes to undo');S.cash=old.cash;S.buildings=old.list;rebuild();if(tab==='studio'){cancelStroke();tunnelGuides();update();roomPreview(true)}else openPanel('')}
 function clickAt(x,y){if(tab==='studio')return roomClick(x,y);
 let p=setRay(x,y);if(!p)return;
 if(tool){let {path,why,price,a}=plan(p);if(line(tool)&&!moving&&!anchor){anchor=a;preview(true);return}
@@ -1700,12 +2090,14 @@ let hit=ray.intersectObjects([...nodes.values()],true)[0]?.object;while(hit&&!hi
 selected=hit?.userData.b||S.buildings.find(b=>{if(b.type==='room'&&viewFloor>=0&&b.floor>viewFloor)return false;let [w,d]=dims(b);return Math.abs(b.x-p.x)<=w/2&&Math.abs(b.z-p.z)<=d/2});
 openPanel(selected?'inspect':'')}
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.onpointerdown=e=>{if(demo)return;down={x:e.clientX,y:e.clientY,right:e.button!==0,cx,cz,yaw,tilt};canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{mouse=[e.clientX,e.clientY];if(down){let x=e.clientX-down.x,y=e.clientY-down.y;if(Math.hypot(x,y)>4)down.drag=true;if(down.right){yaw=down.yaw-x*.008;tilt=clamp(down.tilt+y*.006,.36,1.5)}else if(down.drag)pan(down.cx,down.cz,-x*width/innerHeight,-y*width/innerHeight)}else preview()}
-canvas.onpointerup=e=>{if(down&&!down.drag){mouse=[e.clientX,e.clientY];if(down.right){if(corner){corner=null;roomPreview(true)}else if(anchor){anchor=null;preview(true)}else openPanel('')}else clickAt(...mouse)}down=null}
-canvas.onpointercancel=()=>down=null;canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
+
+canvas.onpointerdown=e=>{if(demo)return;mouse=[e.clientX,e.clientY];down={x:e.clientX,y:e.clientY,right:e.button===2,middle:e.button===1,cx,cz,yaw,tilt,draw:tab==='studio'&&e.button===0&&!e.shiftKey};canvas.setPointerCapture(e.pointerId);if(down.draw)startStroke(...mouse)}
+canvas.onpointermove=e=>{mouse=[e.clientX,e.clientY];if(down){if(down.draw){roomPreview();return}let x=e.clientX-down.x,y=e.clientY-down.y;if(Math.hypot(x,y)>4)down.drag=true;if(down.right){yaw=down.yaw-x*.008;tilt=clamp(down.tilt+y*.006,.36,1.5)}else if(down.drag)pan(down.cx,down.cz,-x*width/innerHeight,-y*width/innerHeight)}else preview()}
+canvas.onpointerup=e=>{let was=down;down=null;if(!was)return;mouse=[e.clientX,e.clientY];if(was.draw){if(stroke&&tab==='studio')roomClick(...mouse);return}
+if(!was.drag&&!was.middle){if(was.right){if(anchor){anchor=null;preview(true)}else openPanel('')}else if(tab!=='studio')clickAt(...mouse)}}
+canvas.onpointercancel=()=>{down=null;cancelStroke()};canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
 function pan(x,z,u,v){cx=clamp(x+u*Math.cos(angle)+v*Math.sin(angle)/Math.sin(tilt),-125,125);cz=clamp(z-u*Math.sin(angle)+v*Math.cos(angle)/Math.sin(tilt),-125,125)}
-onkeydown=e=>{if(demo||['INPUT','SELECT'].includes(e.target.tagName))return;let k=e.key.toLowerCase();keys[k]=1;if(e.repeat)return;if(k==='escape')openPanel('');if(k==='r'){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:1)}if(k==='home')home();if(k==='z'&&e.ctrlKey)revert();if(k==='b')openPanel('build')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null}
+onkeydown=e=>{if(demo||['INPUT','SELECT'].includes(e.target.tagName))return;let k=e.key.toLowerCase();keys[k]=1;if(e.repeat)return;if(k==='escape'){if(stroke)cancelStroke();else openPanel('')}if(k==='r'){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:1)}if(k==='home')home();if(k==='z'&&e.ctrlKey)revert();if(k==='b')openPanel('build')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null;stroke=null;hint='';roomCursor=''}
 const extras={roof:['Canopy','Shelter boosts demand',2400],upper:['Upper tier','75% more capacity',7600],boxes:['Executive boxes','25 hospitality places',5200],sign:['Sponsor fascia','£225 per home fixture',3300]};
 function mods(b){let d=D[b.type];return stand(b.type)?extras:line(b.type)||b.type==='staffgate'||b.type==='board'?{}:{extra:[d.extra,'',Math.round(d.cost*.65)],premium:[d.premium,'',Math.round(d.cost*.42)]}}
 function applyMod(k){if(!selected)return;let b=selected,price=mods(b)[k][2];if(b.addons.includes(k)||S.cash<price)return;remember();b.addons.push(k);S.cash-=price;rebuild();update()}
@@ -1717,9 +2109,9 @@ function inspector(){let b=selected,d=D[b.type];if(stand(b.type))return bayPanel
 
 const titles={build:'Build',studio:'Interiors',ground:'Ground',team:'Squad',league:'League',money:'Finance',report:'Results',club:'Club'};
 function groundInfo(){return '<h2>'+escapeHTML(S.ground)+'</h2><small>Next home forecast</small>'+[['Demand',stats.demand],['Expected crowd',stats.attendance],['Ground capacity',stats.capacity],['Turnstiles',stats.gates],['Transport',stats.transport],['Toilets',stats.toilets],['Catering',stats.food],['Lighting points',stats.lights],['Linked Astro pitches',stats.linked]].map(([k,v])=>'<div class="row">'+k+'<strong>'+v+'</strong></div>').join('')+'<h3>Ground inspection</h3>'+stats.issues.map(s=>'<p>'+escapeHTML(s)+'</p>').join('')+'<button onclick="openPanel(\'build\')">Plan works →</button>'}
-function menu(){return '<h2>'+escapeHTML(S.name)+'</h2><p>'+escapeHTML(S.ground)+' · Season '+S.season+'</p><h3>Getting started</h3><p>Try two terraces along the pitch, turnstiles, toilets and a food kiosk. Put a car park beside the grey public road. Check Ground to see what still needs work.</p><p>League shows the rules for promotion. Hire staff in Squad and set ticket prices in Finance.</p><h3>Controls</h3><p>Drag or WASD to pan. Wheel to zoom. Right drag to orbit and tilt. Q / E rotate the view. R rotates a building. Space pauses time. Esc returns to selection.</p><small>Progress saves in this browser. One club per browser profile. Undo covers works until the next day or fixture. Open Interiors to draw rooms. Use G, 1 and 2 for cutaways.</small><p><button onclick="backToMenu()">Save and exit</button></p>'}
+function menu(){return '<h2>'+escapeHTML(S.name)+'</h2><p>'+escapeHTML(S.ground)+' · Season '+S.season+'</p><h3>Getting started</h3><p>Try two terraces along the pitch, turnstiles, toilets and a food kiosk. Put a car park beside the grey public road. Check Ground to see what still needs work.</p><p>League shows the rules for promotion. Hire staff in Squad and set ticket prices in Finance.</p><h3>Controls</h3><p>Drag or WASD to pan. Wheel to zoom. Right drag to orbit and tilt. Q / E rotate the view. R rotates a building. Space pauses time. Esc returns to selection.</p><small>Progress saves in this browser. One club per browser profile. Undo covers works until the next day or fixture. Open Interiors to drag floors and walls. Fittings determine how each space is used. Use G, 1 and 2 for cutaways.</small><p><button onclick="backToMenu()">Save and exit</button></p>'}
 function backToMenu(){save();location.reload()}
-function openPanel(k){if(k==='studio')return openStudio();corner=null;tab=k;equip('');if(k==='team')undo=[];update();$('panel').scrollTop=0}
+function openPanel(k){if(k==='studio')return openStudio();stroke=null;corner=null;tab=k;equip('');if(k==='team')undo=[];update();$('panel').scrollTop=0}
 function pauseGame(){speed=0}
 function play(n){speed=n;update()}
 function skip(){
@@ -1733,7 +2125,7 @@ $('fixture').innerHTML=S.match?'<div class="k">'+(S.match.home?'Home':'Away')+' 
 function update(){if(demo)return;stats=simStats();hud();$('nav').innerHTML=Object.entries(titles).map(([k,v])=>'<button class="'+(tab===k?'active':'')+'" onclick="openPanel(tab===\''+k+'\'?\'\':\''+k+'\')">'+v+'</button>').join('')+'<button onclick="revert()" title="Undo build">↶ Undo</button>';
 let panel=$('panel'),y=panel.scrollTop;panel.hidden=!tab;if(tab){panel.innerHTML='<button class="close" onclick="openPanel(\'\')">×</button>'+({build:buildPanel,studio:studioPanel,ground:()=>groundInfo()+roomSummary(),club:menu,inspect:inspector}[tab]||(()=>simPanel(tab)))();panel.scrollTop=y}save()}
 let saved;try{saved=JSON.parse(localStorage.getItem(saveKey))}catch{}
-function launch(resume){if(resume)S=saved;else{S.buildings=[];initSim()}demo=false;speed=1;$('creator').hidden=true;$('game').hidden=false;$('preview').innerHTML='';dispose(pitch);pitch=pitchModel();scene.add(pitch);home();rebuild();openPanel(resume?'':'club')}
+function launch(resume){if(resume){S=saved;migratePlan()}else{S.buildings=[];initSim();S.planVersion=3}demo=false;speed=1;$('creator').hidden=true;$('game').hidden=false;$('preview').innerHTML='';dispose(pitch);pitch=pitchModel();scene.add(pitch);home();rebuild();openPanel(resume?'':'club')}
 if(saved){$('resume').hidden=false;$('resume').textContent='Continue '+saved.name+' · Day '+saved.day;$('resume').onclick=()=>launch(true)}
 $('formbody').onsubmit=e=>{e.preventDefault();if(!saved||confirm('Replace your saved club '+saved.name+' with a new club?'))launch(false)}
 let paintTimer;$('formbody').oninput=()=>{createIdentity();clearTimeout(paintTimer);paintTimer=setTimeout(()=>{if(!demo)return;for(let o of nodes.values())dispose(o);nodes.clear();rebuild()},130)}
