@@ -19,7 +19,7 @@
 #panel.works .sub,.erasehelp,.traffic{font-size:12px;line-height:1.42;padding:10px;border-radius:9px;margin:9px 0;background:#e5ebde}
 .traffic{background:#dcece6}.traffic b,#flow{display:block;margin:4px 0;font-variant-numeric:tabular-nums}.erasehelp{background:#ffe4d3}
 @media(min-width:900px){body:has(.works:not([hidden])) #tools{left:calc(50% + 70px);max-width:calc(100vw - 680px)}}
-</style></head><body>
+</style><style>#fixture:has(.phase){max-height:none}.phase{border-top:1px solid #ffffff36;margin-top:8px;padding-top:6px}#fixture .phase b{font-size:13px;color:var(--lime)}#fixture:has(.phase)~#levels{top:337px}@media(max-width:810px){#fixture:has(.phase)~#levels{top:auto}}</style></head><body>
 <div id="game" hidden><div id="hud" class="bar"></div><div id="nav" class="bar"></div><div id="cam" class="bar"><button onclick="yaw-=Math.PI/4" title="Rotate Q">↶</button><button onclick="yaw+=Math.PI/4" title="Rotate E">↷</button><button onclick="zoom(.8)">＋</button><button onclick="zoom(1.25)">−</button><button onclick="home()" title="Centre on ground">◎</button></div><div id="panel" hidden></div><div id="fixture" class="dark"></div><div id="tools" hidden></div></div>
 <div id="creator"><section id="sheet"><div id="brand"><h1>TURNSTILE</h1><div class="k">Football club chairman</div></div><form id="formbody"><div id="identity"><div id="preview"></div><div><h2 id="clubtitle"></h2><small id="fieldtitle"></small></div></div>
 <label>Club name<input id="club" value="Pennine Rovers" maxlength="26" required pattern=".*\S.*"></label><label>Ground name<input id="ground" value="Mill Bank" required maxlength="26" pattern=".*\S.*"></label>
@@ -152,7 +152,7 @@
     draw();return draw;
   }
   function standModel(b){
-    const stand=new T.Group(),{box,line,bake}=kit(),glass=kit();
+    const stand=new T.Group(),{box,line,bake,piece}=kit(),glass=kit();
     const main=S.color||'#164fa5',trim=S.trim||cream,ink=0x1a2e38,alloy=0x9cabb3;
     const has=k=>b.addons?.includes(k), terrace=b.type==='terrace',grand=b.type==='grand';
     const floor=window.viewFloor??-1, built=has('third')?3:has('upper')?2:1;
@@ -379,29 +379,50 @@
     let crown=ceiling;
     if(roof){
       const kind=b.roofStyle||(grand?'arch':terrace?'flat':'sail');
-      const sweep=z=>ceiling+(kind==='arch'?Math.sqrt(Math.max(0,1-(z/5.2)**2))*1.89:kind==='sail'?1.95*((z+5)/10)**1.55:.078*(z+5));
+      const joins=[-5,-3,-1,1,3,5].map(x=>[2,1,0].map(f=>landing(b,x,f)).find(Boolean));
+      const rearLevel=joins.some(t=>t&&t.floor===count-1)?Math.max(count*4+.12,count===1&&has('boxes')?ceiling:0):ceiling;
+      const sweep=z=>ceiling+(rearLevel-ceiling)*Math.pow(Math.max(0,(1-z)/6),2)+(kind==='arch'?Math.sqrt(Math.max(0,1-(z/5)**2))*1.89:kind==='sail'?1.95*((z+5)/10)**1.55:.078*(z+5));
       const roofTone=kind==='sail'?0xf5f2e4:kind==='arch'?0x587480:0x8898a1;
       const segmentsN=kind==='flat'?1:10;
       for(let n=0;n<segmentsN;n++){
-        const z=-4.95+n*9.74/segmentsN,Z=z+9.74/segmentsN,y=sweep(z),Y=sweep(Z),theta=-Math.atan2(Y-y,Z-z);
+        const z=-5+n*9.79/segmentsN,Z=z+9.79/segmentsN,y=sweep(z),Y=sweep(Z),theta=-Math.atan2(Y-y,Z-z);
         const length=Math.hypot(Y-y,Z-z)+.022;
         box(roofTone,0,(y+Y)*.5,(z+Z)*.5,11.99,.16,length,theta);
         for(let j=-5;j<=5;j++)box(kind==='sail'?0xd1d9cf:0xa1abb0,j*1.142,(y+Y)*.5+.1,(z+Z)*.5,.063,.059,length,theta);
-        for(let x of [-5.82,5.82])line(steel,x,y-.155,z,x,Y-.155,Z,.207);
+        for(let x of [-5.82,5.82]){
+          line(steel,x,y-.155,z,x,Y-.155,Z,.207);
+          // Fold the eave into the shared floor datum, closing mixed-profile joins.
+          let a=Math.sign(x)*5.95,h=count*4+.035;
+          if(Math.min(y,Y)>h){
+            let pts=[a,y-.045,z,a,Y-.045,Z,a,h,Z,a,h,z];
+            piece({attributes:{position:{array:pts}},index:{array:[0,1,2,2,3,0,0,2,1,2,0,3]}},kind==='sail'?0xc5ccc5:0x617781,0,0,0,1,1,1);
+            line(steel,a,h,z,a,h,Z,.082)
+          }
+        }
       }
       for(let x of [-5.76,5.76]){
-        box(steel,x,ceiling*.5,-4.59,.23,ceiling,.23);
+        box(steel,x,sweep(-4.59)*.5,-4.59,.23,sweep(-4.59),.23);
         line(steel,x,backTop,-4.58,x,sweep(.75)-.13,.75,.18);
         if(kind==='sail'){
           box(alloy,x,ceiling+1.35,-3.69,.176,4.86,.176);
           line(cream,x,ceiling+3.67,-3.69,x,sweep(4.42)+.085,4.42,.06);
-          line(cream,x,ceiling+3.67,-3.69,x,ceiling,-4.94,.06);
+          line(cream,x,ceiling+3.67,-3.69,x,sweep(-4.94),-4.94,.06);
         }
       }
       crown=sweep(4.79);
       box(main,0,crown-.12,4.82,11.99,.55,.244);
       box(trim,0,crown+.18,4.82,11.99,.109,.28);
-      box(iron,0,sweep(-4.95),-4.85,11.99,.34,.22);
+      box(iron,0,sweep(-5),-4.94,11.99,.21,.13);
+      joins.forEach((t,i)=>{
+        if(!t)return;
+        const x=i*2-5,h=4*(t.floor+1)+.115,y=sweep(-5),drop=Math.abs(y-h),extra=Number(Math.abs(b.z)===62);
+        if(drop>.06){
+          box(steel,x,(y+h)/2,-4.99,2,drop,.075);
+          for(let j of [-.88,-.44,0,.44,.88])box(alloy,x+j,(y+h)/2,-5.04,.06,drop,.04)
+        }
+        box(roofTone,x,h+.02,-5.01-extra/2,2,.095,.46+extra);
+        box(iron,x,h+.06,-5.23-extra,2,.06,.07)
+      });
       for(let j=-2;j<=2;j++)box(cream,j*2.25,crown-.41,4.64,1.35,.093,.186);
     }
     if(has('sign')&&count===built&&(!has('roof')||roof)){
@@ -685,8 +706,8 @@ function metrics(){
  const transit=n('bus')*240+n('coachpark')*120+80*(p('bus')+p('coachpark')),target=Math.min(capacity,demand,gates),carsFor=crowd=>Math.max(0,Math.ceil(crowd*.71-Math.min(crowd*.24,90)-transit*.86-n('plaza')*36)),flows=new Map();
 for(let b of grouped.parking||[]){let j=window.route(b)[0].x;flows.set(j,(flows.get(j)||0)+1+Number(add(b,'extra')))}
 let pressure=0;
-for(let count of flows.values())pressure+=Math.max(0,Math.min(carsFor(target)*count/Math.max(1,n('parking')),count*180)-285);
-let bottleneck=clip(pressure/Math.max(1,target),0,.45);
+for(let count of flows.values())pressure+=Math.max(0,Math.min(carsFor(target)*count/Math.max(1,n('parking')),count*180)-340);
+let bottleneck=clip(pressure*.72/Math.max(1,target),0,.32);
 let traffic=clip(1-transport/Math.max(1,Math.min(capacity,demand)),0,1);
 traffic=clip(traffic+bottleneck,0,1);
  let attendance=Math.floor(Math.min(demand,capacity,gates)*(1-traffic*.23));
@@ -1039,8 +1060,9 @@ function carriage(line){
 }
 function makeTrip(lot,slot,out){
  const {b,line,plan}=lot,g=line.at(-1),main=line[0],side=main.z>g.z?1:-1,dir=out?-side:side;
- const edge={x:(out?1:-1)*dir*238,z:90};
- let track=carriage(out?[...line].reverse().concat(edge):[edge,...line]);
+ const edge={x:(out?1:-1)*dir*160,z:90};
+ let curve=apron(line.at(-2),g),road=[...line.slice(0,-1),curve[4],g];
+ let track=carriage(out?[...road].reverse().concat(edge):[edge,...road]);
  let inside=[],face=0;
  const pos=(x,z)=>at(b,x,z);
  if(b.type==='parking'){
@@ -1051,12 +1073,8 @@ function makeTrip(lot,slot,out){
  }else if(b.type==='coachpark'){
   inside.push(pos(slot.x,slot.z));face=b.r+Math.atan2(-plan.east,-plan.south)
  }else{
-  // Drop off at the kerb. A stop directly on the main road stays in its through lane.
-  if(line.length===2){
-   const atStop={x:g.x,z:90-side*1.83},end={x:238*side,z:atStop.z};
-   return path(out?[atStop,end]:[{x:-238*side,z:atStop.z},atStop])
-  }
-  const near=line.at(-2),stop=lerp(g,near,4.4/Math.max(.1,dist(g,near)));
+  // Pull into the marked stop rather than blocking the through lane.
+  let stop=pos(0,0);
   track[out?0:track.length-1]=stop
  }
  // Back into the aisle before engaging forward drive. The reversing arc and
@@ -1082,16 +1100,59 @@ function connections(){
   if(!lot){lot={id,b,line,plan:lotPlan(b),release:0,next:0};for(let p of lot.plan.slots){p.inbound=makeTrip(lot,p,false);p.outbound=makeTrip(lot,p,true)}}
   lot.b=b;liveLots.push(lot)
  }
- lots=liveLots;cars=cars.filter(a=>!a.lot||lots.includes(a.lot))
+ lots=liveLots;window.matchLots=lots;
+ for(let lot of lots)for(let s of lot.plan.slots){let a=sample(s.inbound,s.inbound.len);s.lot=lot.b;s.meet={x:a.x+Math.cos(a.r)*.97,z:a.z-Math.sin(a.r)*.97,y:.14}}
+ cars=cars.filter(a=>!a.lot||lots.includes(a.lot))
 }
-function start(lot,slot,road,offset=0){
+function start(lot,slot,road,offset=0,seed=false){
  const p=slot?slot.inbound:road;
  const loc=sample(p,offset);
- if(cars.some(c=>c.state!=='parked'&&dist(c,loc)<(c.bus?12:9)))return false;
+ if(!seed&&cars.some(c=>c.state!=='parked'&&dist(c,loc)<(c.bus?12:9)))return false;
  const a={...loc,id:serial++,lot,slot,bus:!!lot&&lot.b.type!=='parking',state:slot?'in':'through',p,d:offset,speed:13,wait:0};
  if(slot)slot.car=a;cars.push(a);return true
 }
-const straight=dir=>path([{x:-238*dir,z:90-1.83*dir},{x:238*dir,z:90-1.83*dir}]);
+let matchKey='',lastHours=-1;
+function tripList(m){
+ const fans=m.departing?S.report?.visitors:m.playing?S.match?.visitors:m.attendance;
+ let left=fans||0,manifest=[];
+ const supply=lots.reduce((n,l)=>n+(l.b.type==='parking'?(l.b.addons.includes('extra')?360:180):0),0);
+ for(let l of lots)for(let s of l.plan.slots){s.count=0;s.due=0}
+ for(let type of ['coachpark','bus','parking']){
+  for(let l of lots)if(l.b.type===type){
+   let cap=(type==='bus'?240:type==='coachpark'?120:180)*(l.b.addons.includes('extra')?2:1)+(l.b.addons.includes('premium')?80:0);
+   let quota=Math.max(0,Math.min(left,type==='parking'?Math.round((m.motorFans??fans*.6)*cap/Math.max(cap,supply)):Math.round(Math.min(fans*(type==='bus'?.36:.15),cap))));
+   let slots=l.plan.slots;
+   // Share the visual traffic budget across all facilities feeding a junction.
+   const approaches=lots.filter(o=>o.b.type==='parking'&&o.line[0].x===l.line[0].x).length;
+   let n=Math.min(slots.length,Math.ceil(slots.length*quota/cap),type==='parking'?Math.max(1,Math.floor(32/Math.max(1,approaches))):slots.length);
+   for(let j=0;j<n;j++){let s=slots[j];s.count=quota/n;s.wave=(j+.25)/n;s.due=.025+.255*(((j*7+lots.indexOf(l)*5)%17)/17);manifest.push(s)}
+   left-=quota;
+  }
+ }
+ window.travellers={manifest,total:fans||0};window.invalidateFans?.()
+}
+function syncTrips(m,changed){
+ let now=S.day*24+S.hour,key=demo?'demo':m.departing?'home'+S.report?.day:m.playing||m.untilKick<=3?'home'+S.nextDay:'';
+ let jump=window.jumpTravel||key!==matchKey||Math.abs(now-lastHours)>1.5;
+ window.jumpTravel=false;
+ if(key!==matchKey||jump||changed){
+  if(jump){cars=cars.filter(a=>!a.lot||!key&&a.state==='out'&&now-lastHours<.5);for(let l of lots)for(let s of l.plan.slots){s.car=null;s.arrived=null;s.boarding=0;s.pickup=false}}
+  matchKey=key;tripList(m);
+  for(let l of lots)for(let s of l.plan.slots){
+   if(!s.count||s.car||!key||s.arrived!=null)continue;
+   let elapsed=m.departing?1-m.rush:0;
+   if(m.departing&&elapsed>s.due+.28)continue;
+   if(m.playing||m.departing||m.rush>s.wave*.55+.22){
+    if(start(l,s,null,s.inbound.len,true)){
+     Object.assign(s.car,{state:'parked',speed:0,until:time+.3,r:s.inbound.face??s.car.r});
+     s.arrived=now-1;s.pickup=l.b.type==='bus'&&(m.departing||m.playing&&S.match.minute>=46);
+    }
+   }
+  }
+ }
+ lastHours=now;
+}
+const straight=dir=>path([{x:-160*dir,z:90-1.83*dir},{x:160*dir,z:90-1.83*dir}]);
 function moveTraffic(dt,stats){
  const busy=clip(stats.traffic||0),leaving=!!stats.departing,live=!!stats.playing;
  const rush=live?1:clip(stats.rush||0),demand=stats.motorFans??Math.max(0,stats.attendance-80);
@@ -1099,29 +1160,27 @@ function moveTraffic(dt,stats){
  const pressure=clip(demand/Math.max(180,supply)),wave=(live?.03:rush)*pressure;
  for(const lot of lots){
   const slots=lot.plan.slots,t=lot.b.type,bus=t==='bus',coach=t==='coachpark';
-  const load=bus||coach?clip((stats.attendance||0)/180):pressure;
-  const target=leaving&&!bus?0:Math.ceil(slots.length*load*rush),used=slots.filter(s=>s.car).length;
   lot.next-=dt;lot.release-=dt;
-  if(target>used&&lot.next<=0&&cars.length<430){
-   const slot=slots.find(s=>!s.car);
-   if(start(lot,slot))lot.next=bus?8:1.08+busy*.36
+  if(!leaving&&rush>0&&lot.next<=0&&cars.length<220){
+   const slot=slots.find(s=>s.count&&!s.car&&rush>=s.wave*.56&&(!bus||s.arrived==null||live&&S.match.minute>=46));if(slot&&bus&&slot.arrived!=null)slot.pickup=true;
+   if(slot&&start(lot,slot))lot.next=bus?7:1.18+busy*.2
   }
-  const ready=slots.filter(s=>s.car?.state==='parked'&&s.car.until<=time).sort((a,b)=>a.outbound.len-b.outbound.len);
-  if(ready.length&&lot.release<=0&&(bus||leaving||rush===0)&&!cars.some(a=>a.lot===lot&&(a.state==='in'||a.state==='out'&&a.d<10))){
+  const ready=slots.filter(s=>s.car?.state==='parked'&&s.car.until<=time&&(!rush||bus&&!s.pickup&&!leaving&&time>s.car.until+1||leaving&&1-rush>=Math.max(s.boarding||0,s.due+.18))).sort((a,b)=>a.outbound.len-b.outbound.len);
+  if(ready.length&&lot.release<=0&&!cars.some(a=>a.lot===lot&&(a.state==='in'&&a.p.len-a.d<13||a.state==='out'&&a.d<6.2))){
    const a=ready[0].car;
-   a.state='out';a.p=a.slot.outbound;a.d=0;a.speed=0;a.wait=0;lot.release=.96+busy*.65
+   a.state='out';a.p=a.slot.outbound;a.d=0;a.speed=0;a.wait=0;lot.release=.78+busy*.3
   }
  }
  for(let dir of [-1,1]){
   const ix=dir>0?1:0;spawn[ix]-=dt;
-  if(spawn[ix]<=0&&start(null,null,straight(dir)))spawn[ix]=(1+(serial%5)*.08)/(.12+(S.hour>6&&S.hour<21?.08:0)+wave*.55)
+  if(spawn[ix]<=0&&start(null,null,straight(dir)))spawn[ix]=(1+(serial%5)*.08)/(.064+(S.hour>6&&S.hour<21?.045:0)+wave*.15)
  }
- const active=cars.filter(a=>a.state!=='parked'||a.lot.b.type==='bus');
+ const active=cars.filter(a=>a.state!=='parked');
  for(const a of active){
   if(a.state==='parked')continue;
   const p=a.p,remaining=p.len-a.d;
   const onMain=Math.abs(a.z-90)<3.5,internal=a.state==='out'?a.d<12:a.state==='in'&&remaining<12;
-  let goal=internal?3.8:onMain?15:8.2;
+  let goal=internal?5.1:onMain?16:9.6;
   if(a.d<p.reverse)goal=Math.min(goal,Math.sqrt((p.reverse-a.d)*5)+.48);
   if(a.state==='in')goal=Math.min(goal,Math.sqrt(7*remaining)+.48);
   const look=sample(p,Math.min(p.len,a.d+4)),bearing=sample(p,a.d).r;
@@ -1130,15 +1189,15 @@ function moveTraffic(dt,stats){
   for(const o of active){
    if(a===o||Math.abs(o.x-a.x)>18||Math.abs(o.z-a.z)>18)continue;
    const dx=o.x-a.x,dz=o.z-a.z,forward=dx*Math.sin(bearing)+dz*Math.cos(bearing),across=Math.abs(dx*Math.cos(bearing)-dz*Math.sin(bearing));
-   const same=Math.cos(bearing-o.bearing)>.55;
-   if(forward>.05&&across<(same?2.26:2.45)){
+   const heading=Math.cos(bearing-o.bearing),same=heading>.55;if(heading<-.78&&across>1.58)continue;if(!same&&a.priority>time&&o.wait>.32)continue;
+   if(forward>.05&&across<(same?1.93:2.14)){
     if(a.pass===o&&a.priority>time)continue;
     const tail=forward-(a.bus?3.96:2.05)-(o.bus?3.96:2.05)-.75; if(tail<gap){gap=tail;a.lead=o}
    }
-   if(!same&&a.state==='out'&&!onMain&&Math.abs(a.z-90)<9&&Math.abs(o.z-90)<3&&dx*Math.sin(o.bearing)<0&&Math.abs(dx)<11&&a.wait<3.2&&!(a.priority>time)&&gap>0){gap=0;a.lead=o}
+   if(!same&&a.state==='out'&&!onMain&&Math.abs(a.z-90)<9&&Math.abs(o.z-90)<3&&dx*Math.sin(o.bearing)<0&&Math.abs(dx)<8&&a.wait<1.35&&!(a.priority>time)&&gap>0){gap=0;a.lead=o}
   }
   if(gap<10)goal=Math.min(goal,Math.max(0,gap*1.36));
-  a.speed=Math.max(0,Math.min(goal,a.speed+dt*5.5));a.wait=a.speed<.65?a.wait+dt:0;
+  a.speed=Math.max(0,Math.min(goal,a.speed+dt*7.3));a.wait=a.speed<.65?a.wait+dt:0;
   a.d=Math.min(p.len,a.d+Math.min(Math.max(0,gap),dt*a.speed));
   const loc=sample(p,a.d);
   a.x=loc.x;a.z=loc.z;a.bearing=loc.r;
@@ -1147,8 +1206,8 @@ function moveTraffic(dt,stats){
   a.r+=Math.atan2(Math.sin(target-a.r),Math.cos(target-a.r))*Math.min(1,dt*9);
   if(a.d>=p.len-.01){
    if(a.state==='in'){
-    a.state='parked';a.speed=0;a.until=time+(a.lot.b.type==='bus'?2.5:.25);
-    if(a.lot.b.type!=='bus')a.r=p.face
+    a.state='parked';a.slot.arrived??=S.day*24+S.hour;a.speed=0;a.until=time+(a.lot.b.type==='bus'?2.5:.25);
+    if(Number.isFinite(p.face))a.r=p.face
    }else{a.done=true;if(a.slot)a.slot.car=null}
   }
  }
@@ -1165,12 +1224,12 @@ function moveTraffic(dt,stats){
 window.tickTraffic=function(dt,stats){
  if(!batch||!S?.buildings)return;
  const sig=S.buildings.filter(b=>['parking','coachpark','bus','road'].includes(b.type)).map(b=>[b.type,b.x,b.z,b.r,b.type==='road'?'':JSON.stringify(driveway(b))].join()).join('|');
- if(sig!==signature){
-  if(signature===null)for(let dir of [-1,1])for(let i=0;i<4;i++)start(null,null,straight(dir),25+i*114);
+ const changed=sig!==signature;if(changed){
+  if(signature===null)for(let dir of [-1,1])for(let i=0;i<4;i++)start(null,null,straight(dir),12+i*82);
   connections();signature=sig
  }
- cnt=0;
- let step=dt*Math.min(3.6,Math.sqrt(typeof speed==='number'?Math.max(1,speed):1));
+ syncTrips(stats,changed);cnt=0;
+ let step=dt*(demo?1:Math.max(1,speed));
  while(step>0){let h=Math.min(step,.055);time+=h;moveTraffic(h,stats);step-=h}
  const report={queued:0,parked:0,driving:0,buses:0};
  for(let a of cars){
@@ -1178,7 +1237,7 @@ window.tickTraffic=function(dt,stats){
   if(a.state==='parked')report.parked++;else if(a.wait>.36)report.queued++;else report.driving++;
   vehicle(a.x,a.z,a.r,a.id,a.bus,.19,a.wait>.1)
  }
- window.trafficReport=report;
+ report.waiting=cars.filter(a=>a.lot&&a.state!=='out').length;window.trafficReport=report;
  batch.count=cnt;batch.instanceMatrix.needsUpdate=true;batch.instanceColor.needsUpdate=true;
 };
 })();
@@ -1831,7 +1890,7 @@ function plan(){
  for(let room of bs)if(room.type==='room'&&!room.floor&&room.edges.some(isGate)){
   room.edges?.forEach((e,i)=>{if(isGate(e)&&!beside(room,i))gates.push({x:room.x+[0,1,0,-1][i],z:room.z+[-1,0,1,0][i],y:.15})})
  }
- const lots=bs.filter(b=>['parking','bus','coachpark'].includes(b.type)&&window.route?.(b)?.length);
+ const lots=[];
  for(let x of [0,-52,52])lots.push({x,z:85});
  const bars=(window.destinations?.(false)||[]).sort((a,b)=>Number(b.kind==='bar'||b.kind==='restaurant')-Number(a.kind==='bar'||a.kind==='restaurant')),offices=(window.destinations?.(true)||[]).sort((a,b)=>Number(b.kind==='changing')-Number(a.kind==='changing'));
  const cache=new Map();
@@ -1840,8 +1899,8 @@ function plan(){
   if(!cache.has(key))cache.set(key,window.walkRoute?.(a,b,isStaff)??[a,b]);
   return cache.get(key)
  }
- function approach(end,j,isStaff,visit){
-  let lot=lots[j%lots.length],gs=isStaff?staff:gates,g=gs[j%gs.length],arr=[lot],stops=isStaff?offices:bars,stop=visit&&stops[(isStaff?j:Math.floor(j/3))%stops.length];
+ function approach(end,j,isStaff,visit,ride){
+  let lot=ride?.lot||lots[j%lots.length],gs=isStaff?staff:gates,g=gs[j%gs.length],arr=[lot],stops=isStaff?offices:bars,stop=visit&&stops[(isStaff?j:Math.floor(j/3))%stops.length];
   if(g){let first=link(lot,g,isStaff);if(first.length)arr=first;else return}
   let from=g||lot,wait=-1;
   if(stop){
@@ -1849,7 +1908,12 @@ function plan(){
    if(first.length&&second.length){arr=arr.concat(first);wait=lane(arr).len;arr=arr.concat(second)}
   }
   if(wait<0){let last=link(from,end,isStaff);if(!last.length)return;arr=arr.concat(last)}
-  const road=lane(arr);return road.len?{road,wait}:null
+  if(ride){
+    let a=ride.meet,mid={x:lot.x,z:lot.z,y:.14};
+    let along=(a.x-lot.x)*cos(lot.r)-(a.z-lot.z)*sin(lot.r);
+    let aisle=lot.type==='parking'?{x:lot.x+along*cos(lot.r),z:lot.z-along*sin(lot.r),y:.14}:mid;
+    arr=[a,aisle,mid,...arr];if(wait>=0)wait+=lane([a,aisle,mid]).len
+   }const road=lane(arr);return road.len?{road,wait,end,j,visit,ride}:null
  }
  const slots=[];
  for(let [j,b] of bays.entries()){
@@ -1877,6 +1941,12 @@ function plan(){
  slots.sort((a,b)=>a.rank-b.rank);
  for(let i=0;i<min(slots.length,LIMIT-20);i++){
   let {b,p,trip}=slots[i],chair=world(b,p),stairs=lane(p.route.map(point=>world(b,point)));
+  let ticket=hash(i+5701)*(window.travellers?.total||0);
+  if(!demo)for(let ride of window.travellers?.manifest||[]){
+    ticket-=ride.count;if(ticket>0)continue;
+    trip=approach(trip.end,trip.j,false,trip.visit,ride)||trip;
+    if(trip.ride)ride.boarding=Math.max(ride.boarding||0,ride.due+.24+.038*hash(i+32));break
+  }
   people.push({trip,chair,stairs,r:b.r,stand:p.standing,start:hash(i+301)*.595,duration:.22+hash(i+2)*.18,id:i,style:Math.floor(hash(i+10)*10)})
  }
  if(staff.length){
@@ -1899,7 +1969,7 @@ function render(person,t,rev){
  let {trip,stairs,id,chair,style}=person,body=heads[style],seated=!person.stand;
  let sit=seated?clamp((t-.94)/.06):0,walk=t<.94,place=chair,yaw=person.r;
  if(walk){
-  let idle=trip.wait>=0?.17:0,walkTime=.94-idle,steps=stairs.len?min(.23,max(.1,stairs.len/(stairs.len+trip.road.len)*walkTime)):0,enter=walkTime-steps;
+  let idle=!rev&&trip.wait>=0?.17:0,walkTime=.94-idle,steps=stairs.len?min(.23,max(.1,stairs.len/(stairs.len+trip.road.len)*walkTime)):0,enter=walkTime-steps;
   let loc;
   if(t>=.94-steps&&steps)loc=sample(stairs,stairs.len*clamp((t-.94+steps)/steps));
   else{
@@ -1941,17 +2011,24 @@ window.tickFans=function(dt,m){
  if(!dt&&!dirty&&goal===previous)return;
  clock+=dt;cheer=max(0,cheer-dt);
  if(dirty&&goal>0)plan();
- if(!dt||previous<0||abs(goal-phase)>.42||!goal||goal===1&&!m.departing)phase=goal;
+ if(m.departing||!dt||previous<0||abs(goal-phase)>.42||!goal||goal===1&&!m.departing)phase=goal;
  else phase+=(goal-phase)*min(1,dt*5);
- previous=goal;
+ previous=goal;window.groundFlow={seated:0,walking:0};
  for(let b of sets)b.count=0;
  if(phase>0){
   let fill=clamp(((m.departing?S.report?.visitors:S.match?.visitors)??m.attendance??0)/max(1,m.capacity));
   let count=Math.ceil(people.length*fill);
   for(let i=0;i<people.length;i++){
    let p=people[i];if(i>=count&&!p.staff)continue;
-   let start=m.departing?hash(p.id+312)*.58:p.start;
-   let t=clamp((phase-start)/p.duration);
+   let ride=p.trip.ride,t;
+   if(m.departing){
+    let wait=ride?ride.due+.038*hash(p.id+32):.44*hash(p.id+312);
+    t=clamp(1-(1-phase-wait)/(ride?.225:.34));
+   }else if(ride){
+    if(ride.arrived==null)continue;
+    t=clamp((S.day*24+S.hour-ride.arrived-.08*hash(p.id+32))/.52);
+   }else t=clamp((phase-p.start)/p.duration);
+   if(!p.staff&&t>0){if(t>=.99)window.groundFlow.seated++;else window.groundFlow.walking++}
    if(outside&&i%12===0)t=(clock*.05+hash(i))%1;
    if(t>0)render(p,t,m.departing);
   }
@@ -2159,7 +2236,7 @@ category('Fans',[
 ['hotel','Club hotel',16,12,18000,'Visitor stays and matchday packages','Guest wing','Executive suites']])
 category('Access',[
 ['road','Access road',6,6,90,'Join parking to the main road'],
-['path','Footpath',3,3,30,'Paved walks across the grounds'],
+['path','Footpath',2,2,20,'One grid square wide · drag between adjoining car parks'],
 ['parking','Car park',20,16,4000,'Transport for 180 supporters','Upper deck','Valet'],
 ['coachpark','Coach bays',18,10,3000,'Access for 120 away supporters','Extra service','Coach terminal'],
 ['bus','Bus stop',8,4,3000,'Bring 240 fans by public transport','Extra route','Express service'],
@@ -2199,7 +2276,7 @@ tile(0x797c7a,0,.03,90,900,.09,8);for(let z of [85.5,94.5])tile(0xd6cfb8,0,.06,z
 for(let i=-110;i<=110;i+=20){tile(0x5c665d,i,2.7,95,.17,5.4,.17);tile(0x394a4d,i,5.45,94.5,.48,.3,1.5)}
 flush();
 const nodes=new Map(),network=new Map(),key=(x,z)=>x+','+z;
-function dims(b){let {w,d}=D[b.type];return Math.abs(Math.sin(b.r))>.5?[d,w]:[w,d]}
+function dims(b){if(b.type==='path'&&b.legacy)return [3,3];let {w,d}=D[b.type];return Math.abs(Math.sin(b.r))>.5?[d,w]:[w,d]}
 let lanesLayer,roadStyle='auto',chain=false,links=new Map();
 const cardinal=[[6,0],[-6,0],[0,6],[0,-6]];
 function roads(){
@@ -2218,9 +2295,19 @@ else if(b.z+z===90){stripeRoad(lanesLayer,{x:b.x,z:b.z+z*.33},{x:b.x,z:90},6,0x7
 for(let b of S.buildings)if(transport(b.type)){let a=findLink(b);links.set(b,a);drawDrive(lanesLayer,a)}
 }
 function stripeRoad(g,a,b,w,c,y=.13,len=0){let x=b.x-a.x,z=b.z-a.z,d=Math.hypot(x,z);if(!d)return;let m=new T.Mesh(cube,new T.MeshLambertMaterial({color:c}));m.scale.set(w,.018,len||d);m.rotation.y=Math.atan2(x,z);m.position.set(len?a.x:a.x+x/2,y,len?a.z:a.z+z/2);m.receiveShadow=true;g.add(m)}
+function apron(p,e){
+ let out=[];
+ for(let i=0;i<=8;i++){let u=i/8,s=u*u*(3-2*u),zRun=Math.abs(p.z-e.z)>=Math.abs(p.x-e.x);out.push({x:p.x+(e.x-p.x)*(zRun?s:u),z:p.z+(e.z-p.z)*(zRun?u:s)})}
+ return out
+}
 function drawDrive(g,a){if(!a.length)return;let e=a.at(-1),p=a.at(-2),d=Math.hypot(p.x-e.x,p.z-e.z);if(!d)return;
-let t={x:e.x+(p.x-e.x)*Math.max(0,1-1.85/d),z:e.z+(p.z-e.z)*Math.max(0,1-1.85/d)};
-stripeRoad(g,t,e,4.8,0x676e70,.142);stripeRoad(g,t,e,.1,0xffedb9,.157)}
+let curve=apron(p,e);
+for(let i=1;i<=8;i++){
+ let u=curve[i-1],v=curve[i],m={x:(u.x+v.x)/2,z:(u.z+v.z)/2},l=Math.hypot(u.x-v.x,u.z-v.z);
+ if(Math.hypot(m.x-p.x,m.z-p.z)<1.6)continue;
+ stripeRoad(g,m,v,4.85+(8-i)*.12,0x737b7b,.168,l+.56);
+ if(i>=4&&i<=7)stripeRoad(g,m,v,.103,0xffedb9,.194,l+.02)
+}}
 function findLink(b,options=null){
 let [w,d]=dims(b),best=[],score=Infinity;
 function check(a){
@@ -2245,9 +2332,9 @@ for(let axis of first?['x','z']:['z','x']){let to=axis==='x'?b.x:b.z,from=axis==
 return path.filter(o=>tool!=='road'||o.z!==90)}
 function connected(b){return !!route(b).length}
 function dispose(o){o.removeFromParent();o.traverse(m=>{if(!m.isSprite&&m.geometry&&m.geometry!==cube)m.geometry.dispose();if(m.material&&!m.isSprite){m.material.map?.dispose();m.material.dispose()}})}
-function model(b){let o;if(line(b.type)){let n=D[b.type].w;o=new T.Mesh(cube,new T.MeshLambertMaterial({color:n===6?0x7b8084:0xdac39a}));o.scale.set(n,.14,n);o.receiveShadow=true}else o=b.type==='room'?roomModel(b):b.type==='board'?boardModel(b):b.type==='staffgate'?entranceModel(b):stand(b.type)?standModel(b):facilityModel(b);o.rotation.y=b.r;o.position.set(b.x,.025,b.z);o.userData.b=b;return o}
+function model(b){let o;if(line(b.type)){let n=dims(b)[0];o=new T.Mesh(cube,new T.MeshLambertMaterial({color:n===6?0x7b8084:0xe1d3b7}));o.scale.set(n,.14,n);o.receiveShadow=true}else o=b.type==='room'?roomModel(b):b.type==='board'?boardModel(b):b.type==='staffgate'?entranceModel(b):stand(b.type)?standModel(b):facilityModel(b);o.rotation.y=b.r;o.position.set(b.x,.025,b.z);o.userData.b=b;return o}
 let pitch=pitchModel();scene.add(pitch);
-function stamp(b){return JSON.stringify(b)+(transport(b.type)?JSON.stringify(driveway(b)):"")+(stand(b.type)||b.type==='room'?viewFloor:'')+(b.type==='room'?String(!!at(b.x,b.z,b.floor+1))+at(b.x,b.z,b.floor-1)?.item:'')}function rebuild(){roads();routes();invalidateFans();for(let [b,o] of nodes)if(!S.buildings.includes(b)||o.userData.stamp!==stamp(b)){dispose(o);nodes.delete(b)}
+function stamp(b){return JSON.stringify(b)+(stand(b.type)?[-5,-3,-1,1,3,5].map(x=>[2,1,0].find(f=>landing(b,x,f))??'-').join(''):'')+(transport(b.type)?JSON.stringify(driveway(b)):"")+(stand(b.type)||b.type==='room'?viewFloor:'')+(b.type==='room'?String(!!at(b.x,b.z,b.floor+1))+at(b.x,b.z,b.floor-1)?.item:'')}function rebuild(){roads();routes();invalidateFans();for(let [b,o] of nodes)if(!S.buildings.includes(b)||o.userData.stamp!==stamp(b)){dispose(o);nodes.delete(b)}
 for(let b of S.buildings)if(!nodes.has(b)){let o=model(b);if(b.type==='light'&&!demo){let lamp=new T.Sprite(shine);lamp.position.set(0,b.addons.includes('extra')?22:17,.9);lamp.scale.setScalar(17);o.add(lamp)}o.userData.stamp=stamp(b);scene.add(o);nodes.set(b,o)}prevCrowd=-1}
 function parcel(type,x,z,r=0,addons=[]){return {type,x,z,r,addons}}
 for(let i=-4;i<=4;i++){S.buildings.push(parcel(i%3?'seats':'grand',-43,i*12,pi/2,['roof',...(Math.abs(i)<3?['upper','boxes','sign']:[])]));if(i<3)S.buildings.push(parcel('seats',43,i*12,-pi/2,['roof']))}
@@ -2271,15 +2358,19 @@ function overlaps(a,b){let [w,d]=dims(a),[u,v]=dims(b);return Math.abs(a.x-b.x)<
 function candidate(p){
 let t=tool,r=rot,x=Math.round(p.x),z=Math.round(p.z)
 if(stand(t)){if(Math.abs(x)/34>Math.abs(z)/52){r=x<0?pi/2:-pi/2;x=x<0?-43:43;z=clamp(Math.round(z/12),-4,4)*12}else{r=z<0?0:pi;z=z<0?-63:63;x=clamp(Math.round(x/12),-2,2)*12}}
-if(!stand(t)&&!line(t)){let [w,d]=dims({type:t,r});x=Math.round((p.x-w/2)/2)*2+w/2;z=Math.round((p.z-d/2)/2)*2+d/2}if(line(t)){let n=D[t].w;x=Math.round(p.x/n)*n;z=Math.round(p.z/n)*n;
+if(!stand(t)&&!line(t)){let [w,d]=dims({type:t,r});x=Math.round((p.x-w/2)/2)*2+w/2;z=Math.round((p.z-d/2)/2)*2+d/2}if(line(t)){let n=D[t].w;let offset=t==='path'?1:0;x=Math.round((p.x-offset)/n)*n+offset;z=Math.round((p.z-offset)/n)*n+offset;
 if(t==='road'&&z===90&&anchor&&anchor.z===90)z=p.z<90?84:96;
 if(anchor&&roadStyle==='straight'){if(Math.abs(anchor.x-x)>Math.abs(anchor.z-z))z=anchor.z;else x=anchor.x}}
+
 if(transport(t)){
-let [w,d]=dims({type:t,r}),dist=3.2,ax=x,az=z;
-for(let chain of network.values()){let p=chain.at(-1),i=Math.abs(p.x-x),j=Math.abs(p.z-z);
-if(i<dist&&j>=d/2+3&&j<=d/2+7){dist=i;ax=p.x;az=z}
-if(j<dist&&i>=w/2+3&&i<=w/2+7){dist=j;az=p.z;ax=x}}
-x=ax;z=az}
+ // The facility footprint never jumps sideways to follow a driveway.
+ let [w,d]=dims({type:t,r});
+ for(let c of S.buildings)if(c!==moving&&transport(c.type)){
+  let [u,v]=dims(c),a=Math.abs(x-c.x)-(w+u)/2,h=Math.abs(z-c.z)-(d+v)/2;
+  if(h<0&&a<0&&a>=-2)x=c.x+Math.sign(x-c.x)*(w+u)/2;
+  else if(a<0&&h<0&&h>=-2)z=c.z+Math.sign(z-c.z)*(d+v)/2
+ }
+}
 return {...(moving||{}),...parcel(t,x,z,r,moving?.addons||[]),...(stand(t)?{variant:moving?.variant||variant}:{})}}
 function plan(p){let a=candidate(p),path=[a];if(anchor)path=roadRun(anchor,a);
 if(line(tool))path=path.filter(b=>!S.buildings.some(c=>c!==moving&&c.type===b.type&&c.x===b.x&&c.z===b.z));
@@ -2295,7 +2386,7 @@ if(!line(tool)){let o=model(a);o.traverse(m=>{if(m.material){m.material.transpar
 if(transport(tool))drawDrive(ghost,route(a));let note=transport(tool)?connected(a)?' · Connected':' · Needs road':'';
 if(['astro','changing','gym'].includes(tool)){let circle=new T.Mesh(new T.RingGeometry(31.7,32,80),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));circle.rotation.x=-pi/2;circle.position.set(a.x,.25,a.z);ghost.add(circle);let linked=S.buildings.filter(c=>c!==moving&&c.type!==tool&&['astro','gym','changing'].includes(c.type)&&Math.hypot(c.x-a.x,c.z-a.z)<=32);linked.forEach(c=>marker(c,0x77ffff));note=' · '+linked.length+' nearby'}
 $('tip').textContent=why||((moving?'Move ':line(tool)?anchor?'Finish run · ':'Start run · ':'')+D[tool].label+' '+(price?money(price):'')+note)}
-function equip(t,b=null){eraseMode=false;while(guides.children.length)dispose(guides.children[0]);grid.material.opacity=.19;grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool&&!line(tool);roadNodes();clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
+function equip(t,b=null){eraseMode=false;while(guides.children.length)dispose(guides.children[0]);grid.material.opacity=.19;grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool&&tool!=='road';roadNodes();clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
 function rotate(){rot+=pi/2;preview(true)}
 function remember(){undo.push({list:structuredClone(S.buildings),cash:S.cash});if(undo.length>25)undo.shift()}
 function revert(){let old=undo.pop();if(!old)return notify('No recent building changes to undo');S.cash=old.cash;S.buildings=old.list;rebuild();if(tab==='studio'){cancelStroke();tunnelGuides();update();roomPreview(true)}else if(tab==='build'){choose('')}else openPanel('')}
@@ -2349,7 +2440,7 @@ let html=workHeader()+(travel?'<div class="traffic"><div class="k">Matchday trav
 if(travel&&line(tool))html+='<div class="sub"><div class="k">Route shape</div><div class="tabs">'+['auto','straight','xz','zx'].map((k,i)=>btn(['Auto','Straight','X first','Z first'][i],"roadMode('"+k+"')",roadStyle===k)).join('')+btn('Chain','chain=!chain;update()',chain)+'</div><small>Drag or pick two nodes. Right-click ends a run. Shift-drag pans.</small></div>';
 if(cat==='Stands')html+=bayChooser();
 html+='<div class="parts">'+groups[cat].map(t=>{let d=D[t];return btn(d.label+'<span class="price">'+money(stand(t)?termCost(t,variant):d.cost)+' · '+(stand(t)?baySize({type:t,variant,addons:[]})+' fans':line(t)?d.w+' m':d.w+' × '+d.d+' m')+'</span>',"choose('"+t+"')",tool===t)}).join('')+'</div>';
-let detail=tool?stand(tool)?'Aim along a pitch edge to snap. Select a built bay to customise it.':D[tool].info+(transport(tool)?'. Face any side towards a connected node. Check the driveway preview.':''):travel?'Build a road from the public highway to a gold ring. Bus stops cut car demand.':'Choose a design, then place it on the map. Select an existing building for upgrades.';
+let detail=tool?stand(tool)?'Aim along a pitch edge to snap. Select a built bay to customise it.':D[tool].info+(transport(tool)?'. Build flush together or leave one square for a footpath. Check the driveway preview.':''):travel?'Build a road from the public highway to a gold ring. Bus stops cut car demand.':'Choose a design, then place it on the map. Select an existing building for upgrades.';
 return html+'<div class="sub">'+detail+'</div>'}
 function showFlow(){let el=$('flow'),r=window.trafficReport;if(el&&r)el.textContent=r.queued+' queued · '+r.driving+' moving · '+r.parked+' parked · '+r.buses+' buses'}
 function chooseDrive(s){if(!selected||!transport(selected.type))return;remember();selected.entrySide=s;rebuild();update()}
@@ -2364,18 +2455,31 @@ function backToMenu(){save();location.reload()}
 function openPanel(k){if(k==='studio')return openStudio();stroke=null;corner=null;tab=k;equip('');if(k==='team')undo=[];update();$('panel').scrollTop=0}
 function pauseGame(){speed=0}
 function play(n){speed=n;update()}
+function nextEvent(m){
+ let away=S.awayDay?(S.awayDay-S.day)*24+15-S.hour:Infinity;
+ if(S.match)return ['Full time',(S.match.home?S.kickoff:15)+2-S.hour];
+ if(m.departing)return ['Clear ground',S.departUntil-S.day*24-S.hour];
+ if(away>=0&&away<m.untilKick)return ['Away kick-off',away];
+ return m.untilKick>3.001?['Open gates',m.untilKick-3]:['Kick-off',m.untilKick];
+}
 function skip(){
-if(S.match){undo=[];openPanel('');advance(Math.max(.001,(S.match.home?S.kickoff:15)+2-S.hour));update();return}
-let h=stats.untilKick;if(h<.002){play(1);return}
-undo=[];openPanel('');advance(h>2.01?h-2:h);speed=speed||1;update();notify(S.match?'Kick-off':'Two hours to kick-off')}
+ let [label,h]=nextEvent(stats);undo=[];openPanel('');window.jumpTravel=true;advance(Math.max(.0001,h));speed=1;update();notify(label==='Open gates'?'Gates open · three hours to kick-off':label==='Clear ground'?'Ground cleared':label)
+}
+function timeline(m){
+ let label=m.departing?'Supporters heading home':S.match?S.match.home?'Home · in play':'Away · in play':m.untilKick<=3?'Gates open · arrivals':'Club day';
+ let flow=window.groundFlow,r=window.trafficReport;
+ if(!m.playing&&!m.departing&&m.untilKick>3)return '';
+ let progress=m.departing?1-m.rush:m.playing?S.match.minute/90:m.rush;
+ return '<div class="phase"><b>'+label+'</b><div style="height:4px;border-radius:3px;background:#ffffff20;margin:6px 0;overflow:hidden"><div style="height:100%;background:var(--lime);width:'+Math.round(progress*100)+'%"></div></div><small>'+(flow?.walking||0)+' walking · '+(r?.parked||0)+' parked · '+(r?.queued||0)+' queued</small></div>'
+}
 function hud(){showFlow();
 let m=stats,clock=new Date(Math.floor(S.hour*60)*60000).toISOString().slice(11,16);
-$('hud').innerHTML='<div id="crest" onclick="openPanel(\'club\')">'+crest()+'</div><div><b id="clubname">'+escapeHTML(S.name)+'</b><small>'+m.league+'</small></div><div class="divider"><b>'+money(S.cash)+'</b><small>'+money(m.income)+' / day</small></div><div class="divider lite"><b>'+m.capacity.toLocaleString()+'</b><small>Capacity</small></div><div style="flex:1"></div><div><b>Day '+S.day+' · '+clock+'</b><small>'+(speed?'Running':'Paused')+'</small></div>'+[0,1,4,12].map(n=>'<button class="'+(n===speed?'active':'')+'" onclick="play('+n+')">'+(n?n+'×':'Ⅱ')+'</button>').join('')+'<button class="primary" onclick="skip()">'+(S.match?'Sim to FT':m.untilKick>2.01?'Matchday →':'Kick-off →')+'</button>';
-$('fixture').innerHTML=S.match?'<div class="k">'+(S.match.home?'Home':'Away')+' · '+S.match.minute+'′</div><h2 style="margin:8px 0">'+S.match.goals.join(' – ')+'</h2>v '+escapeHTML(S.match.name)+'<small>'+ (S.match.home?S.match.visitors+' attending':'Away fixture')+'</small>':'<div class="k">Next home game</div><b>'+m.next+'</b><small>'+m.attendance+' expected · '+Math.round(m.traffic*100)+'% travel shortfall</small><button style="width:100%;margin-top:10px" onclick="openPanel(\'ground\')">Ground checks · '+m.issues.length+'</button>'}
+$('hud').innerHTML='<div id="crest" onclick="openPanel(\'club\')">'+crest()+'</div><div><b id="clubname">'+escapeHTML(S.name)+'</b><small>'+m.league+'</small></div><div class="divider"><b>'+money(S.cash)+'</b><small>'+money(m.income)+' / day</small></div><div class="divider lite"><b>'+m.capacity.toLocaleString()+'</b><small>Capacity</small></div><div style="flex:1"></div><div><b>Day '+S.day+' · '+clock+'</b><small>'+(speed?'Running':'Paused')+'</small></div>'+[0,1,4,12].map(n=>'<button class="'+(n===speed?'active':'')+'" onclick="play('+n+')">'+(n?n+'×':'Ⅱ')+'</button>').join('')+'<button class="primary" onclick="skip()">'+(nextEvent(m)[0]+' →')+'</button>';
+$('fixture').innerHTML=m.departing&&S.report?'<div class="k">Full time · '+S.report.goals.join(' – ')+'</div><b>'+escapeHTML(S.report.name)+'</b><small>'+S.report.visitors+' attended · '+money(S.report.total)+' earned</small>':S.match?'<div class="k">'+(S.match.home?'Home':'Away')+' · '+S.match.minute+'′</div><h2 style="margin:8px 0">'+S.match.goals.join(' – ')+'</h2>v '+escapeHTML(S.match.name)+'<small>'+ (S.match.home?S.match.visitors+' attending':'Away fixture')+'</small>':'<div class="k">Next home game</div><b>'+m.next+'</b><small>'+m.attendance+' expected · '+Math.round(m.traffic*100)+'% travel shortfall</small><button style="width:100%;margin-top:10px" onclick="openPanel(\'ground\')">Ground checks · '+m.issues.length+'</button>'; $('fixture').innerHTML+=timeline(m)}
 function update(){if(demo)return;stats=simStats();hud();$('nav').innerHTML=Object.entries(titles).map(([k,v])=>'<button class="'+(tab===k?'active':'')+'" onclick="openPanel(tab===\''+k+'\'?\'\':\''+k+'\')">'+v+'</button>').join('')+(tab==='studio'||tab==='build'?'':'<button onclick="revert()" title="Undo build">↶ Undo</button>');
 let panel=$('panel'),y=panel.scrollTop;panel.classList.toggle('works',tab==='studio'||tab==='build');panel.hidden=!tab;if(tab){panel.innerHTML='<button class="close" onclick="openPanel(\'\')">×</button>'+({build:buildPanel,studio:studioPanel,ground:()=>groundInfo()+roomSummary(),club:menu,inspect:inspector}[tab]||(()=>simPanel(tab)))();panel.scrollTop=y;showFlow()}save()}
 let saved;try{saved=JSON.parse(localStorage.getItem(saveKey))}catch{}
-function launch(resume){if(resume){S=saved;migratePlan()}else{S.buildings=[];initSim();S.planVersion=3}demo=false;speed=1;$('creator').hidden=true;$('game').hidden=false;$('preview').innerHTML='';dispose(pitch);pitch=pitchModel();scene.add(pitch);home();rebuild();openPanel(resume?'':'club')}
+function launch(resume){if(resume){S=saved;migratePlan();if(!S.walkGrid)for(let b of S.buildings)if(b.type==='path')b.legacy=true}else{S.buildings=[];initSim();S.planVersion=3}S.walkGrid=2;demo=false;speed=1;$('creator').hidden=true;$('game').hidden=false;$('preview').innerHTML='';dispose(pitch);pitch=pitchModel();scene.add(pitch);home();rebuild();openPanel(resume?'':'club')}
 if(saved){$('resume').hidden=false;$('resume').textContent='Continue '+saved.name+' · Day '+saved.day;$('resume').onclick=()=>launch(true)}
 $('formbody').onsubmit=e=>{e.preventDefault();if(!saved||confirm('Replace your saved club '+saved.name+' with a new club?'))launch(false)}
 let paintTimer;$('formbody').oninput=()=>{createIdentity();clearTimeout(paintTimer);paintTimer=setTimeout(()=>{if(!demo)return;for(let o of nodes.values())dispose(o);nodes.clear();rebuild()},130)}
@@ -2388,14 +2492,14 @@ let last=performance.now(),acc=0,clockSave=0;
 function frame(now){
 let dt=Math.min(.12,(now-last)/1000);last=now;
 if(demo){yaw+=dt*.028;S.hour=14;stats={rush:.9,playing:false,attendance:4800,traffic:.12,capacity:5600,lights:4};span=innerWidth<800?175:118;cx=-Math.cos(yaw)*27;cz=Math.sin(yaw)*27}
-else if(speed){acc+=dt;clockSave+=dt;if(acc>.1){let h=acc*speed*(S.match?.04:stats.untilKick<3||stats.departing?.06:.17);acc=0;if(!S.match&&stats.untilKick>0&&stats.untilKick<=h){h=stats.untilKick}let oldDay=S.day,oldGame=S.match;advance(h);stats=simStats();if(oldGame!==S.match||oldDay!==S.day){undo=[];update()}if(clockSave>.4||!speed){hud();save();clockSave=0}}}
+else if(speed){acc+=dt;clockSave+=dt;if(acc>.1){let h=acc*speed*(S.match?.04:stats.untilKick<=3||stats.departing?.035:.17);acc=0;if(!S.match&&stats.untilKick>0&&stats.untilKick<=h){h=stats.untilKick}let oldDay=S.day,oldGame=S.match,wasExit=stats.departing;let [boundary,remain]=nextEvent(stats);if(remain>0)h=Math.min(h,remain);advance(h);stats=simStats();if((!oldGame&&S.match)||(!wasExit&&stats.departing)||boundary==='Open gates'&&h===remain)speed=1;if(oldGame!==S.match||oldDay!==S.day){undo=[];update()}if(clockSave>.4||!speed){hud();save();clockSave=0}}}
 let k=keys,v=dt*width*.6;if(!demo){yaw+=dt*((k.e||0)-(k.q||0));pan(cx,cz,v*((k.d||0)-(k.a||0)),v*((k.s||0)-(k.w||0)))}
 angle+=(yaw-angle)*Math.min(1,dt*11);width+=(span-width)*Math.min(1,dt*12);
 camera.top=width/2;camera.bottom=-width/2;camera.right=width*innerWidth/innerHeight/2;camera.left=-camera.right;camera.updateProjectionMatrix();camera.position.set(cx+400*Math.sin(angle)*Math.cos(tilt),400*Math.sin(tilt),cz+400*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,0,cz);camera.updateMatrixWorld();if((tool||eraseMode||tab==='studio')&&!down)preview();
 let daylight=clamp((Math.cos((S.hour-12.5)*pi/12)+.1)*3,0,1);
 sky.intensity=.38+.38*daylight;sky.color.set(0x8094db).lerp(new T.Color(0xfff9ed),daylight);sun.position.set(150*Math.sin((12-S.hour)*pi/12),80+130*daylight,85);sun.intensity=.83*daylight+.05;sun.color.set(daylight<.87?0xffac70:0xffeed1);flood.intensity=(1-daylight)*Math.min(1.9,stats.lights*.55+(stats.playing?1.2:0));
-shine.opacity=1-daylight;for(let [b,o] of nodes)if(b.type==='board')updateBoard(o,stats);tickFans(speed||demo?dt:0,stats);
-tickMatch(speed||demo?dt:0,stats);tickTraffic(speed||demo?dt:0,stats);renderer.render(scene,camera);requestAnimationFrame(frame)}
+shine.opacity=1-daylight;for(let [b,o] of nodes)if(b.type==='board')updateBoard(o,stats);tickTraffic(speed||demo?dt:0,stats);tickFans(speed||demo?dt:0,stats);
+tickMatch(speed||demo?dt:0,stats);renderer.render(scene,camera);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);addEventListener('pagehide',save)
 
 
