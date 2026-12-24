@@ -1584,7 +1584,7 @@ function tradeTick(dt){
  })
 }
 
-const types=["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],menu={"Trades":["Stores","Inspect","Output","Plans"],"Castle":["Design","Refit"],"Fortify":["Path","Upgrade","Remove"],"Village":[],"Watch":[],"Siege":[],"Recruit":["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],"Orders":["Hold","Patrol","Intercept","Post","Train"],"Powers":[]},tips={"Hold":"Click to defend a position · Right-click also moves the selected squad","Patrol":"Click two points to patrol between them","Intercept":"Click to guard an area and pursue nearby raiders","Post":"Choose a gate, wall or tower for your archers or crossbows","Train":"Improve the selected squad’s attack by 32% per rank","Remove":"Choose a structure or wall to dismantle for half its price","Design":"Choose architecture and build a wing beside the central castle","Refit":"Choose a tower, wall or gate · Fit bolts or boiling oil","Path":"Click to plan · Snap to roads or gates · Shift-click to erase","Upgrade":"Click a wall or building to upgrade · Shift-click upgrades connected walls","Inspect":"Click a building to inspect it or manage workers"},names={};
+const types=["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],menu={"Trades":["Stores","Inspect","Output","Plans"],"Castle":["Design","Refit"],"Fortify":["Path","Upgrade","Remove"],"Village":[],"Watch":[],"Siege":[],"Recruit":["Archers","Guards","Pikes","Crossbows","Cavalry","Riders"],"Orders":["Hold","Patrol","Intercept","Post","Train"],"Powers":[]},tips={"Hold":"Click to hold ground · Ranged troops fire automatically inside the gold circle","Patrol":"Click two points to patrol between them","Intercept":"Click to guard an area and pursue nearby raiders","Post":"Choose a gate, wall or tower for your archers or crossbows","Train":"Improve the selected squad’s attack by 32% per rank","Remove":"Choose a structure or wall to dismantle for half its price","Design":"Choose architecture and build a wing beside the central castle","Refit":"Choose a tower, wall or gate · Fit bolts or boiling oil","Path":"Click to plan · Snap to roads or gates · Shift-click to erase","Upgrade":"Click a wall or building to upgrade · Shift-click upgrades connected walls","Inspect":"Click a building to inspect it or manage workers"},names={};
 const catalogue={
 woodcutter:{"tab":"Trades","slot":3,"kind":"works","price":12,"materials":{"wood":2},"need":1,"max":[1,2,2,3,4],"footprint":3.5,"name":"Woodcutter","tip":"Cut timber · +3 in woodland","job":3,"good":"wood","yield":5},
 quarry:{"tab":"Trades","slot":4,"kind":"works","price":15,"materials":{"wood":2},"need":1,"max":[1,1,2,3,4],"footprint":3.5,"name":"Quarry","tip":"Cut stone · +2 in the northern hills (north of z −24)","job":4,"good":"stone","yield":4},
@@ -2612,14 +2612,37 @@ function postMove(s,u,i,v){
   advance(u,entry.joint,v);if(D(u,entry.joint)<.15)u.via=1
  }else advance(u,p,v)
 }
-function closest(u,list,r){
+function closest(u,list,r,avoidOverkill=false){
  let best,d2=r*r;
- for(const a of list)if(a.hp>0){const x=a.x-u.x,z=a.z-u.z,d=x*x+z*z;if(d<d2){d2=d;best=a}}
+ for(const a of list)if(a.hp>0&&(!avoidOverkill||a.hp>(a.incoming||0)+.00001)){const x=a.x-u.x,z=a.z-u.z,d=x*x+z*z;if(d<d2){d2=d;best=a}}
  return best
+}
+const bowUnit=u=>!u.enemy&&['Archers','Crossbows','Riders'].includes(u.t);
+function bowReach(u){return fieldGuide[u.t][3]+(u.y>2?5+Math.max(0,u.y-3):0)}
+const arrowGold=new T.MeshBasicMaterial({color:0xfff3a0}),arrowShaft=new T.MeshBasicMaterial({color:0x59301a});
+function flyArrows(dt){
+ bolts=bolts.filter(o=>{
+  o.life=Math.min(1,o.life+dt/(o.duration||.25));
+  if(o.target){
+   const t=o.target;
+   o.b.set(t.x,t.y+1,t.z);
+   if(o.life>=1){t.incoming=Math.max(0,(t.incoming||0)-o.damage);if(t.hp>0)t.hp-=o.damage}
+  }
+  if(o.life>=1){scene.remove(o.m);return false}
+  const f=o.life;
+  o.m.position.lerpVectors(o.a,o.b,f);o.m.position.y+=4*f*(1-f);
+  o.m.lookAt(o.b.x,o.b.y-4*(1-f)**2,o.b.z);return true
+ })
 }
 function hit(u,e,dmg,delay){
  if(u.cool>0)return;
- dmg=heroDamage(u,e,dmg)*(u.enemy?1:u.mesh?force('watch')*(present()?.feast?1.12:1):force('engines'));u.cool=delay;e.hp-=dmg*(e.braced?.8:1)*(e.captain&&u.t==='tower'?.45:1);
+ dmg=heroDamage(u,e,dmg)*(u.enemy?1:u.mesh?force('watch')*(present()?.feast?1.12:1):force('engines'));u.cool=delay;if(bowUnit(u)&&D(u,e)>2.4){
+  face(u,e);const m=group(scene,u.x,u.y+1.5,u.z);
+  box(m,0,0,0,.135,.135,1.48,"#563015").material=arrowShaft;
+  box(m,0,0,-1,.105,.105,1.35,"#fff3a0").material=arrowGold;
+  e.incoming=(e.incoming||0)+dmg;
+  bolts.push({m,a:m.position.clone(),b:V(e.x,e.y+1,e.z),target:e,damage:dmg,duration:clamp(D(u,e)/36,.14,.52),life:0});return
+ }e.hp-=dmg*(e.braced?.8:1)*(e.captain&&u.t==='tower'?.45:1);
  if(u.mesh)face(u,e);
  if(D(u,e)>3){
  let m=box(scene,u.x,1,u.z,.09,.09,1.2,u.enemy?'#ff5533':'#fff2ae');bolts.push({m,a:V(u.x,(u.y||0)+1.5,u.z),b:V(e.x,e.y+1,e.z),life:0})
@@ -2638,7 +2661,7 @@ const keepMax=()=>120+(estate.bailey?80:0)+40*level+legacy.stone*16;
 const size=(day=round)=>[8,11,13,16,19,24,29,32,36,39,43,47,50,54,59,65,71,80][day-1]??Math.min(108,80+Math.ceil((day-18)/3));
 function tick(dt){
  if(choosing||over)return;villageTick(dt);buildTick(dt);coolOil(dt);
- if(night){spellTick(dt);tradeTick(dt);heroTick(dt);siegeTick(dt)}
+ if(night){flyArrows(dt);spellTick(dt);tradeTick(dt);heroTick(dt);siegeTick(dt)}
 
  let all=squads.flatMap(s=>s.men).filter(u=>u.hp>0);
  if(night&&waiting&&foes.length<64&&(spawn-=dt)<=0){
@@ -2661,7 +2684,7 @@ function tick(dt){
    if(u.down){
     const a=u.down;u.y=Math.max(0,u.y-4.6*dt);let q=mix(a.exit,a.from,u.y/a.h);u.x=q.x;u.z=q.z;if(!u.y)delete u.down;continue
    }
-   let reach=fieldGuide[u.t][3]+(u.y>2?5+Math.max(0,u.y-3):0),e=closest(u,foes,reach);
+   let reach=bowReach(u),e=closest(u,foes,reach,bowUnit(u));
    u.braced=!s.post&&s.shape==='Shield wall'&&['Guards','Pikes'].includes(u.t);if(e)s.engaged=true;
    if(e)hit(u,e,(fieldGuide[u.t][2]+bonus('smithy')*2+(u.t==='Archers'&&has(0)?2:0))*(1+.32*(s.rank-1))*(1+.05*experience(s))*(s.shape==='Wedge'&&u.t==='Cavalry'?1.15:1),fieldGuide[u.t][4]);
    let v=dt*(u.braced?.75:1)*fieldGuide[u.t][5]*(march>0?2:1)*(1+.12*bonus('stables'));
@@ -2673,7 +2696,7 @@ function tick(dt){
      let target=closest(s.goal,foes,13);
      if(target)q=P(Math.round(target.x/2)*2,Math.round(target.z/2)*2)
     }
-    if(!e||s.retreat>0||D(u,s.goal)>16){
+    if(!e||s.order==="Hold"&&bowUnit(u)||s.retreat>0||D(u,s.goal)>16){
      let dest=shapePoint(s,q,i);
      if(blocks[id(dest)]||wet(dest)||soft[id(dest)]||Math.abs(dest.x)>128||Math.abs(dest.z)>83||((s.shape||s.direction)&&!Number.isFinite(route(q,false).scores[id(dest)])))dest=q;
      if(D(dest,u)>.25)walk(u,dest,v)
@@ -4111,6 +4134,15 @@ function bars(){
  }
  for(;ix<indicators.children.length;ix++)indicators.children[ix].visible=false
 }
+const bowCircle=new T.Mesh(new T.RingGeometry(.991,1,112),new T.MeshBasicMaterial({color:0xffeda0,transparent:true,opacity:.68,depthWrite:false,depthTest:false,side:T.DoubleSide}));
+bowCircle.rotation.x=-pi/2;bowCircle.renderOrder=16;scene.add(bowCircle);
+function rangeBow(){
+ const team=squads[chosen],alive=team.men.filter(u=>u.hp>0);
+ bowCircle.visible=!!(alive.length&&bowUnit(alive[0])&&!watching&&tab==='Orders'&&(coverage.visible||tool==='Hold'));
+ if(!bowCircle.visible)return;
+ const p=alive.reduce((v,u)=>v.add(V(u.x,0,u.z)),V(0,0,0)).multiplyScalar(1/alive.length);
+ bowCircle.position.set(p.x,.16,p.z);bowCircle.scale.setScalar(Math.min(...alive.map(bowReach)))
+}
 const beacon=group(scene);
 cyl(beacon,0,1.4,0,.045,.08,2.8,6,'#754125');
 box(beacon,.6,2.48,0,1.2,.7,.07,'#ffc34a');box(beacon,.64,2.5,0,.34,.34,.09,'#176260').rotation.z=.785;
@@ -4136,11 +4168,11 @@ function frame(time){
   if(hover&&!drag?.pan){const pointer=hover;hover=null;show(pointer)}
   if(!paused){
    for(let t=dt*speed;t>0&&!over&&!choosing;t-=.04)tick(Math.min(.04,t));
-   bolts=bolts.filter(o=>{o.life+=dt*speed*4;if(o.life>=1){scene.remove(o.m);return false}o.m.position.lerpVectors(o.a,o.b,o.life);o.m.position.y+=4*o.life*(1-o.life);o.m.lookAt(o.b);return true})
+   if(!night&&bolts.length)flyArrows(dt*speed)
   }
  }
  for(let u of [...foes,...squads.flatMap(s=>s.men)])animate(u,dt);
- const marked=company().flatMap(s=>s.men);while(markers.children.length<marked.length)markers.add(markers.children[0].clone());markers.children.forEach((m,i)=>{let u=marked[i];if(!u){m.visible=false;return}m.visible=u.hp>0;m.material=u.y>1?postInk:goldMat;m.renderOrder=u.y>1?19:0;m.position.copy(u.mesh.position);m.position.y+=u.y>1?.15:.04});
+ rangeBow();const marked=company().flatMap(s=>s.men);while(markers.children.length<marked.length)markers.add(markers.children[0].clone());markers.children.forEach((m,i)=>{let u=marked[i];if(!u){m.visible=false;return}m.visible=u.hp>0;m.material=u.y>1?postInk:goldMat;m.renderOrder=u.y>1?19:0;m.position.copy(u.mesh.position);m.position.y+=u.y>1?.15:.04});
  if(time-lastMap>80){mapDraw();lastMap=time}
  if(time-lastUI>250){stats();lastUI=time;const cards=$('army').querySelectorAll('button'),orders=$('army').querySelectorAll('em');squads.forEach((s,i)=>{cards[i].classList.toggle('lost',!s.men.some(u=>u.hp>0));cards[i].classList.toggle('wounded',s.men.filter(u=>u.hp>0).length<=2);cards[i].style.setProperty('--life',s.men.reduce((v,u)=>v+Math.max(0,u.hp/u.max),0)/4);orders[i].textContent=s.order+' · '+s.men.filter(u=>u.hp>0).length+'/4'})}
  atmosphere(dt);flowRiver(dt);
