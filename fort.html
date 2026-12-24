@@ -1497,7 +1497,7 @@ function cargo(l){
 }
 function totalCargo(){return lots.reduce((n,l)=>n+cargo(l),0)}
 function riskFarms(){
- return round<3?[]:lots.filter(l=>cargo(l)>0).sort((a,b)=>D(b,center)-D(a,center)).slice(0,round>=10?2:1)
+ return round<3?[]:lots.filter(l=>cargo(l)>0).sort((a,b)=>D(b,center)-D(a,center)).slice(0,(round>=10?2:1)+(round>=5&&factionId(round)===0?1:0))
 }
 function tradeReady(){return !carts.length&&convoy.loads.every(load=>load.done)}
 function tradeSign(word,warning=false){
@@ -2516,16 +2516,30 @@ function setRally(p){
 }
 function shapePoint(s,q,i){
  const a=s.direction||0,row=i%2-.5,col=Math.floor(i/2)-.5;
- const [x,z]=s.shape==='Line'?[(i-1.5)*1.65,0]:s.shape==='Column'?[0,(i-1.5)*1.65]:s.shape==='Spread'?[row*3.5,col*3.5]:[row*1.65,col*1.65];
+ const [x,z]=s.shape==='Wedge'?[[0,1.6],[-1.45,0],[1.45,0],[0,-1.6]][i]:s.shape==='Shield wall'?[(i-1.5)*1.23,0]:s.shape==='Line'?[(i-1.5)*1.65,0]:s.shape==='Column'?[0,(i-1.5)*1.65]:s.shape==='Spread'?[row*3.5,col*3.5]:[row*1.65,col*1.65];
  return P(q.x+x*Math.cos(a)+z*Math.sin(a),q.z-x*Math.sin(a)+z*Math.cos(a))
 }
+function commandPanel(){
+ const d=panel3('Field orders'),team=company();
+ d.insertAdjacentHTML('beforeend','<p>Drag around troops or Shift-click squads. Shift + number saves a group. Press the number to recall it.</p><div class="meals">'+team.map(s=>s.t+' · '+(experience(s)?'Veteran '+experience(s):'Regular')+' · '+(s.xp||0)+' raids'+(s.fallback?' · fallback set':'')).join('<br>')+'</div><p>Survive a raid in combat to earn experience. Every 3 earns +5% damage, up to 15%. Fallen soldiers return at dawn.</p>');
+ btn('modal','Set fallback point',()=>{d.close();tool='Hold';ui();settingFallback=true;notice('Click dry ground to mark a retreat point')});
+ btn('modal','Fall back now',()=>{d.close();retreatTeam()},false,!team.some(s=>s.fallback));
+ btn('modal','Select all',()=>{d.close();selectTeam(squads.map((_,i)=>i))});
+ btn('modal','Clear saved groups',()=>{town.teams={};d.close();notice('Number keys select individual squads')});
+ btn('modal','Done',()=>d.close())
+}
+function retreatTeam(){
+ const lead=chosen,ids=selectedIds();let moved=0;
+ for(const i of ids){const s=squads[i];if(s.fallback){chosen=i;if(singleOrder(null,s.fallback,'Hold')){s.retreat=12;moved++}}}
+ chosen=lead;ui();notice(moved+' of '+ids.length+' squads falling back')
+}
 function formationMenu(){
- const s=squads[chosen],d=panel3('Formation · '+s.t);
+ const s=squads[chosen],d=panel3('Formation · '+(company().length>1?company().length+' squads':s.t));
  d.insertAdjacentHTML('beforeend','<p>Choose how your four soldiers hold open ground. Wall and tower posts use their own spacing.</p>');
- for(const [name,desc] of [['Square','Close guard'],['Line','Cover a wide approach'],['Column','Narrow lanes'],['Spread','Space out ranged troops']]){
-  btn('modal',name+' · '+desc,()=>{s.shape=name;d.close();ui();notice(name+' formation')},(s.shape||'Square')===name)
+ for(const [name,desc] of [['Square','Close guard'],['Line','Cover a wide approach'],['Column','Narrow lanes'],['Spread','Space out ranged troops'],['Shield wall','Guards & Pikes · 20% less incoming damage, 25% slower'],['Wedge','Cavalry · 15% more damage in melee']]){
+  btn('modal',name+' · '+desc,()=>{for(const a of company())a.shape=name;d.close();ui();notice(name+' formation')},(s.shape||'Square')===name)
  }
- btn('modal','Rotate 45°',()=>{s.direction=((s.direction||0)+pi/4)%(2*pi);d.close();ui();notice('Formation rotated 45°')});
+ btn('modal','Rotate 45°',()=>{for(const a of company())a.direction=((a.direction||0)+pi/4)%(2*pi);d.close();ui();notice('Formation rotated 45°')});
  btn('modal','Done',()=>d.close())
 }
 function addSquad(t,p){const s={t,rank:1,order:'Hold',goal:p,men:[]};for(let i=0;i<4;i++)s.men.push(troop(t,P(p.x+(i%2-.5)*1.6,p.z+Math.floor(i/2)*1.6)));chosen=squads.push(s)-1}
@@ -2605,7 +2619,7 @@ function closest(u,list,r){
 }
 function hit(u,e,dmg,delay){
  if(u.cool>0)return;
- dmg=heroDamage(u,e,dmg)*(u.enemy?1:u.mesh?force('watch')*(present()?.feast?1.12:1):force('engines'));u.cool=delay;e.hp-=dmg*(e.captain&&u.t==='tower'?.45:1);
+ dmg=heroDamage(u,e,dmg)*(u.enemy?1:u.mesh?force('watch')*(present()?.feast?1.12:1):force('engines'));u.cool=delay;e.hp-=dmg*(e.braced?.8:1)*(e.captain&&u.t==='tower'?.45:1);
  if(u.mesh)face(u,e);
  if(D(u,e)>3){
  let m=box(scene,u.x,1,u.z,.09,.09,1.2,u.enemy?'#ff5533':'#fff2ae');bolts.push({m,a:V(u.x,(u.y||0)+1.5,u.z),b:V(e.x,e.y+1,e.z),life:0})
@@ -2630,12 +2644,17 @@ function tick(dt){
  if(night&&waiting&&foes.length<64&&(spawn-=dt)<=0){
   let sides=fronts(),p=starts[sides[waiting%sides.length]];
   const captain=round%6===0&&waiting===Math.floor(size()/2);
-  let e=troop(captain||round>=3&&waiting%4===0?'Cavalry':waiting%3?'Guards':'Pikes',p,true);
+  const kind=raidType(waiting);let e=troop(captain?'Cavalry':types.includes(kind)?kind:'Guards',p,true);
   if(captain){e.captain=true;e.hp=e.max*=4;e.mesh.scale.setScalar(1.45);const tag=tradeSign('Captain',true);tag.position.y=3; e.mesh.add(tag)}
-  e.runner=round>=5&&!captain&&waiting%5===2;
-  siegeSpawn(e);foes.push(e);waiting--;spawn=Math.max(.43,.96-round*.032)
+  e.runner=round>=5&&!captain&&waiting%(factionId(round)===0?3:5)===2;
+  siegeSpawn(e);
+  if(!e.siege&&!captain&&factionId(round)===1&&waiting%3===1){
+   e.objective=siegeTarget(e);e.legion=true
+  }
+  foes.push(e);waiting--;spawn=Math.max(.43,.96-round*.032)
  }
  for(let s of squads){
+  if(s.retreat>0)s.retreat-=dt;
   for(let [i,u] of s.men.entries()){
    if(u.hp<=0)continue;u.cool-=dt*(1+.1*bonus('drill'));u.moving=false;
    if(night)u.hp=Math.min(u.max,u.hp+dt*4*aura3(u,'infirmary'));
@@ -2643,17 +2662,18 @@ function tick(dt){
     const a=u.down;u.y=Math.max(0,u.y-4.6*dt);let q=mix(a.exit,a.from,u.y/a.h);u.x=q.x;u.z=q.z;if(!u.y)delete u.down;continue
    }
    let reach=fieldGuide[u.t][3]+(u.y>2?5+Math.max(0,u.y-3):0),e=closest(u,foes,reach);
-   if(e)hit(u,e,(fieldGuide[u.t][2]+bonus('smithy')*2+(u.t==='Archers'&&has(0)?2:0))*(1+.32*(s.rank-1)),fieldGuide[u.t][4]);
-   let v=dt*fieldGuide[u.t][5]*(march>0?2:1)*(1+.12*bonus('stables'));
+   u.braced=!s.post&&s.shape==='Shield wall'&&['Guards','Pikes'].includes(u.t);if(e)s.engaged=true;
+   if(e)hit(u,e,(fieldGuide[u.t][2]+bonus('smithy')*2+(u.t==='Archers'&&has(0)?2:0))*(1+.32*(s.rank-1))*(1+.05*experience(s))*(s.shape==='Wedge'&&u.t==='Cavalry'?1.15:1),fieldGuide[u.t][4]);
+   let v=dt*(u.braced?.75:1)*fieldGuide[u.t][5]*(march>0?2:1)*(1+.12*bonus('stables'));
    if(u.cross?.length)crossDeck(u,v);else if(s.post)postMove(s,u,i,v);
    else{
     let q=s.goal;
-    if(s.order==='Patrol'&&D(s.men.find(a=>a.hp>0)||q,q)<2.3)[s.goal,s.other]=[s.other,q];
+    if(s.order==='Patrol'&&s.other&&u===s.men.find(a=>a.hp>0)&&Math.min(D(u,q),D(u,shapePoint(s,q,i)))<2.3){[s.goal,s.other]=[s.other,q];q=s.goal}
     if(s.order==='Intercept'){
      let target=closest(s.goal,foes,13);
      if(target)q=P(Math.round(target.x/2)*2,Math.round(target.z/2)*2)
     }
-    if(!e||D(u,s.goal)>16){
+    if(!e||s.retreat>0||D(u,s.goal)>16){
      let dest=shapePoint(s,q,i);
      if(blocks[id(dest)]||wet(dest)||soft[id(dest)]||Math.abs(dest.x)>128||Math.abs(dest.z)>83||((s.shape||s.direction)&&!Number.isFinite(route(q,false).scores[id(dest)])))dest=q;
      if(D(dest,u)>.25)walk(u,dest,v)
@@ -2672,13 +2692,16 @@ function tick(dt){
   let target=closest(e,groundWatch,2.4);
   if(target)hit(e,target,Math.max(2,10+threat()-bonus("armoury")),.85);
   else if(D(e,center)<5){if(e.cool<=0){hp=Math.max(0,hp-7);e.cool=.9}}
-  else walk(e,center,dt*(calendar().weather==='Snow'&&!mounted(e.t)?.92:1)*(e.runner?7:e.t==='Cavalry'?5.7:3.7)*Math.min([1,.75,.6,.45][aura3(e,'frost')],[1,.65,.55,.45][aura3(e,'tar')]))
+  else walk(e,e.legion&&walls.includes(e.objective)?mid(e.objective):center,dt*(calendar().weather==='Snow'&&!mounted(e.t)?.92:1)*(e.runner?7:e.t==='Cavalry'?5.7:3.7)*Math.min([1,.75,.6,.45][aura3(e,'frost')],[1,.65,.55,.45][aura3(e,'tar')]))
  }
  foes=foes.filter(e=>{if(e.hp>0)return true;if(currentRaid){currentRaid.kills++;if(e.wasSiege)currentRaid.siege++}scene.remove(e.mesh);return false});
  if(hp<=0){closeReport(0);over=true;mainMenu();return}
- if(!waiting&&!foes.length&&tradeReady()){
+ if(!waiting&&!foes.length&&!siegeRocks.length&&tradeReady()){
   if(musicOn)chime(659,2,.42);const production=workplan(),gain=income()+production.made.gold;closeReport(gain);coins+=gain;round++;night=false;hp=Math.min(keepMax(),hp+bonus('chapel')*8+(has(4)?12:0));
-  for(let s of squads)for(let u of s.men)u.hp=u.max;
+  for(let s of squads){
+   if(s.engaged&&s.men.some(u=>u.hp>0))s.xp=(s.xp||0)+1;
+   s.retreat=0;s.engaged=false;for(let u of s.men)u.hp=u.max
+  }
   for(let w of walls){w.hp=wallMax(w);w.reload=0}
   spellClear();tradeEnd();siegeDawn();heroDawn();const arrivals=dawnTown(production);tab='Select';tool='Inspect';
   ui();if([4,8,13].includes(round))council();else save();
@@ -2753,7 +2776,7 @@ function attachUnitTip(b,t,owned=false){
  const hide=()=>{tip.hidden=true};
  function reveal(){
   if($('modal').open)return;
-  tip.innerHTML=unitInfo(t,owned);tip.hidden=false;
+  const a=owned&&squads[Number(b.dataset.num)-1];tip.innerHTML=unitInfo(t,owned)+(a?'<div class="unitFoot">'+(a.xp||0)+' raids fought · +'+experience(a)*5+'% veteran damage · '+(a.shape||'Square')+'</div>':'');tip.hidden=false;
   const rect=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight;
   tip.style.left=clamp(owned?rect.right+10:rect.left+(rect.width-w)/2,6,innerWidth-w-6)+'px';
   tip.style.top=clamp(owned?rect.top:rect.top-h-9,6,innerHeight-h-6)+'px'
@@ -2842,7 +2865,7 @@ $('survey').onclick=atlasMenu;let frontIndex=0;
 function focusThreat(){
  const e=closest(center,foes,300);
  if(e){pan=P(e.x,e.z);notice((e.captain?'Captain':siegeKinds[e.siege]||e.t)+' · '+Math.round(D(e,center))+' from castle')}
- else{const sides=fronts(),i=sides[frontIndex++%sides.length];pan=mix(center,starts[i],.76);notice(['West','East','South','North'][i]+' approach')}
+ else{const sides=fronts(),i=sides[frontIndex++%sides.length];pan=mix(center,starts[i],.958);notice(['West','East','South','North'][i]+' approach')}
  zoomPin=null;clearPreview()
 }
 const coverage=group(scene),reachInk=new T.MeshBasicMaterial({color:0xffed9b,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide});
@@ -2884,8 +2907,8 @@ function mapDraw(){
   }
   for(let p of riskFarms())dot(p,'#ff7357',2.8)
  }
- for(let s of squads)for(let u of s.men)if(u.hp>0)dot(u,s===squads[chosen]?'#ffffaf':'#5bfff4',s===squads[chosen]?2:1.5);
- if(tab==='Orders'){const s=squads[chosen];if(s.other&&s.order==='Patrol')line([s.goal,s.other],'#ffed89',1.2);dot(s.goal,'#ffda62',2.5)}
+ for(let s of squads)for(let u of s.men)if(u.hp>0)dot(u,selectedIds().includes(squads.indexOf(s))?'#ffffaf':'#5bfff4',s===squads[chosen]?2:1.5);
+ if(tab==='Orders'){for(const a of company()){if(a.fallback)dot(a.fallback,'#86fbd0',3);dot(a.goal,'#ffda62',2)}const s=squads[chosen];if(s.other&&s.order==='Patrol')line([s.goal,s.other],'#ffed89',1.2);dot(s.goal,'#ffda62',2.5)}
  for(let e of foes)dot(e,e.siege||e.captain?'#ff9b39':'#ff4836',e.siege||e.captain?3:2);
  if(town.rally)dot(town.rally,'#7ef9e7',3);
  for(const b of town.crosswalks||[])dot(b,'#fbe2bc',2.7);
@@ -2930,7 +2953,7 @@ let houseStyle=0,prevTab='',lastSummary='';
 const residentCount=()=>Math.min(town.pop,capacity()), housingSlots=()=>Math.min(3,Math.floor(bonus('house')/4));
 const glyphs={Path:'〽',Upgrade:'⇧',Remove:'×',Hold:'⚑',Patrol:'⇄',Intercept:'✥',Post:'♜',Train:'✦',Refit:'⚒'};
 function statusImage(t,title,body){return '<span><img alt="" src="'+pics[t]+'"><small>'+title+'</small><div>'+body+'</div></span>'}
-function stats(){calendarHUD();
+function stats(){calendarHUD();showCamps();$('intel').textContent=faction()[0]+' · '+siegeIntel();
  const left=waiting+foes.length;
  $('stats').classList.toggle('danger',hp<=keepMax()*.35);$('scout').classList.toggle('boss',round%6===0);
  const p=workplan();
@@ -2943,7 +2966,17 @@ function stats(){calendarHUD();
  $('go').textContent=night?(paused?'Resume':'Pause'):'Start raid';
  $('speed').textContent=speed+'×'
 }
-function chooseSquad(i){
+let selection=[],settingFallback=false;
+const selectedIds=()=>selection.includes(chosen)?selection.filter(i=>squads[i]):[chosen];
+const company=()=>selectedIds().map(i=>squads[i]);
+const experience=s=>Math.min(3,Math.floor((s.xp||0)/3));
+function selectTeam(ids){
+ selection=[...new Set(ids)].filter(i=>squads[i]);if(!selection.length)return;
+ chosen=selection[0];if(tab!=='Orders')tool=lastOrder;tab='Orders';settingFallback=false;ui()
+}
+function chooseSquad(i,add=false){
+ if(add){let list=selectedIds();return selectTeam(list.includes(i)&&list.length>1?list.filter(j=>j!==i):[...list,i])}
+ selection=[];settingFallback=false;
  const same=tab==='Orders'&&chosen===i,keepOrder=tab==='Orders'&&['Hold','Patrol','Intercept','Post'].includes(tool);
  chosen=i;tab='Orders';if(!keepOrder)tool=lastOrder;
  if(same){const u=squads[i].men.find(u=>u.hp>0);if(u)pan=P(u.x,u.z)}
@@ -2964,8 +2997,8 @@ function ledger(){
 }
 $('brand').onclick=ledger;$('stats').onclick=e=>{const k=e?.target?.closest?.('[data-good]')?.dataset.good;return k==='civilians'?squadCapacityPanel():stores('Stores',k)};$('stats').title='Stores, jobs, plans and trade · L';
 $('scout').onclick=()=>{
- const m=$('modal');m.innerHTML='<small>Scout report</small><h2>Raid '+round+'</h2><p>'+size()+' attackers · '+riskFarms().length+(riskFarms().length===1?' looter · ':' looters · ')+Math.round(pressure()*100)+'% health · '+siegeIntel()+'</p><p class="forecast">'+[1,2,3].map(i=>'Raid '+(round+i)+' · '+size(round+i)+' foes · '+fronts(round+i).map(k=>'WESN'[k]).join(' / ')+((round+i)%6?'':' · Captain')).join('<br>')+'</p><p>Jump to an approach</p>';
- for(let i of fronts())btn('modal',['West','East','South','North'][i],()=>{pan=mix(center,starts[i],.84);m.close()});
+ const m=$('modal');m.innerHTML='<small>Scout report · Raid '+round+'</small><h2>'+faction()[0]+'</h2><p>'+faction()[1]+'</p><p>'+size()+' attackers · '+riskFarms().length+(riskFarms().length===1?' looter · ':' looters · ')+Math.round(pressure()*100)+'% health</p><p>'+scoutForces()+'</p><p class="forecast">'+[1,2,3].map(i=>'Raid '+(round+i)+' · '+size(round+i)+' foes · '+faction(round+i)[0]+' · '+siegeLine(round+i).split('').map(c=>siegeKinds[c]).join(', ')+' · '+fronts(round+i).map(k=>'WESN'[k]).join(' / ')+((round+i)%6?'':' · Captain')).join('<br>')+'</p><p>Jump to an approach</p>';
+ for(let i of fronts())btn('modal',['West','East','South','North'][i],()=>{pan=mix(center,starts[i],.958);m.close()});
  btn('modal','Return',()=>m.close(),true);m.oncancel=null;m.showModal()
 };
 function polish(){
@@ -2985,13 +3018,13 @@ function animateLife(time){
  villageRender(time)
 }
 function btn(node,text,fn,on=false,disabled=false){let b=document.createElement('button');b.innerHTML=text;b.onclick=fn;b.classList.toggle('active',on);b.disabled=disabled;$(node).append(b)}
-function ui(){$('unitTip').hidden=true;dismiss();if(tool!=='Move'||!lots.includes(moving))moving=null;allocation=null;drawSurvey();overlay();heroRefresh();siegeReport();
+function ui(){settingFallback=false;if(tab!=='Orders')selection=[];$('unitTip').hidden=true;dismiss();if(tool!=='Move'||!lots.includes(moving))moving=null;allocation=null;drawSurvey();overlay();heroRefresh();siegeReport();
  stats();clearPreview();patrolStart=null;
  let scroll=$('army').scrollTop;for(let n of ['tabs','tools','army'])$(n).replaceChildren();
  let maxSquads=cap();
  $('army').innerHTML='<small>Squads · '+squads.length+' / '+maxSquads+'</small>';
- squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+(s.hero?'<small>'+champions[s.hero.id].name+'</small>':'')+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',()=>{chooseSquad(i)},chosen===i));
- $('army').insertAdjacentHTML('beforeend','<p>Choose a squad for orders. Right-click to move or post archers.</p>');
+ squads.forEach((s,i)=>btn('army','<img src="'+pics[s.t]+'"><span>'+s.t+' '+['I','II','III'][s.rank-1]+(s.hero?'<small>'+champions[s.hero.id].name+'</small>':'')+'<em>'+s.order+' · '+s.men.filter(a=>a.hp>0).length+'/4</em></span>',ev=>chooseSquad(i,ev?.shiftKey),selectedIds().includes(i)));
+ $('army').insertAdjacentHTML('beforeend','<p>Drag to select · Shift-click to combine · Shift + 1–9 saves a group. Press its number to recall.</p>');
  $('actions').replaceChildren();
  const building=categories.includes(tab);
  if(building)lastBuild=tab;
@@ -3020,6 +3053,7 @@ function ui(){$('unitTip').hidden=true;dismiss();if(tool!=='Move'||!lots.include
   btn('tabs',town.rally?'Move rally':'Set rally',()=>{tool='Rally';tab='Edit';ui()});
   if(town.rally)btn('tabs','Clear rally',()=>setRally(null))
  }
+ if(tab==='Orders')btn('tabs','Command · '+company().length,commandPanel);
  if(tab==='Orders')btn('tabs','Formation · '+(squads[chosen].shape||'Square'),formationMenu);
  if(canTurn(tool)||tool==='Move'&&moving&&canTurn(moving.t))btn('tabs','↻ Rotate · T',turnPlan);
  mapDraw();$('army').scrollTop=scroll;polish()
@@ -3078,6 +3112,27 @@ function pick(e){
  return lots.find(l=>l.t==='dock'&&Math.abs(b.z-l.z)<2.8&&(b.x-l.x)*l.side>=-5.6&&(b.x-l.x)*l.side<=3.2)||lots.find(l=>l.t==='bridge'&&Math.abs(b.x-l.x)<spanEnd&&Math.abs(b.z-l.z)<2.4)||lots.find(l=>D(l,b)<3.5||D(l,top)<3)
 }
 function order(e,p,t){
+ const ids=selectedIds(),lead=chosen,first=patrolStart;
+ if(t==='Post'||ids.length===1&&!settingFallback){
+  if(t==='Post'&&ids.length>1)return notice('Select one ranged squad per post');
+  if(singleOrder(e,p,t))ui();return
+ }
+ if(t==='Patrol'&&!first)return singleOrder(e,p,t);
+ const cols=Math.ceil(Math.sqrt(ids.length));let success=0;
+ ids.forEach((i,k)=>{
+  chosen=i;const s=squads[i],dx=(k%cols-(cols-1)/2)*5,dz=(Math.floor(k/cols)-(Math.ceil(ids.length/cols)-1)/2)*5;
+  const q=P(p.x+dx,p.z+dz);
+  if(settingFallback){
+   if(Math.abs(q.x)<129&&Math.abs(q.z)<84&&!wet(q)&&!blocks[id(q)]){s.fallback=q;success++}
+  }else{
+   patrolStart=t==='Patrol'?P(first.x+dx,first.z+dz):null;
+   if(singleOrder(e,q,t))success++
+  }
+ });
+ chosen=lead;const fallback=settingFallback;settingFallback=false;ui();
+ notice(success+' of '+ids.length+' squads · '+(fallback?'Fallback marked':t))
+}
+function singleOrder(e,p,t){
  let s=squads[chosen],u=s.men.find(a=>a.hp>0);if(!u)return notice('Squad returns at dawn.');
  if(t!=='Post'&&(wet(p)||Math.abs(p.x)>129||Math.abs(p.z)>84))return notice('Choose dry ground inside the valley.');
  let post;
@@ -3086,7 +3141,7 @@ function order(e,p,t){
   if(!['Archers','Crossbows'].includes(s.t))return notice('Only foot archers and crossbows can climb.');
   if(!post||!['wall','gate','tower'].includes(post.t)||post.a&&!access.has(post))return notice('Choose a tower, gate or wall with space for stair access.');
   if(squads.some(a=>a!==s&&a.post===post))return notice('Already occupied.');
-  p=foot(post);if(s.post&&post!==s.post&&s.men.every(m=>m.y>=3&&!m.down)){const route=deckPath(s.post,post);if(route){for(let m of s.men)m.cross=route.slice();s.post=post;s.goal=p;ui();return}}
+  p=foot(post);if(s.post&&post!==s.post&&s.men.every(m=>m.y>=3&&!m.down)){const route=deckPath(s.post,post);if(route){for(let m of s.men)m.cross=route.slice();s.post=post;s.goal=p;return true}}
  }
  const from=s.post?foot(s.post):u.down?.exit||u;
  const pass=q=>!wet(q)&&(!blocks[id(q)]||blocks[id(q)].t==='gate'&&D(project(q,blocks[id(q)]),mid(blocks[id(q)]))<=.79);
@@ -3096,9 +3151,10 @@ function order(e,p,t){
  const reach=route(start,false).scores;
  if(!post&&!pass(p))p=around(p).find(v=>Number.isFinite(reach[id(v)]))||p;
  if(!pass(p)||!Number.isFinite(reach[id(p)]))return notice('No open route · Check for a closed enclosure or missing gate.');
+ if(t==='Patrol'&&patrolStart&&(!pass(patrolStart)||!Number.isFinite(reach[id(patrolStart)])))return notice('Patrol start is blocked');
  if(t==='Patrol'&&patrolStart&&D(p,patrolStart)<4)return notice('Choose points farther apart.');
  if(t==='Patrol'&&!patrolStart){patrolStart=p;return notice('Now choose the second patrol point.')}
- if(s.post)release(s);for(let m of s.men)m.via=0;s.goal=p;s.order=t;s.post=post;s.other=patrolStart;ui()
+ if(s.post)release(s);for(let m of s.men)m.via=0;s.retreat=0;s.goal=p;s.order=t;s.post=post;s.other=t==='Patrol'?patrolStart:null;return true
 }
 function lotProblem(p,old=null){
  const t=old?.t||tool,r=catalogue[t].footprint;
@@ -3145,9 +3201,10 @@ function squadUnder(e){
  return hit
 }
 function place(e,p){
+ if(settingFallback&&tab==='Orders')return order(e,p,'Hold');
  if(castleView){dismiss();return}
  if(e.button===0&&(tab==='Orders'||tool==='Inspect')){
-  const i=squadUnder(e);if(i>=0)return chooseSquad(i)
+  const i=squadUnder(e);if(i>=0)return chooseSquad(i,e.shiftKey)
  }
  if(!night&&e.button===0&&['Inspect','Remove','Upgrade','Refit'].includes(tool)){
   const site=ruinAt(p);if(site)return repairs(site,false)
@@ -3259,7 +3316,7 @@ function decoration(m,l){
 const storageKey='bracken.3d.1';
 function save(){
  if(!saving||night||over)return;
- const watch=squads.map(s=>({t:s.t,hero:s.hero,shape:s.shape,direction:s.direction,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,via:u.via,cross:u.cross,down:u.down}))}));
+ const watch=squads.map(s=>({t:s.t,xp:s.xp,fallback:s.fallback,hero:s.hero,shape:s.shape,direction:s.direction,rank:s.rank,goal:s.goal,order:s.order,other:s.other,post:walls.indexOf(s.post),deck:lots.indexOf(s.post),men:s.men.map(u=>({x:u.x,z:u.z,y:u.y,via:u.via,cross:u.cross,down:u.down}))}));
  try{localStorage.setItem(storageKey,JSON.stringify({version:5,channel,ruins,town,archived,legacy,history3,firstRecord,estate,level,hp,coins,round,walls,lots,watch,perks,roads,chosen,choosing}))}
  catch{saving=false;notice('Storage unavailable · keep this tab open')}
 }
@@ -3292,7 +3349,7 @@ function restore(){
  rebuild();
  for(let d of data.watch){
   addSquad(d.t,d.goal);const s=squads.at(-1);
-  Object.assign(s,{hero:d.hero,shape:d.shape,direction:d.direction,goal:d.goal,rank:d.rank,order:d.order,other:d.other,post:walls[d.post]||lots[d.deck]});
+  Object.assign(s,{xp:d.xp,fallback:d.fallback,hero:d.hero,shape:d.shape,direction:d.direction,goal:d.goal,rank:d.rank,order:d.order,other:d.other,post:walls[d.post]||lots[d.deck]});
   s.men.forEach((u,i)=>Object.assign(u,d.men[i]))
  }
  chosen=data.chosen;return true
@@ -3935,13 +3992,29 @@ function show(e){
  }
 }
 canvas.oncontextmenu=e=>e.preventDefault();
+const band=document.createElement('div');document.body.append(band);
+band.style.cssText='position:fixed;pointer-events:none;z-index:2;border:1px solid #ffdc80;background:#ffe4a122;display:none';
+function bandSelect(e,finish=false){
+ if(!drag?.select)return false;
+ const x=Math.min(e.clientX,drag.x),y=Math.min(e.clientY,drag.y),w=Math.abs(e.clientX-drag.x),h=Math.abs(e.clientY-drag.y);
+ const active=Math.hypot(w,h)>8;
+ Object.assign(band.style,{display:active&&!finish?'block':'none',left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+ if(active&&finish){
+  let ids=[];squads.forEach((s,i)=>{if(s.men.some(u=>{
+   const v=V(u.x,u.y+1,u.z).project(cam),a=(1+v.x)*innerWidth/2,b=(1-v.y)*innerHeight/2;
+   return u.hp>0&&a>=x&&a<=x+w&&b>=y&&b<=y+h
+  }))ids.push(i)});
+  if(ids.length)selectTeam(e.shiftKey?[...selectedIds(),...ids]:ids)
+ }
+ return active
+}
 canvas.onpointerdown=e=>{
  if(over||drag||e.isPrimary===false)return;canvas.setPointerCapture(e.pointerId);let p=ground(e);
  drag={points:[p],a:p,pan:watching||e.altKey||e.button===1,origin:pan,x:e.clientX,y:e.clientY,button:e.button};
- if(drag.pan)clearPreview();
+ drag.select=!drag.pan&&e.button===0&&(tab==='Orders'||tool==='Inspect')&&!castleView;if(drag.pan)clearPreview();
  if(pathActive()&&!drag.pan){drag.handle=e.shiftKey&&!pathTool()?-1:roadHandle(p);roadPointer=e;roadKey=''}
 };
-canvas.onpointermove=e=>{
+canvas.onpointermove=e=>{if(bandSelect(e))return;
  if(drag?.pan){
   const x=(drag.x-e.clientX)*span/innerHeight,z=(drag.y-e.clientY)*span/innerHeight/Math.sin(tilt);
   pan=P(drag.origin.x+x*Math.cos(yaw)+z*Math.sin(yaw),drag.origin.z-x*Math.sin(yaw)+z*Math.cos(yaw));return
@@ -3955,8 +4028,8 @@ canvas.onpointermove=e=>{
  }
  hover=e
 };
-canvas.onpointerup=e=>{if(e.isPrimary===false)return;if(drag&&!drag.pan&&!over)place(e,ground(e));drag=null;clearPreview();roadPointer=null;roadKey='';$('hint').textContent=moving?'Move '+labelOf(moving.t)+' · Choose a new spot · Esc to cancel':tips[tool]||'Select a squad type'};
-canvas.onpointercancel=()=>{drag=null;clearPreview()};canvas.onpointerleave=()=>{roadPointer=null;clearPreview()};
+canvas.onpointerup=e=>{if(e.isPrimary===false)return;if(drag&&!drag.pan&&!over&&!bandSelect(e,true))place(e,ground(e));drag=null;clearPreview();roadPointer=null;roadKey='';$('hint').textContent=moving?'Move '+labelOf(moving.t)+' · Choose a new spot · Esc to cancel':tips[tool]||'Select a squad type'};
+canvas.onpointercancel=()=>{band.style.display='none';drag=null;clearPreview()};canvas.onpointerleave=()=>{roadPointer=null;clearPreview()};
 let zoomPin=null;function zoom(n,p=null){zoomPin=p;targetSpan=clamp(targetSpan*n,20,212);clearPreview()}
 canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY*(e.deltaMode?.036:.0012),-.22,.22)),P(e.clientX/innerWidth,e.clientY/innerHeight))};
 $('plus').onclick=()=>zoom(.8);$('minus').onclick=()=>zoom(1.25);
@@ -3969,7 +4042,7 @@ $('go').onclick=()=>{
 };
 $('speed').onclick=()=>{speed=({1:2,2:3,3:.5,.5:1})[speed];stats()};
 window.onkeydown=e=>{
- if(document.querySelector('dialog[open]'))return;const k=e.key.toLowerCase();keys.add(k);
+ if(document.querySelector('dialog[open]'))return;const k=e.code?.match(/^Digit[1-9]$/)?e.code.slice(-1):e.key.toLowerCase();keys.add(k);
  if(pathActive()){
   if(k==='enter'&&!e.repeat){e.preventDefault();buildRoad();return}
   if(k==='shift'&&roadPointer)roadPointer={clientX:roadPointer.clientX,clientY:roadPointer.clientY,shiftKey:true};
@@ -3991,7 +4064,7 @@ window.onkeydown=e=>{
  if(!e.repeat&&k==='m'){mainMenu();return}
  if(!e.repeat&&k==='i'){statsMenu();return}
  if(k==='escape'&&castleView){dismiss();return}
- if(k==='escape'){drag=null;tool=night?'Hold':'Inspect';tab=night?'Orders':'Select';survey=false;ui()}
+ if(k==='escape'){band.style.display='none';selection=[];drag=null;tool=night?'Hold':'Inspect';tab=night?'Orders':'Select';survey=false;ui()}
  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();back();return}
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  if(!e.repeat&&k==='f')focusThreat();
@@ -4003,7 +4076,10 @@ window.onkeydown=e=>{
  if(k===' '){e.preventDefault();if(!e.repeat&&night)$('go').click()}
  if(!e.repeat&&!night&&['u','p'].includes(k)){tab=k==='u'?'Edit':'Fortify';tool=k==='u'?'Upgrade':'Path';ui()}
  if(!e.repeat&&k==='q')targetYaw-=.22;if(!e.repeat&&k==='e')targetYaw+=.22;
- if(!e.repeat&&+k>0&&squads[k-1]){chooseSquad(k-1)}
+ if(!e.repeat&&/^[1-9]$/.test(k)){
+  if(e.shiftKey){(town.teams??={})[k]=selectedIds();notice('Group '+k+' saved · '+selectedIds().length+' squads')}
+  else if(town.teams?.[k]?.some(i=>squads[i]))selectTeam(town.teams[k]);else if(squads[k-1])chooseSquad(k-1)
+ }
 };
 window.onkeyup=e=>{keys.delete(e.key.toLowerCase());if(e.key==='Shift'&&roadPointer)roadPointer={clientX:roadPointer.clientX,clientY:roadPointer.clientY,shiftKey:false}};window.onblur=()=>{keys.clear();drag=mapGrab=null;clearPreview();if(night){paused=true;stats()}};
 function popup(title,msg){
@@ -4064,7 +4140,7 @@ function frame(time){
   }
  }
  for(let u of [...foes,...squads.flatMap(s=>s.men)])animate(u,dt);
- markers.children.forEach((m,i)=>{let u=squads[chosen].men[i];m.visible=u.hp>0;m.material=u.y>1?postInk:goldMat;m.renderOrder=u.y>1?19:0;m.position.copy(u.mesh.position);m.position.y+=u.y>1?.15:.04});
+ const marked=company().flatMap(s=>s.men);while(markers.children.length<marked.length)markers.add(markers.children[0].clone());markers.children.forEach((m,i)=>{let u=marked[i];if(!u){m.visible=false;return}m.visible=u.hp>0;m.material=u.y>1?postInk:goldMat;m.renderOrder=u.y>1?19:0;m.position.copy(u.mesh.position);m.position.y+=u.y>1?.15:.04});
  if(time-lastMap>80){mapDraw();lastMap=time}
  if(time-lastUI>250){stats();lastUI=time;const cards=$('army').querySelectorAll('button'),orders=$('army').querySelectorAll('em');squads.forEach((s,i)=>{cards[i].classList.toggle('lost',!s.men.some(u=>u.hp>0));cards[i].classList.toggle('wounded',s.men.filter(u=>u.hp>0).length<=2);cards[i].style.setProperty('--life',s.men.reduce((v,u)=>v+Math.max(0,u.hp/u.max),0)/4);orders[i].textContent=s.order+' · '+s.men.filter(u=>u.hp>0).length+'/4'})}
  atmosphere(dt);flowRiver(dt);
@@ -4203,16 +4279,88 @@ function heroMenu(){
 
 
 // Each letter replaces one regular raider. Scouts and spawning share the same roster.
+const factions=[
+ ['Ash Bandits','Fast runners and looters target shipments. Patrol the route from exposed farms to the castle.','#bc592d'],
+ ['Iron Legion','Infantry press weak walls and gates. Cover damaged sections with ranged troops.','#434f76'],
+ ['Ember Host','Heavy siege crews attack from range. Send cavalry out to silence artillery.','#973137']
+];
+const factionId=d=>d<3?0:d<5?1:[2,0,1,0,1,2][d%6],faction=(d=round)=>factions[factionId(d)];
+const camps=group(scene);
+let campDay=0;
+function showCamps(){
+ camps.visible=!night;
+ if(night||campDay===round)return;
+ campDay=round;camps.clear();
+ for(const i of fronts()){
+  const p=mix(center,starts[i],.958),g=group(camps,p.x,.12,p.z);
+  g.rotation.y=Math.atan2(-p.x,-p.z);
+  for(const side of [-1,1]){
+   const a=side*3.7;
+   cyl(g,a,1.35,0,.08,2.45,2.75,6,side<0?faction()[2]:'#d9bb81');
+   box(g,a,.68,1.67,1,1.35,.16,'#483027');
+   cyl(g,a,3.15,0,.06,.07,1.5,6,'#573325');
+   box(g,a+.63,3.63,0,1.3,.62,.08,faction()[2]);
+   for(let j=0;j<3;j++)box(g,a+side*2.1,.33,j*.68,.62,.66,.62,'#90613c')
+  }
+  for(let j=0;j<8;j++)cyl(g,Math.cos(j*pi/4),.18,2+Math.sin(j*pi/4),.27,.34,.38,6,'#81766a');
+  cyl(g,0,.63,2,0,.75,1.4,6,'#e86321');cyl(g,.2,.48,2.3,0,.46,1,5,'#ffd45e')
+ }
+}
 const siegeRoster=['','','','S','S','R','RS','L','SL','C','RL','CS','RCL','LSR','CSL','RCR','LCS','RSCL','CRLSC'];
-const siegeKinds={R:'Ram',C:'Catapult',S:'Sapper',L:'Ladder'};
+const siegeKinds={R:'Ram',C:'Catapult',S:'Sapper',L:'Ladder',T:'Siege tower',B:'Trebuchet'};
 const siegeCache={},siegeRocks=[],siegeSteps=[];
-const siegeLine=(day=round)=>siegeRoster[day]??['CRLSC','SLRSL','LRCRS','SCRLS','RCLRL','CLSSR'][day%6];
+function siegeLine(day=round){
+ let row=siegeRoster[day]??['CRLSC','SLRSL','LRCRS','SCRLS','RCLRL','CLSSR'][day%6];
+ if(day>=7&&factionId(day)===0)return row.replace(/[RC]/g,'S');
+ if(day>=8&&factionId(day)===1)row='T'+row.slice(1);
+ if(day>=11&&factionId(day)===2)row='B'+row.slice(1);
+ if(day>=16&&factionId(day)===2)row=row.slice(0,1)+'T'+row.slice(2);
+ return row
+}
+function scoutForces(){
+ const counts={};
+ for(let n=size();n>0;n--){
+  const kind=raidType(n);counts[kind]=(counts[kind]||0)+1
+ }
+ return Object.entries(counts).map(([t,n])=>n+' × '+t).join(' · ')
+}
+function raidType(n){
+ if(round%6===0&&n===Math.floor(size()/2))return 'Captain';
+ const slot=(size()-2-n)/(round>18?7:6);
+ return siegeKinds[siegeLine()[slot]]||(round>=3&&n%4===0?'Cavalry':n%3?'Guards':'Pikes')
+}
 function siegeIntel(){
  const row=siegeLine();
- return [...new Set(row)].map(ch=>siegeKinds[ch]+(row.split(ch).length>2?' ×2':'')).join(' · ')||'No siege weapons'
+ return [...new Set(row)].map(ch=>siegeKinds[ch]+(row.split(ch).length>2?' ×'+(row.split(ch).length-1):'')).join(' · ')||'No siege weapons'
 }
 function siegeModel(g,ch){
  const oak='#824629',wood='#d49351',iron='#47414a',red='#b83d27',gold='#ffbd4b';
+ if(ch==='T'||ch==='B'){
+  for(let i=-4;i<=4;i++)box(g,0,.88,i*.39,2.64,.21,.37,wood);
+  for(const x of [-1,1])for(const z of [-1,1]){
+   for(const [dx,r,c] of [[1.32,.68,iron],[1.39,.55,oak],[1.5,.18,gold]])cyl(g,x*dx,.69,z*1.14,r,r,.18,12,c).rotation.z=pi/2;
+   box(g,x,2.42,z*(ch==='T'?1.45:.64),.22,3.24,.23,oak).rotation.x=ch==='T'?0:-z*.41
+  }
+  if(ch==='T'){
+   for(let i=0;i<10;i++){
+    box(g,0,1.15+i*.36,1.47,2.49,.33,.16,i%3?wood:oak);
+    for(const x of [-1,1])box(g,x*1.15,1.15+i*.36,0,.14,.32,3,wood)
+   }
+   for(const x of [-1,1]){
+    box(g,x*1.26,2.73,0,.12,.23,4.45,iron).rotation.x=.84;
+    box(g,x*.85,3.97,1.6,.48,1.85,.12,red)
+   }
+   box(g,0,4.67,0,2.85,.22,3.3,oak);
+   for(let i=-1;i<=1;i++)box(g,i,5,1.45,.6,.68,.32,wood)
+  }else{
+   cyl(g,0,3.85,0,.18,.18,2.73,8,iron).rotation.z=pi/2;
+   box(g,0,4.55,-.88,.29,.31,6.6,wood).rotation.x=.68;
+   box(g,0,2.42,1.52,1.42,1.3,1,iron);
+   cyl(g,0,5.66,-3.28,.055,.055,1.95,6,oak);
+   cyl(g,0,4.68,-3.28,.43,.28,.51,8,iron)
+  }
+  return
+ }
  if(ch==='R'||ch==='C'){
   for(const side of [-1,1]){
    box(g,side*.76,.65,0,.24,.32,3.13,oak);
@@ -4256,15 +4404,15 @@ function siegeSpawn(e){
  const index=[...row].findIndex((_,i)=>waiting===size()-2-i*(round>18?7:6));
  if(index<0||e.captain)return;
  const ch=row[index];e.siege=ch;e.wasSiege=true;e.siegeTime=0;e.runner=false;e.salvos=3;
- e.max=e.hp=Math.round(e.max*({R:1.85,C:1.14,L:1,S:.94})[ch]);
+ e.max=e.hp=Math.round(e.max*({T:2.05,B:1.28,R:1.85,C:1.14,L:1,S:.94})[ch]);
  scene.remove(e.mesh);
- e.mesh=ch==='R'||ch==='C'?siegePiece(ch):templates.redGuards.clone();
+ e.mesh='RCTB'.includes(ch)?siegePiece(ch):templates.redGuards.clone();
  if(ch==='S')e.mesh.add(siegePiece(ch));
  if(ch==='L'){
   e.carried=siegePiece(ch);e.carried.position.set(-.44,.2,-.55);e.carried.rotation.z=-.23;e.mesh.add(e.carried)
  }
  const badge=tradeSign(siegeKinds[ch],true);
- badge.position.y=ch==='C'||ch==='L'?5:3.5;e.mesh.add(badge);scene.add(e.mesh)
+ badge.position.y='TB'.includes(ch)?7.5:ch==='C'||ch==='L'?5:3.5;e.mesh.add(badge);scene.add(e.mesh)
 }
 // Keep breaches out of the live wall and pathfinding arrays.
 function rubbleModel(g,w){
@@ -4333,10 +4481,13 @@ function siegeTarget(e){
   if(!wall(w))continue;
   const watched=squads.some(s=>s.post===w&&s.men.some(u=>u.hp>0));
   const distance=near(e,w)+D(mid(w),center)*.35;
-  const cost=distance-(e.siege==='R'&&w.t==='gate'?45:e.siege==='L'&&watched?38:e.siege==='S'&&w.t==='wall'?12:0);
+  const cost=distance+Math.min(40,w.hp/16)+(watched?7:0)-(e.siege==='T'&&w.t==='wall'?44:0)-(e.siege==='R'&&w.t==='gate'?45:e.siege==='L'&&watched?38:e.siege==='S'&&w.t==='wall'?12:0);
   if(cost<score){best=w;score=cost}
  }
  return best
+}
+function dismount(e){
+ scene.remove(e.mesh);e.mesh=templates.redGuards.clone();scene.add(e.mesh);e.siege=null;e.t='Guards';e.y=0
 }
 function siegeAct(e,dt){
  const ch=e.siege;if(!ch)return false;
@@ -4359,25 +4510,41 @@ function siegeAct(e,dt){
   }
   return true
  }
- if(e.siegeTime>48){e.siege=null;return false}
+ if(e.siegeTime>62){dismount(e);return false}
  if(!e.objective||!walls.includes(e.objective))e.objective=siegeTarget(e);
  const w=e.objective,goal=w?mid(w):center;
  const opponent=closest(e,squads.flatMap(s=>s.men).filter(u=>u.y<1),2.5);
  if(opponent){hit(e,opponent,Math.max(3,6+threat()*.5-bonus('armoury')),1.15);return true}
- const speed=({R:2.95,C:3.05,S:4.4,L:3.8})[ch]*Math.min([1,.75,.60,.45][aura3(e,'frost')],[1,.65,.55,.45][aura3(e,'tar')]);
- if(ch==='C'&&e.salvos>0){
-  if(D(e,goal)>20){walk(e,goal,speed*dt);return true}
+ const speed=({T:2.85,B:2.75,R:2.95,C:3.05,S:4.4,L:3.8})[ch]*Math.min([1,.75,.60,.45][aura3(e,'frost')],[1,.65,.55,.45][aura3(e,'tar')]);
+ if((ch==='C'||ch==='B')&&e.salvos>0){
+  if(D(e,goal)>(ch==='B'?32:20)){walk(e,goal,speed*dt);return true}
   face(e,goal);
   if(e.cool<=0){
-   e.salvos--;e.cool=4.2;
+   e.salvos--;e.cool=ch==='B'?5.6:4.2;
    const rock=cyl(scene,e.x,3.8,e.z,.38,.48,.82,7,'#514d48');
-   siegeRocks.push({rock,a:V(e.x,3.8,e.z),b:V(goal.x,3,goal.z),w,t:0})
+   siegeRocks.push({rock,heavy:ch==='B',a:V(e.x,3.8,e.z),b:V(goal.x,3,goal.z),w,t:0})
   }
   return true
  }
- if(!w||ch==='C')return false;
+ if(ch==='B'||ch==='C'||!w&&ch==='T'){dismount(e);return false}
+ if(!w)return false;
  if(D(e,goal)>2.65){walk(e,goal,speed*dt);return true}
  face(e,goal);
+ if(ch==='T'&&w.t==='wall'){
+  e.deploy=(e.deploy||0)+dt;
+  if(e.deploy<3.5)return true;
+  const exit=mix(goal,center,.01),len=Math.max(.1,D(goal,e));
+  exit.x=goal.x+3*(goal.x-e.x)/len;exit.z=goal.z+3*(goal.z-e.z)/len;
+  if(!wet(exit)&&!blocks[id(exit)]&&Math.abs(exit.x)<129&&Math.abs(exit.z)<84){
+   const tower=e.mesh;tower.position.set(e.x,0,e.z);siegeSteps.push({ladder:tower,w});
+   e.mesh=templates.redGuards.clone();scene.add(e.mesh);e.t='Guards';
+   e.climb={w,time:0,from:P(e.x,e.z),top:goal,exit};
+   for(const a of foes.filter(a=>a!==e&&!a.siege&&!a.loot&&!a.captain&&a.hp>0&&D(a,e)<9).slice(0,2)){
+    a.siege='L';a.siegeTime=0;a.climb={w,time:0,from:P(a.x,a.z),top:goal,exit}
+   }
+   notice('Siege tower docked · Defend the wall');return true
+  }
+ }
  if(ch==='L'&&w.t==='wall'){
   const exit=P(2*goal.x-e.x,2*goal.z-e.z);
   if(wet(exit)||blocks[id(exit)]||Math.abs(exit.x)>129||Math.abs(exit.z)>84)return false;
@@ -4398,7 +4565,7 @@ function siegeTick(dt){
   const a=siegeRocks[i];a.t=Math.min(1,a.t+dt/1.45);
   a.rock.position.lerpVectors(a.a,a.b,a.t);a.rock.position.y+=32*a.t*(1-a.t);a.rock.rotation.x+=dt*5;
   if(a.t===1){
-   if(a.w)siegeBreak(a.w,47);else hp=Math.max(0,hp-8);
+   if(a.w)siegeBreak(a.w,a.heavy?76:47);else hp=Math.max(0,hp-(a.heavy?11:8));
    scene.remove(a.rock);siegeRocks.splice(i,1)
   }
  }
