@@ -728,7 +728,7 @@ traffic=clip(traffic+bottleneck,0,1);
  return {capacity,seated,boxes,linked,traffic,transit,bottleneck,motorFans:carsFor(attendance),attendance,income:daily,demand,lights,toilets,gates,coach,training,academy,food,transport,quality,rent,maintenance,wages,sales,issues,
  boost:indoor.prep+Math.min(4,training+p('training')*.5)+Math.min(2,n('changing')*.5+p('changing')*.25)+Math.min(2,n('gym')*.5),
  youthRate:academy?1+Math.min(2,academy*.2+p('academy')*.4+S.coach*.2):0,
- office:n('office')+p('office'),playing, departing:exit>0,rush:clip(Math.max(exit,1-now/3),0,1),
+ office:n('office')+p('office'),playing, departing:exit>0,rush:clip(Math.max(exit,1-now/4),0,1),
  score:playing?S.match.goals.join(' – '):'',untilKick:now,kick:S.kickoff,nextDay:S.nextDay,league:levels[S.tier],next:'Day '+S.nextDay+' · '+(S.kickoff===15?'15:00':'19:45')};
 }
 window.simStats=metrics;
@@ -1000,7 +1000,7 @@ function lotPlan(b){
 window.lotPlan=lotPlan;
 (()=>{
 let root,batch,time=0,cnt=0,signature='',cars=[],lots=[],serial=0,spawn=[0,0];
-const MAX=10240,PI=Math.PI,mat=new THREE.Matrix4(),pal=new Map(),paint=[0xba4034,0x37699a,0xeac065,0x40514f,0xdce4e9,0x56636c,0x1c344c,0xf8f3df,0x6e948e],ink=0x253546;
+const MAX=24576,PI=Math.PI,mat=new THREE.Matrix4(),pal=new Map(),paint=[0xba4034,0x37699a,0xeac065,0x40514f,0xdce4e9,0x56636c,0x1c344c,0xf8f3df,0x6e948e],ink=0x253546;
 const clip=x=>Math.max(0,Math.min(1,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),at=(b,x,z)=>({x:b.x+x*Math.cos(b.r)+z*Math.sin(b.r),z:b.z+z*Math.cos(b.r)-x*Math.sin(b.r)});
 window.createTraffic=function(){
  root=new THREE.Group();batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),MAX);
@@ -1113,42 +1113,56 @@ function start(lot,slot,road,offset=0,seed=false){
 }
 let matchKey='',lastHours=-1;
 function tripList(m){
- const fans=m.departing?S.report?.visitors:m.playing?S.match?.visitors:m.attendance;
+ const fans=m.departing?S.report?.visitors:m.playing?S.match?.visitors:m.untilKick<=4||demo?m.attendance:0;
  let left=fans||0,manifest=[];
+ const demand=Math.min(fans||0,m.motorFans??fans*.6);
+ const weights=lots.map(l=>l.b.type==='parking'?((l.b.addons.includes('extra')?360:180)+(l.b.addons.includes('premium')?80:0))*(.86+.28*Math.abs(Math.sin(l.b.x*.57+l.b.z*.32))):0);
+ let totalWeight=weights.reduce((a,b)=>a+b,0);
  const supply=lots.reduce((n,l)=>n+(l.b.type==='parking'?(l.b.addons.includes('extra')?360:180):0),0);
  for(let l of lots)for(let s of l.plan.slots){s.count=0;s.due=0}
  for(let type of ['coachpark','bus','parking']){
   for(let l of lots)if(l.b.type===type){
    let cap=(type==='bus'?240:type==='coachpark'?120:180)*(l.b.addons.includes('extra')?2:1)+(l.b.addons.includes('premium')?80:0);
-   let quota=Math.max(0,Math.min(left,type==='parking'?Math.round((m.motorFans??fans*.6)*cap/Math.max(cap,supply)):Math.round(Math.min(fans*(type==='bus'?.36:.15),cap))));
-   let slots=l.plan.slots;
-   // Share the visual traffic budget across all facilities feeding a junction.
-   const approaches=lots.filter(o=>o.b.type==='parking'&&o.line[0].x===l.line[0].x).length;
-   let n=Math.min(slots.length,Math.ceil(slots.length*quota/cap),type==='parking'?Math.max(1,Math.floor(32/Math.max(1,approaches))):slots.length);
-   for(let j=0;j<n;j++){let s=slots[j];s.count=quota/n;s.wave=(j+.25)/n;s.due=.025+.255*(((j*7+lots.indexOf(l)*5)%17)/17);manifest.push(s)}
+   let quota=Math.max(0,Math.min(left,type==='parking'?Math.min(cap,Math.round(demand*weights[lots.indexOf(l)]/Math.max(1,totalWeight))):Math.round(Math.min(fans*(type==='bus'?.36:.15),cap))));
+   // Fill by demand, independently of how many exits the car parks share.
+   const slots=l.plan.slots.slice();
+   let seed=((l.b.x+127)*11939+(l.b.z+127)*7717+(m.departing?S.report.day:S.nextDay)*131)>>>0;
+   function randSlot(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+   for(let j=slots.length-1;j>0;j--){let k=Math.floor(randSlot()*(j+1));[slots[j],slots[k]]=[slots[k],slots[j]]}
+   let n=quota?Math.max(1,Math.min(slots.length,Math.round(slots.length*quota/cap))):0;
+   for(let j=0;j<n;j++){let s=slots[j];s.count=quota/n;s.wave=(j+randSlot())/n;s.due=.015+.42*randSlot();manifest.push(s)}
    left-=quota;
   }
  }
  window.travellers={manifest,total:fans||0};window.invalidateFans?.()
 }
 function syncTrips(m,changed){
- let now=S.day*24+S.hour,key=demo?'demo':m.departing?'home'+S.report?.day:m.playing||m.untilKick<=3?'home'+S.nextDay:'';
- let jump=window.jumpTravel||key!==matchKey||Math.abs(now-lastHours)>1.5;
+ let now=S.day*24+S.hour,key=demo?'demo':m.departing?'home'+S.report?.day:m.playing||m.untilKick<=4?'home'+S.nextDay:'';
+ let jump=window.jumpTravel||key!==matchKey&&!!key||Math.abs(now-lastHours)>1.5;
+
  window.jumpTravel=false;
  if(key!==matchKey||jump||changed){
-  if(jump){cars=cars.filter(a=>!a.lot||!key&&a.state==='out'&&now-lastHours<.5);for(let l of lots)for(let s of l.plan.slots){s.car=null;s.arrived=null;s.boarding=0;s.pickup=false}}
+  if(jump){cars=cars.filter(a=>!a.lot);for(let l of lots)for(let s of l.plan.slots){s.car=null;s.arrived=null;s.boarding=0;s.pickup=false}}
   matchKey=key;tripList(m);
   for(let l of lots)for(let s of l.plan.slots){
    if(!s.count||s.car||!key||s.arrived!=null)continue;
    let elapsed=m.departing?1-m.rush:0;
    if(m.departing&&elapsed>s.due+.28)continue;
-   if(m.playing||m.departing||m.rush>s.wave*.55+.22){
+   if(m.playing||m.departing||m.rush>s.wave*.43+.17){
     if(start(l,s,null,s.inbound.len,true)){
      Object.assign(s.car,{state:'parked',speed:0,until:time+.3,r:s.inbound.face??s.car.r});
      s.arrived=now-1;s.pickup=l.b.type==='bus'&&(m.departing||m.playing&&S.match.minute>=46);
     }
    }
   }
+ }
+ // Reconcile late arrivals at the end of the pre-match window, including fast-forward.
+ if(!demo&&!m.departing&&m.untilKick<=.78&&m.untilKick>=0){
+   for(let l of lots)for(let s of l.plan.slots)if(s.count&&s.arrived==null){
+    if(!s.car)start(l,s,null,s.inbound.len,true);
+    let a=s.car;
+    if(a){let p=s.inbound;Object.assign(a,sample(p,p.len),{state:'parked',d:p.len,speed:0,wait:0,until:time+2.5,r:p.face??a.r});s.arrived=now}
+   }
  }
  lastHours=now;
 }
@@ -1161,14 +1175,15 @@ function moveTraffic(dt,stats){
  for(const lot of lots){
   const slots=lot.plan.slots,t=lot.b.type,bus=t==='bus',coach=t==='coachpark';
   lot.next-=dt;lot.release-=dt;
-  if(!leaving&&rush>0&&lot.next<=0&&cars.length<220){
-   const slot=slots.find(s=>s.count&&!s.car&&rush>=s.wave*.56&&(!bus||s.arrived==null||live&&S.match.minute>=46));if(slot&&bus&&slot.arrived!=null)slot.pickup=true;
+  if(!leaving&&rush>0&&(bus&&live||!live&&stats.untilKick>.78||demo)&&lot.next<=0&&cars.length<640){
+   const slot=slots.find(s=>s.count&&!s.car&&rush>=s.wave*.43&&(!live&&s.arrived==null||bus&&live&&s.arrived!=null&&S.match.minute>=46));if(slot&&bus&&slot.arrived!=null)slot.pickup=true;
    if(slot&&start(lot,slot))lot.next=bus?7:1.18+busy*.2
   }
   const ready=slots.filter(s=>s.car?.state==='parked'&&s.car.until<=time&&(!rush||bus&&!s.pickup&&!leaving&&time>s.car.until+1||leaving&&1-rush>=Math.max(s.boarding||0,s.due+.18))).sort((a,b)=>a.outbound.len-b.outbound.len);
-  if(ready.length&&lot.release<=0&&!cars.some(a=>a.lot===lot&&(a.state==='in'&&a.p.len-a.d<13||a.state==='out'&&a.d<6.2))){
+  if(ready.length&&lot.release<=0&&
+    !cars.some(o=>o.state==='out'&&o.lot.line[0].x===lot.line[0].x&&time-o.leftAt<1.72)&&!cars.some(a=>a.lot===lot&&(a.state==='in'&&a.p.len-a.d<13||a.state==='out'&&a.d<6.2))){
    const a=ready[0].car;
-   a.state='out';a.p=a.slot.outbound;a.d=0;a.speed=0;a.wait=0;lot.release=.78+busy*.3
+   a.state='out';a.leftAt=time;a.p=a.slot.outbound;a.d=0;a.speed=0;a.wait=0;lot.release=.78+busy*.3
   }
  }
  for(let dir of [-1,1]){
@@ -1229,7 +1244,8 @@ window.tickTraffic=function(dt,stats){
   connections();signature=sig
  }
  syncTrips(stats,changed);cnt=0;
- let step=dt*(demo?1:Math.max(1,speed));
+ let load=window.travellers?.manifest.length||0;
+ let step=dt*(demo?1:Math.max(1,speed)*Math.min(stats.departing?3.6:2.3,1+Math.max(0,load-45)/(stats.departing?38:115)));
  while(step>0){let h=Math.min(step,.055);time+=h;moveTraffic(h,stats);step-=h}
  const report={queued:0,parked:0,driving:0,buses:0};
  for(let a of cars){
@@ -1947,7 +1963,7 @@ function plan(){
     trip=approach(trip.end,trip.j,false,trip.visit,ride)||trip;
     if(trip.ride)ride.boarding=Math.max(ride.boarding||0,ride.due+.24+.038*hash(i+32));break
   }
-  people.push({trip,chair,stairs,r:b.r,stand:p.standing,start:hash(i+301)*.595,duration:.22+hash(i+2)*.18,id:i,style:Math.floor(hash(i+10)*10)})
+  people.push({trip,chair,stairs,r:b.r,stand:p.standing,start:hash(i+301)*.51,duration:.18+hash(i+2)*.14,id:i,style:Math.floor(hash(i+10)*10)})
  }
  if(staff.length){
   let portals=bays.filter(b=>Number.isFinite(b.playerTunnel));
@@ -2021,7 +2037,7 @@ window.tickFans=function(dt,m){
   for(let i=0;i<people.length;i++){
    let p=people[i];if(i>=count&&!p.staff)continue;
    let ride=p.trip.ride,t;
-   if(m.departing){
+   if(m.playing)t=1;else if(m.departing){
     let wait=ride?ride.due+.038*hash(p.id+32):.44*hash(p.id+312);
     t=clamp(1-(1-phase-wait)/(ride?.225:.34));
    }else if(ride){
@@ -2460,15 +2476,15 @@ function nextEvent(m){
  if(S.match)return ['Full time',(S.match.home?S.kickoff:15)+2-S.hour];
  if(m.departing)return ['Clear ground',S.departUntil-S.day*24-S.hour];
  if(away>=0&&away<m.untilKick)return ['Away kick-off',away];
- return m.untilKick>3.001?['Open gates',m.untilKick-3]:['Kick-off',m.untilKick];
+ return m.untilKick>4.001?['Open gates',m.untilKick-4]:['Kick-off',m.untilKick];
 }
 function skip(){
- let [label,h]=nextEvent(stats);undo=[];openPanel('');window.jumpTravel=true;advance(Math.max(.0001,h));speed=1;update();notify(label==='Open gates'?'Gates open · three hours to kick-off':label==='Clear ground'?'Ground cleared':label)
+ let [label,h]=nextEvent(stats);undo=[];openPanel('');window.jumpTravel=true;advance(Math.max(.0001,h));speed=1;update();notify(label==='Open gates'?'Gates open · four hours to kick-off':label==='Clear ground'?'Ground cleared':label)
 }
 function timeline(m){
- let label=m.departing?'Supporters heading home':S.match?S.match.home?'Home · in play':'Away · in play':m.untilKick<=3?'Gates open · arrivals':'Club day';
+ let label=m.departing?'Supporters heading home':S.match?S.match.home?'Home · in play':'Away · in play':m.untilKick<=4?'Gates open · arrivals':'Club day';
  let flow=window.groundFlow,r=window.trafficReport;
- if(!m.playing&&!m.departing&&m.untilKick>3)return '';
+ if(!m.playing&&!m.departing&&m.untilKick>4)return '';
  let progress=m.departing?1-m.rush:m.playing?S.match.minute/90:m.rush;
  return '<div class="phase"><b>'+label+'</b><div style="height:4px;border-radius:3px;background:#ffffff20;margin:6px 0;overflow:hidden"><div style="height:100%;background:var(--lime);width:'+Math.round(progress*100)+'%"></div></div><small>'+(flow?.walking||0)+' walking · '+(r?.parked||0)+' parked · '+(r?.queued||0)+' queued</small></div>'
 }
@@ -2492,7 +2508,7 @@ let last=performance.now(),acc=0,clockSave=0;
 function frame(now){
 let dt=Math.min(.12,(now-last)/1000);last=now;
 if(demo){yaw+=dt*.028;S.hour=14;stats={rush:.9,playing:false,attendance:4800,traffic:.12,capacity:5600,lights:4};span=innerWidth<800?175:118;cx=-Math.cos(yaw)*27;cz=Math.sin(yaw)*27}
-else if(speed){acc+=dt;clockSave+=dt;if(acc>.1){let h=acc*speed*(S.match?.04:stats.untilKick<=3||stats.departing?.035:.17);acc=0;if(!S.match&&stats.untilKick>0&&stats.untilKick<=h){h=stats.untilKick}let oldDay=S.day,oldGame=S.match,wasExit=stats.departing;let [boundary,remain]=nextEvent(stats);if(remain>0)h=Math.min(h,remain);advance(h);stats=simStats();if((!oldGame&&S.match)||(!wasExit&&stats.departing)||boundary==='Open gates'&&h===remain)speed=1;if(oldGame!==S.match||oldDay!==S.day){undo=[];update()}if(clockSave>.4||!speed){hud();save();clockSave=0}}}
+else if(speed){acc+=dt;clockSave+=dt;if(acc>.1){let h=acc*speed*(S.match?.04:stats.untilKick<=4||stats.departing?.035/Math.min(2,1+Math.max(0,(window.travellers?.manifest.length||0)-50)/135):.17);acc=0;if(!S.match&&stats.untilKick>0&&stats.untilKick<=h){h=stats.untilKick}let oldDay=S.day,oldGame=S.match,wasExit=stats.departing;let [boundary,remain]=nextEvent(stats);if(remain>0)h=Math.min(h,remain);advance(h);stats=simStats();if((!oldGame&&S.match)||(!wasExit&&stats.departing)||boundary==='Open gates'&&h===remain)speed=1;if(oldGame!==S.match||oldDay!==S.day){undo=[];update()}if(clockSave>.4||!speed){hud();save();clockSave=0}}}
 let k=keys,v=dt*width*.6;if(!demo){yaw+=dt*((k.e||0)-(k.q||0));pan(cx,cz,v*((k.d||0)-(k.a||0)),v*((k.s||0)-(k.w||0)))}
 angle+=(yaw-angle)*Math.min(1,dt*11);width+=(span-width)*Math.min(1,dt*12);
 camera.top=width/2;camera.bottom=-width/2;camera.right=width*innerWidth/innerHeight/2;camera.left=-camera.right;camera.updateProjectionMatrix();camera.position.set(cx+400*Math.sin(angle)*Math.cos(tilt),400*Math.sin(tilt),cz+400*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,0,cz);camera.updateMatrixWorld();if((tool||eraseMode||tab==='studio')&&!down)preview();
