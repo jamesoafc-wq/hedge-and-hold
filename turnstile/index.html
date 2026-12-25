@@ -19,7 +19,7 @@
 #panel.works .sub,.erasehelp,.traffic{font-size:12px;line-height:1.42;padding:10px;border-radius:9px;margin:9px 0;background:#e5ebde}
 .traffic{background:#dcece6}.traffic b,#flow{display:block;margin:4px 0;font-variant-numeric:tabular-nums}.erasehelp{background:#ffe4d3}
 @media(min-width:900px){body:has(.works:not([hidden])) #tools{left:calc(50% + 70px);max-width:calc(100vw - 680px)}}
-</style><style>#fixture:has(.phase){max-height:none}.phase{border-top:1px solid #ffffff36;margin-top:8px;padding-top:6px}#fixture .phase b{font-size:13px;color:var(--lime)}#fixture:has(.phase)~#levels{top:337px}@media(max-width:810px){#fixture:has(.phase)~#levels{top:auto}}</style><style>
+</style><style>#fixture:has(.phase){max-height:none}.phase{border-top:1px solid #ffffff36;margin-top:8px;padding-top:6px}#fixture .phase b{font-size:13px;color:var(--lime)}</style><style>
  body{--ink:#0c2b31;--lime:#d1fa7a;--paper:#fcfcf3;--shadow:0 12px 35px #08262429,0 2px 3px #06262b35;font-variant-numeric:tabular-nums}
  #brand,.worktop,#fixture{background-color:var(--ink);background-image:linear-gradient(114deg,#123d40,transparent 70%),repeating-linear-gradient(125deg,#ffffff06 0 14px,transparent 14px 28px)!important}
  #brand{overflow:hidden;padding:20px 24px}
@@ -251,7 +251,7 @@ body #game #cam{right:10px;bottom:9px;gap:2px;flex-direction:row}
 body #game #cam button{padding:7px;width:32px}
 body #game :is(#hud,#nav,#levels,#cam) button:enabled:hover{background:#386579}
 body #game #fixture{top:79px;right:10px;border-top:3px solid var(--sun);padding:10px 12px;font-size:13px;max-height:calc(100dvh - 240px);overflow:auto}
-body #game #levels{top:auto;bottom:65px;right:10px;width:213px;gap:3px}
+body #game #levels{height:max-content;grid-auto-rows:max-content;top:auto;bottom:65px;right:10px;width:213px;gap:3px}
 body #game #levels button{padding:6px 4px}
 body #game #panel:not(.works){display:flex;flex-direction:column;left:10px;top:79px;bottom:68px;width:min(390px,95vw);max-height:none;overflow:hidden;padding:0;background:var(--paper16);border-radius:10px;color:#122f43;z-index:4;box-shadow:0 6px 20px #06182940}
 body #game #panel .head16{background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:12px 14px;gap:8px;flex:none}
