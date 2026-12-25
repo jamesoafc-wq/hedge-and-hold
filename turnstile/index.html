@@ -219,7 +219,17 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
 #game #panel:not(.works) .row button{flex-shrink:0}
 #game #panel:not(.works) .row{gap:6px}
 #game #panel .tryNote{background:#c7eddd;color:#124b41}
-</style><style>#game #panel:not(.works) button:disabled:not(.selected){background:#e0e3e7;color:#394458;opacity:1}#game #panel:not(.works) button:disabled:not(.selected) .price{color:#813820}#game #panel:not(.works) button.selected:disabled{opacity:1;color:#fff!important;background:#12534f!important}#game #panel:not(.works) button .price{display:block;margin-top:4px;white-space:normal}#game #panel:not(.works) .tabs button{min-width:82px;white-space:normal}</style></head><body>
+</style><style>#game #panel:not(.works) button:disabled:not(.selected){background:#e0e3e7;color:#394458;opacity:1}#game #panel:not(.works) button:disabled:not(.selected) .price{color:#813820}#game #panel:not(.works) button.selected:disabled{opacity:1;color:#fff!important;background:#12534f!important}#game #panel:not(.works) button .price{display:block;margin-top:4px;white-space:normal}#game #panel:not(.works) .tabs button{min-width:82px;white-space:normal}</style><style>
+#game #panel.works .worktop{background:#122c44!important;border-bottom:2px solid #49d9bf}
+#game #panel.works .worktop .modes button,#game #panel.works .worktop .quick button,#game #panel.works .worktop .k button{background:#214660!important;color:#fff!important}
+#game #panel.works .worktop .modes button.selected,#game #panel.works .worktop .quick button.selected{background:#ffd16a!important;color:#11263b!important}
+#game #panel.works .worktop button:hover{filter:brightness(1.22)}
+#game #panel.works .worktop button:disabled{opacity:.75}
+#game #panel.works .worktop .close{color:white!important;background:#823d3b!important}
+#game #panel:not(.works) .links15 button{display:block;text-align:left;width:100%;font-size:12px;margin:3px 0}
+#game #panel:not(.works) .links15 small{color:#30485e}
+#game #panel:not(.works) .links15{background:#e2efec;padding:9px 10px;border-radius:8px;margin:8px 0}
+</style></head><body>
 <div id="game" hidden><button id="exitPhoto" onclick="photoView()">Return to club</button><div id="hud" class="bar"></div><div id="nav" class="bar"></div><div id="cam" class="bar"><button onclick="yaw-=Math.PI/4" title="Rotate Q">↶</button><button onclick="yaw+=Math.PI/4" title="Rotate E">↷</button><button onclick="zoom(.8)">＋</button><button onclick="zoom(1.25)">−</button><button onclick="home()" title="Centre on ground">◎</button></div><div id="panel" hidden></div><div id="fixture" class="dark"></div><div id="tools" hidden></div></div>
 <div id="creator"><section id="sheet"><div id="brand"><h1>TURNSTILE</h1><div class="k">Football club chairman</div></div><form id="formbody"><div id="identity"><div id="preview"></div><div><h2 id="clubtitle"></h2><small id="fieldtitle"></small></div><div id="shirt"></div></div>
 <label>Club name<input id="club" value="Pennine Rovers" maxlength="26" required pattern=".*\S.*"></label><label>Ground name<input id="ground" value="Mill Bank" required maxlength="26" pattern=".*\S.*"></label>
@@ -394,7 +404,7 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
   }
   function mosaic(b,r,c){return b.pattern===1?r%4===1:b.pattern===2?(r+Math.abs(c%10-5))%6===0:b.pattern===3?(Math.floor(c/2)+Math.floor(r/2))%2===0:false}
   function quadrant(b){
-    const g=new T.Group(),{box,line,bake,piece}=kit(),seats=g.userData.seats=[],sx=Math.sign(b.x),sz=Math.sign(b.z),trim=S.trim||cream,main=S.color,rail=0x253b48,
+    const g=new T.Group(),{box,line,bake,piece}=kit(),glass=kit(),seats=g.userData.seats=[],sx=Math.sign(b.x),sz=Math.sign(b.z),trim=S.trim||cream,main=S.color,rail=0x253b48,
     rows=b.variant==='compact'?5:b.variant==='deep'?9:7,count=b.addons.includes('third')?3:b.addons.includes('upper')?2:1,covered=b.addons.includes('roof')&&viewFloor===-1,
     point=(r,a,y)=>({x:sx*((8+r)*Math.cos(a)-9),z:sz*((4+r)*Math.sin(a)-7),y}),
     draw=(c,p,w,h,d,rot)=>box(c,p.x,p.y,p.z,w,h,d,0,rot),
@@ -539,10 +549,17 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
         seats.push({...p,tier,standing:false,r:yaw,route:[...route,pt(r+.22*step,theta,y),p]})
        }
       }
-      face(front,.13,finish===2?1.05:.94,finish===2?0x92dce8:main);
-      strip(finish===2?0x899da6:trim,front,finish===2?1.1:.925,.105,.16);
-      if(finish===1)strip(cream,front,.31,.09,.165);
-      if(j%2===0)draw(rail,pt(front,j*arc,.54),.065,.95,.065,0);
+      if(finish===2){
+       const u=pt(front,j*arc,.61),v=pt(front,(j+1)*arc,.61),p=mix(u,v,.5);
+       glass.box(0x92dce8,p.x,p.y,p.z,Math.hypot(v.x-u.x,v.z-u.z),.92,.07,0,Math.atan2(u.z-v.z,v.x-u.x));
+       strip(0x9cabb3,front,1.105,.06,.085);
+       strip(0x1a2e38,front,.185,.09,.1)
+      }else{
+       strip(main,front,.565,.74,.14);
+       strip(trim,front,.925,.12,.175);
+       if(finish===1)strip(cream,front,.31,.09,.165)
+      }
+      if(j%2===0)draw(finish===2?0x1a2e38:iron,pt(front+.045,j*arc,.61),.058,.98,.1,0);
       if(!aisle){face(start+depth,.13,height(n-1,j+.5)+.7,rail);strip(trim,start+depth,height(n-1,j+.5)+.7,.07,.1)}
       if(b.finish){strip(b.finish===2?0x8fcbd6:main,.16,.49,.73,.075);strip(trim,.16,.89,.087,.12)}
       if(!tier&&b.addons.includes('boxes')&&(j<7||j>12)){
@@ -563,7 +580,19 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
         }
         let p=canopy(j,0),q=canopy(j+1,0);
         beam(rail,p,q,.14);
-        if(b.roofTie)panel(p,q,edge(j+1,4.1),edge(j,4.1),col);
+        if(b.roofTie){
+          const u=edge(j,4.115),v=edge(j+1,4.115),color=joinTone15(b);
+          panel(p,q,v,u,color);
+          for(let i=0;i<5;i++){
+           let t=.06+i*.22;
+           beam(0x9cabb3,mix(p,q,t),mix(u,v,t),.052)
+          }
+          beam(iron,u,v,.095);
+          if(b.soffit===1){
+           beam(trim,j%2?p:q,j%2?v:u,.115);
+           beam(main,p,q,.18)
+          }else if(b.soffit===2)beam(0xffe4a6,mix(u,p,.19),mix(v,q,.19),.12)
+        }
         else if(j%4===0)beam(rail,edge(j,4),p,.13);
         beam(band,canopy(j,1),canopy(j+1,1),.37);
         if(j%4===0)beam(rail,pt(9,j*arc,0),p,.18);
@@ -580,7 +609,10 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
       canvasFace(g,7.8,1.02,-sx*.08,h,-sz*.08,(c,w,h)=>{c.fillStyle='#fff';c.font='900 64px sans-serif';c.textAlign='center';c.fillText(b.standName.toUpperCase(),w/2,h*.73,w-8)});
       g.children.at(-1).rotation.y=rot
     }
-    bake(g,'Corner bowl');return g
+    bake(g,'Corner bowl');
+    const balustrades=glass.bake(g,'Glass balustrades',false);
+    if(balustrades)Object.assign(balustrades.material,{transparent:true,opacity:.41,depthWrite:false});
+    return g
   }
   function standModel(b){
     if(b.type==='corner')return quadrant(b);
@@ -909,7 +941,9 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
         if(!t)return;
         const x=i*2-5,h=4*(t.floor+1)+.115,y=sweep(-5),drop=Math.abs(y-h),extra=Number(Math.abs(b.z)===62);
         if(drop>.06){
-          box(steel,x,(y+h)/2,-4.99,2,drop,.075);
+          box(joinTone15(b),x,(y+h)/2,-4.99,2,drop,.075);
+          if(b.soffit===1)line(trim,x-1,i%2?h:y,-5.08,x+1,i%2?y:h,-5.08,.115);
+          if(b.soffit===2)box(0xffe4a6,x,h+(y-h)*.19,-5.08,2,.12,.12);
           for(let j of [-.88,-.44,0,.44,.88])box(alloy,x+j,(y+h)/2,-5.04,.06,drop,.04)
         }
         box(roofTone,x,h+.02,-5.01-extra/2,2,.095,.46+extra);
@@ -1073,9 +1107,9 @@ window.facilityModel=function(b){
    }
    for(let [x,z] of gate.ports)if(z)B(0,.182,z*5.34,4.9,.011,4.99,0x555f64);if(gate.south){
      B(0,.183,gate.south*5.34,4.74,.012,4.95,0x555f64);
-     for(let j=-4;j<=4;j++)B(j*.47,.201,gate.south*3.56,.22,.014,1.21,0xf6eacc);
+     
    }else{
-     for(let j=-4;j<=4;j++)B(gate.east*7.67,.2,j*.5,1.28,.012,.21,0xf6eacc)
+     
    }
    for(const i of [-1,1]){
     B(i*4.6,.19,-i*1.34,1.68,.022,.128,ivory);
@@ -1389,18 +1423,23 @@ function campusStats(){
  const rooms=new Map();
  for(let t of live)if(t.campus&&t.area>=4&&t.item){
     if(!rooms.has(t.campus))rooms.set(t.campus,{kind:t.kind,items:{},point:t});
-    const a=rooms.get(t.campus).items;a[t.item]=(a[t.item]||0)+1
+    const a=rooms.get(t.campus).items,k=alias15(t.item);a[k]=(a[k]||0)+1
  }
- let school=0,scout=0,beds=0,therapy=0,gyms=[],changing=[];
+ let school=0,scout=0,beds=0,therapy=0,gyms=[],changing=[],youth=0,practice=0,match=0;
  for(let {kind,items:a,point} of rooms.values()){
-   if(kind==='scholar'&&a.coachboard&&a.pupil)school++;
+   let p=point.assignment&&S.buildings.find(b=>pitch15(b)&&b.pitchId===point.assignment);
+   if(kind==='scholar'&&a.coachboard&&a.pupil){school++;if(p)youth+=.35}
+   if(kind==='changing'&&a.lockers){if(p){practice+=.5;youth+=.15}else if(point.assignment==='match')match+=.75}
+   if(kind==='fitness'&&point.assignment==='match'&&(a.runner||a.weights))match+=.5;
+   if(kind==='clinic'&&a.rehab&&point.assignment==='match')therapy+=.5;
+   if(p&&['clinic','analysis','residence'].includes(kind))practice+=.25;
    if(kind==='fitness'&&(a.runner||a.weights))gyms.push(point);
    if(kind==='changing'&&a.lockers)changing.push(point);
    if(kind==='residence')beds+=a.bunk||0;
    if(kind==='clinic'&&a.rehab)therapy+=1+Number(!!a.hydro);
    if(kind==='analysis'&&a.scout)scout+=1+Number(!!a.footage)
  }
- return {school,scout:Math.min(2,scout),beds,therapy,gyms,changing}
+ return {youth,practice,match,school,scout:Math.min(2,scout),beds,therapy,gyms,changing}
 }
 function metrics(){
  const grouped={}, units={},nice={};
@@ -1413,10 +1452,10 @@ function metrics(){
  nice[t]=(nice[t]||0)+Number(!!add(b,'premium'));
  }
  const n=t=>units[t]||0,p=t=>nice[t]||0,near=(a,t)=>(grouped[t]||[]).some(b=>Math.hypot(a.x-b.x,a.z-b.z)<=32);
- const campus=campusStats(),indoor=services();
- const recovery=Math.min(3,campus.therapy+n('medical')+p('medical')),lodging=Math.min(3,campus.beds+n('lodge')+p('lodge'));
+ const campus=campusStats(),indoor=services(),custom=roomScore15(),svc=utility15();
+ const recovery=Math.min(3,campus.therapy+svc.care+n('medical')+p('medical')),lodging=Math.min(3,campus.beds+n('lodge')+p('lodge'));
  const missing=S.team.filter(p=>p.injury>0).length;
- const customGym=Math.min(3,campus.gyms.length),publicHire=Math.min(2,customGym)*70;let capacity=120,seated=0,boxes=0,roof=0,ads=0;
+ const customGym=Math.min(3,campus.gyms.length),publicHire=customGym*190;let capacity=120,seated=0,boxes=0,roof=0,ads=0;
  for(const [key,size] of Object.entries({terrace:180,seats:240,grand:420,corner:210})){
  for(const b of grouped[key]||[]){
  let seats=baySize(b);
@@ -1424,16 +1463,16 @@ function metrics(){
  if(add(b,'boxes'))boxes++;if(add(b,'roof'))roof+=seats;if(add(b,'sign'))ads++;
  }}
  let linked=0,hire=0;
- for(const b of [...(grouped.astro||[]),...(grouped.dome||[])]){
- let close=t=>Math.hypot(b.x-t.x,b.z-t.z)<=32,gym=(grouped.gym||[]).some(q=>touching13(b,q))||near(b,'gym')||campus.gyms.some(close),change=(grouped.changing||[]).some(q=>touching13(b,q))||near(b,'changing')||campus.changing.some(close);
+ for(const b of [...(grouped.astro||[]),...(grouped.dome||[]),...(grouped.training||[]).filter(p=>p.pitchId&&campus.gyms.some(t=>t.assignment===p.pitchId))]){
+ let close=t=>t.assignment?t.assignment===b.pitchId:Math.hypot(b.x-t.x,b.z-t.z)<=32,gym=(grouped.gym||[]).some(q=>touching13(b,q))||near(b,'gym')||campus.gyms.some(close),change=(grouped.changing||[]).some(q=>touching13(b,q))||near(b,'changing')||campus.changing.some(close);
  if(gym&&change)linked++;
  hire+=(gym&&change?510:gym||change?270:145)*(add(b,'extra')?2:1)*(add(b,'premium')?1.35:1);
  }
- const contracts=S.buildings.filter(b=>b.scheme==='hire').reduce((s,b)=>s+schemeRate(b),0),matchSites=S.buildings.filter(b=>b.scheme==='match').reduce((s,b)=>s+schemeRate(b),0);const rent=contracts+Math.round(publicHire+25*indoor.desk+hire+190*n('gym')+80*n('hotel')+45*(p('gym')+p('hotel'))+Math.min(4,n('office'))*45+25*Math.min(4,p('office')));
+ const contracts=S.buildings.filter(b=>b.scheme==='hire').reduce((s,b)=>s+schemeRate(b),0),matchSites=S.buildings.filter(b=>b.scheme==='match').reduce((s,b)=>s+schemeRate(b),0);const rent=contracts+svc.hire+custom.hotel*90+custom.offices*45+Math.round(publicHire+25*indoor.desk+hire+190*n('gym')+80*n('hotel')+45*(p('gym')+p('hotel'))+Math.min(4,n('office'))*45+25*Math.min(4,p('office')));
  const staff=S.manager*320+S.coach*210, wages=staff+S.team.reduce((a,b)=>a+b.wage,0);
  const maintenance=Math.ceil(tiles.size/2)+Object.values(units).reduce((a,b)=>a+b,0)*8+Math.round(capacity/45);
  let daily=rent-payroll13()-(S.loanDays?275:0)+150+S.tier*130-maintenance-Math.round(wages/7);
- const lights=n('light')+p('light'),toilets=indoor.wc+n('toilet')*900+450*p('toilet'),gates=Math.max(180,indoor.entry+n('gate')*450+p('gate')*200);
+ const lights=n('light')+p('light'),toilets=indoor.wc+n('toilet')*900+450*p('toilet'),gates=Math.max(180,svc.gate+indoor.entry+n('gate')*450+p('gate')*200);
  const transport=140+n('parking')*180+n('coachpark')*120+n('bus')*240+80*(p('parking')+p('coachpark')+p('bus'))+n('plaza')*60+30*p('plaza');
  let fair=9+S.tier*3;
  let members=S.memberShare??20,loyalty=S.loyalty??.75;
@@ -1449,16 +1488,16 @@ traffic=clip(traffic+bottleneck,0,1);
  const awayPlaces=S.buildings.reduce((a,b)=>a+(stand(b.type)&&b.away?baySize(b):0),0);
  const away=Math.min(awayPlaces,Math.round(attendance*.14)),reservedLoss=Math.max(0,attendance-(capacity-awayPlaces+away));
  attendance-=reservedLoss;
- const homeCount=attendance-away,vip=Math.min(40*n('lounge')+25*boxes+indoor.vip,Math.floor(homeCount*.12)),
+ const homeCount=attendance-away,vip=Math.min(40*n('lounge')+25*boxes+indoor.vip+svc.premium,Math.floor(homeCount*.12)),
  season=Math.min(homeCount-vip,Math.round(homeCount*members/100)),casual=homeCount-vip-season;
  const receipts=Math.round(S.ticket*(attendance-.16*season));
- const food=indoor.food+n('burger')*380+n('bar')*420;
+ const food=indoor.food+svc.food+n('burger')*380+n('bar')*420;
  const buyers=Math.round(casual*.77+season*.59+vip*.22+away*.86),
  merch=Math.round(casual*.52+season*.26+vip*.64+away*.03);
  function wait(d,c){return !d||!c?0:Math.min(35,Math.round(2+3*d/c+Math.max(0,d/c-.85)*11))}
  const foodWait=wait(buyers,food),wcWait=wait(attendance,toilets),entryWait=wait(attendance,gates);
  const crowd={away,awayPlaces,reservedLoss,vip,season,casual,foodWait,wcWait,entryWait,members,food,buyers,offers:Math.min(food,buyers),toilets};
- const sales=Math.round(matchSites*18*Math.min(1,attendance/1800)+Math.min(indoor.dining,Math.floor(attendance*.08))*27+Math.min(food,buyers)*(1-Math.max(0,foodWait-8)*.009)*(2.55+.35*Math.min(3,p('burger')+p('bar')))+Math.min(480*n('shop'),merch)*(2.2+.4*Math.min(3,p('shop')))+vip*(17+3*Math.min(3,p('lounge')))+Math.min(70*n('hotel'),attendance*.08)*12+ads*225);
+ const sales=Math.round(matchSites*18*Math.min(1,attendance/1800)+Math.min(svc.dining,Math.floor(attendance*.08))*27+Math.min(food,buyers)*(1-Math.max(0,foodWait-8)*.009)*(2.55+.35*Math.min(3,p('burger')+p('bar')+custom.food))+Math.min(480*n('shop')+custom.retail,merch)*(2.2+.4*Math.min(3,p('shop')))+vip*(17+3*Math.min(3,p('lounge')+custom.booths))+Math.min(70*(n('hotel')+custom.hotel),attendance*.08)*12+ads*225);
  const training=n('training')+n('dome'),academy=n('academy')+Math.min(3,campus.school),coach=n('coachpark');
  const quality=clip((S.keeper?.68:.65)-Math.max(0,Math.max(wcWait,foodWait)-8)*.007+Math.min(.15,toilets/Math.max(1,attendance)*.15)+Math.min(.15,food/Math.max(1,attendance)*.15)+Math.min(.05,n('plaza')*.02)-traffic*.22,.3,1);
  const issues=[];if(reservedLoss>0)issues.push(reservedLoss+' places lost to unused away capacity. Return a section to home support.');let blocked=S.buildings.filter(b=>stand(b.type)&&b.tunnel!=null&&linkTile(b,'tunnel')&&(!live.has(linkTile(b,'tunnel'))||privateKind(linkTile(b,'tunnel').kind)||!openEdge(linkTile(b,'tunnel').edges[portSide(b)]))).length;if(blocked)issues.push(blocked+' blocked supporter tunnels. Check doors and public access.');if(indoor.closed)issues.push(indoor.closed+' interior tiles need a door or stairs.');
@@ -1472,9 +1511,9 @@ traffic=clip(traffic+bottleneck,0,1);
  const now=(S.nextDay-S.day)*24+S.kickoff-S.hour, playing=!!S.match?.home;
  const exit=Math.max(0,(S.departUntil||0)-S.day*24-S.hour)/2;
  return {crowd,receipts,capacity,seated,boxes,linked,traffic,transit,bottleneck,motorFans:carsFor(attendance),attendance,income:daily,demand,lights,toilets,gates,coach,training,academy,food,transport,quality,rent,maintenance,wages,sales,issues,
- campus,recovery,lodging,missing,publicHire,boost:indoor.prep-missing*1.7+Math.min(4,training+p('training')*.5)+Math.min(2,n('changing')*.5+p('changing')*.25)+Math.min(2,(n('gym')+customGym)*.5),
- youthRate:academy?1+(linked13("training","academy")?.35:0)+(linked13("training","changing")?.15:0)+Math.min(2,academy*.2+p('academy')*.4+S.coach*.2):0,
- office:n('office')+p('office'),playing, departing:exit>0,rush:clip(Math.max(exit,1-now/6),0,1),
+ campus,recovery,lodging,missing,publicHire,boost:indoor.prep+Math.min(2,campus.match+campus.practice)-missing*1.7+Math.min(4,training+p('training')*.5)+Math.min(2,n('changing')*.5+p('changing')*.25)+Math.min(2,(n('gym')+customGym)*.5),
+ youthRate:academy?1+svc.study+Math.min(.9,campus.youth)+(linked13("training","academy")?.35:0)+(linked13("training","changing")?.15:0)+Math.min(2,academy*.2+p('academy')*.4+S.coach*.2):0,
+ office:custom.offices+n('office')+p('office'),playing, departing:exit>0,rush:clip(Math.max(exit,1-now/6),0,1),
  score:playing?S.match.goals.join(' – '):'',untilKick:now,kick:S.kickoff,nextDay:S.nextDay,league:levels[S.tier],next:'Day '+S.nextDay+' · '+(S.kickoff===15?'15:00':'19:45')};
 }
 window.simStats=metrics;
@@ -2147,10 +2186,31 @@ window.tickTraffic=function(dt,stats){
    let all=Object.values(furnishings).flat();
    furnishings[name]=custom.concat(shared.split(' ').map(key=>all.find(t=>t[0]===key)).filter(Boolean))
  }
+
+ const kits15={
+ retail:[['till15','Kit shop till',920],['jersey15','Shirt display',640],['scarf15','Scarf rail',390],['balls15','Match ball rack',410],['boots15','Boot display',440],['caps15','Hat stand',270],['print15','Shirt press',870],['bags15','Shopping baskets',130],['mannequin15','Full kit mannequin',380],['sale15','Sale sign',95]],
+ hotel:[['hotel15','Hotel reception',2100],['guestbed15','Double bed',1700],['twin15','Twin beds',1850],['cases15','Luggage trolley',225],['robe15','Wardrobe',435],['night15','Reading lamp',160],['minibar15','Mini bar',580],['suite15','Velvet settee',890],['divider15','Room screen',240],['vanity15','Dressing table',510]],
+ concourse:[['pie15','Pie counter',890],['espresso15','Coffee bar',925],['rope15','Queue posts',115],['banner15','Club pennants',190]],
+ hospitality:[['suite15','Velvet settee',890],['night15','Reading lamp',160],['divider15','Room screen',240],['rope15','Velvet rope',115]],
+ bar:[['taps15','Brass beer pumps',1220],['banner15','Club pennants',190],['espresso15','Coffee bar',925]],
+ office:[['desk15','Executive desk',950],['divider15','Room screen',240],['night15','Reading lamp',160]],
+ toilet:[['cubicle15','Premium WC',910],['vanity15','Dressing table',510]],
+ changing:[['locker15','Open kit lockers',1060],['balls15','Match ball rack',410]],
+ restaurant:[['banquette15','Corner banquette',780],['divider15','Room screen',240],['espresso15','Coffee bar',925]],
+ kitchen:[['grill15','Charcoal grill',1040],['minibar15','Drinks chiller',580]],
+ fitness:[['balls15','Match ball rack',410],['banner15','Club pennants',190]],
+ clinic:[['divider15','Room screen',240],['robe15','Linen cupboard',435]],
+ entry:[['rope15','Queue posts',115],['banner15','Club pennants',190]],
+ residence:[['night15','Reading lamp',160],['robe15','Wardrobe',435]],
+ scholar:[['banner15','Club pennants',190],['balls15','Match ball rack',410]],
+ analysis:[['divider15','Room screen',240]],
+ security:[['rope15','Queue posts',115]]
+ };
+ for(const [k,list] of Object.entries(kits15)) (furnishings[k]??=[]).push(...list);
  for(const items of Object.values(furnishings))items.push(['plant','Planter',95],['stairs','Staircase',1350]);
  window.furnishings=furnishings;
  const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,10),orb=new T.IcosahedronGeometry(1,0);
- const shades={scholar:[0xd1b48d,0x306486],fitness:[0x53646c,0x309187],analysis:[0x9caab2,0x475775],clinic:[0xd2e6dc,0x249b90],residence:[0xbda183,0x444987],concourse:[0xc6c7bd,0x487b8c],hospitality:[0xb78860,0x2d6c63],restaurant:[0xbe895b,0x943c3f],bar:[0xb07b50,0x305852],office:[0x98acb3,0x42647e],changing:[0xb2c6d0,0x376ea2],security:[0x96a2ac,0x354962],kitchen:[0xd0d4cc,0x467469],entry:[0xb7c3bd,0x34786a],toilet:[0xd5dfd9,0x478a9b]};
+ const shades={retail:[0xb68c61,0x1c6b78],hotel:[0xb49b82,0x763e50],scholar:[0xd1b48d,0x306486],fitness:[0x53646c,0x309187],analysis:[0x9caab2,0x475775],clinic:[0xd2e6dc,0x249b90],residence:[0xbda183,0x444987],concourse:[0xc6c7bd,0x487b8c],hospitality:[0xb78860,0x2d6c63],restaurant:[0xbe895b,0x943c3f],bar:[0xb07b50,0x305852],office:[0x98acb3,0x42647e],changing:[0xb2c6d0,0x376ea2],security:[0x96a2ac,0x354962],kitchen:[0xd0d4cc,0x467469],entry:[0xb7c3bd,0x34786a],toilet:[0xd5dfd9,0x478a9b]};
  const metal=0x96a6ae,tin=0xd0d9d8,coal=0x27373f,dark=0x142531,oak=0xb1784a,honey=0xdfae72,wood=0x73422e,
   white=0xfff9e6,plaster=0xe4dfd3,brass=0xe0b95c,sky=0x8bd5e7,green=0x629343;
  const batch=()=>({position:[],normal:[],color:[],index:[]});
@@ -2176,12 +2236,12 @@ window.tickTraffic=function(dt,stats){
    const [ground,tone]=shades[b.kind]||shades.concourse,main=batch(),glass=batch(),paint=new T.Color();
    let sin=0,cos=1;
    function orient(a){sin=Math.sin(a);cos=Math.cos(a)}
-   let fit=1,wallMin=-Infinity,wallMax=Infinity;
+   let counterOffset15=0,fit=1,wallMin=-Infinity,wallMax=Infinity;
    function draw(shape,x,y,z,w,h,d,color,buf=main){
      const attr=shape.attributes,pos=attr.position.array,n=attr.normal.array,base=buf.position.length/3;
      paint.set(color);
      for(let i=0;i<pos.length;i+=3){
-       const u=Math.max(wallMin,Math.min(wallMax,fit*(x+w*pos[i]))),v=fit*(z+d*pos[i+2]);
+       const u=Math.max(wallMin,Math.min(wallMax,fit*(x+w*pos[i]))),v=fit*(z+d*pos[i+2])+counterOffset15;
        buf.position.push(u*cos+v*sin,4*floor+.105+y+h*pos[i+1],v*cos-u*sin);
        buf.normal.push(n[i]*cos+n[i+2]*sin,n[i+1],n[i+2]*cos-n[i]*sin);
        buf.color.push(paint.r,paint.g,paint.b);
@@ -2207,6 +2267,7 @@ window.tickTraffic=function(dt,stats){
      B(x+.46,.77,z,.61,.08,.085,trim);B(x+.3,.59,z,.34,.37,.08,team);
    }
    // The stairwell below cuts through the upper slab at the head of the flight.
+   const plaster=({brick:0xad5740,slate:0x344a59,oak:0xc59665,club:team,green:0x437263})[b.wallPaint]||0xe4dfd3;
    const finish=b.floorStyle||'auto';
    const woodfloor=finish==='wood'||(finish==='auto'&&[0xb78860,0xbe895b,0xb07b50].includes(ground));
    const slab=({onyx:0x23313c,wood:0xca9764,terrazzo:0xe2d6c0,tile:0xd5e1de,club:team,slate:0x526771})[finish]||ground;
@@ -2390,7 +2451,66 @@ window.tickTraffic=function(dt,stats){
      function legs(){for(let x of [-.64,.64])B(x,1,-.7,.054,2,.066,coal)}
      function dishes(y,z){for(let j=-2;j<=2;j++){let x=j*.245;C(x,y+.026,z,.115,.049,white);O(x,y+.095,z,.079,j%2?honey:red)}}
      function chair(x,z,col){seat(x,z,1,col);for(let j of [-1,1])B(x+j*.258,.63,z,.077,.2,.49,col)}
+
+     function jersey15(x,y,z,col){
+       B(x,y,z,.43,.59,.11,col);B(x,y+.17,z,.72,.22,.11,col);B(x,y+.25,z+.061,.14,.072,.023,white);
+       B(x+.12,y+.121,z+.063,.076,.087,.017,trim);B(x,y-.198,z+.066,.43,.05,.019,trim)
+     }
+     function lamp15(x,y,z){C(x,y+.03,z,.18,.055,oak);C(x,y+.27,z,.033,.46,brass);C(x,y+.56,z,.23,.33,cream);C(x,y+.416,z,.232,.036,brass)}
+     function till15(x,y,z){B(x,y+.06,z,.38,.12,.27,coal);B(x,y+.23,z,.39,.28,.09,dark);B(x,y+.23,z+.05,.34,.22,.018,mint);B(x,y+.23,z-.05,.31,.18,.02,sky)}
+     function cash15(col){
+       unit(col,.95,.02,1.64);B(0,.96,.02,1.78,.095,.74,cream);
+       for(let j=-5;j<=5;j++)B(j*.13,.5,.322,.035,.66,.029,brass);
+       B(0,.16,.324,1.53,.04,.045,brass)
+     }
      switch(i){
+      case 'till15':case 'hotel15':
+       cash15(i==='hotel15'?wood:team);till15(-.43,1.04,.03);
+       if(i==='hotel15'){lamp15(.55,1,.02);C(.17,1.08,.15,.084,.1,brass);O(.17,1.15,.15,.05,brass)}
+       else for(let j=0;j<4;j++)B(.39,1.061+j*.088,.02,.49,.078,.35,j%2?trim:team);
+       break;
+      case 'jersey15':case 'scarf15':case 'banner15':
+       legs();B(0,1.97,-.7,1.5,.08,.11,brass);shelf(.1,-.59,1.58,coal);
+       if(i==='jersey15'){for(let j of [-1,1])jersey15(j*.37,1.56,-.64,j<0?team:white);for(let h of [.31,.63]){shelf(h);for(let j=-1;j<=1;j++)B(j*.47,h+.11,-.47,.38,.16,.35,j?trim:team)}}
+       else for(let j=-2;j<=2;j++){let x=j*.27,h=i==='banner15'?1.43:1.09+.23*(j%2);B(x,1.96-h/2,-.61,.227,h,.06,j%2?team:trim);for(let y of [.11,.22,.86])B(x,1.96-h+y,-.57,.23,.049,.025,j%2?trim:team)}
+       break;
+      case 'balls15':case 'boots15':case 'caps15':
+       legs();B(0,1.92,-.68,1.56,.19,.13,team);
+       for(let h of [.22,.78,1.34]){shelf(h);for(let j=-1;j<=1;j++){let x=j*.46;
+        if(i==='balls15'){O(x,h+.22,-.48,.187,white);O(x,h+.225,-.327,.071,coal);O(x,h+.37,-.49,.067,team)}
+        else if(i==='boots15'){for(let d of [-1,1]){B(x+d*.094,h+.115,-.452,.15,.145,.33,j?red:dark);B(x+d*.094,h+.219,-.54,.147,.086,.13,white);B(x+d*.094,h+.062,-.452,.16,.044,.35,brass)}}
+        else {C(x,h+.146,-.45,.16,.2,j?team:red);B(x,h+.075,-.27,.24,.038,.19,trim)}
+       }}break;
+      case 'print15':unit(coal);B(0,1.06,-.45,.95,.11,.55,team);B(0,1.25,-.69,.3,.6,.14,metal);B(0,1.41,-.42,.96,.15,.55,dark);B(0,1.59,-.46,.09,.25,.38,red);break;
+      case 'bags15':for(let j=0;j<6;j++){B(0,.105+j*.11,0,.71,.19,.48,team);B(0,.189+j*.11,0,.77,.03,.52,trim)}B(0,.753,0,.62,.038,.4,dark);break;
+      case 'mannequin15':C(0,.11,0,.43,.22,oak);for(let j of [-1,1]){B(j*.105,.58,0,.15,.82,.16,white);B(j*.105,.88,0,.19,.33,.22,trim);B(j*.105,.275,.06,.18,.1,.28,dark)}jersey15(0,1.31,0,team);O(0,1.76,0,.159,cream);break;
+      case 'sale15':legs();board(1.23,1.21,.84,red);trims(1.12);break;
+      case 'guestbed15':case 'twin15':{
+       let twins=i==='twin15',w=twins?.77:1.59;
+       for(let x of twins?[-.46,.46]:[0]){B(x,.26,0,w,.45,1.78,wood);B(x,.56,0,w,.22,1.73,white);B(x,.64,-.85,w,1.19,.13,oak);
+        B(x,.69,.26,w,.119,1.18,cream);B(x,.756,.58,w,.065,.42,claret);
+        for(let u of twins?[0]:[-.38,.38])B(x+u,.77,-.56,.61,.181,.34,white)
+       }break}
+      case 'cases15':for(let d of [-1,1]){C(d*.56,.99,0,.038,1.65,brass);for(let z of [-.26,.26])O(d*.56,.113,z,.088,coal)}B(0,.234,0,1.24,.111,.69,claret);B(0,1.78,0,1.17,.06,.06,brass);for(let j of [-1,1]){B(j*.26,.661,0,.469,.75,.34,j===1?team:wood);B(j*.26,1.081,0,.21,.091,.081,coal)}break;
+      case 'robe15':B(0,1,-.54,1.49,2,.65,wood);for(let d of [-1,1]){B(d*.36,1,-.186,.67,1.88,.071,oak);B(d*.094,1,-.121,.04,.28,.07,brass)}break;
+      case 'night15':C(0,.35,0,.16,.7,wood);C(0,.711,0,.45,.095,honey);lamp15(0,.76,0);break;
+      case 'minibar15':unit(coal,1.24);for(let y of [.19,.68]){shelf(y,-.34,1.34);for(let j=-2;j<=2;j++)bottle(j*.234,y+.04,-.197,j%2?green:claret)}break;
+      case 'suite15':case 'banquette15':{
+       let c=i==='suite15'?claret:team;
+       for(let x of [-.38,.38]){B(x,.34,-.34,.735,.54,.83,c);B(x,.76,-.72,.75,.71,.19,c);B(x,.61,-.35,.71,.046,.76,trim)}
+       for(let d of [-1,1])B(d*.77,.52,-.33,.16,.68,.84,c);
+       C(0,.34,.55,.065,.68,brass);C(0,.726,.55,.38,.075,oak);bottle(.16,.76,.55);break}
+      case 'divider15':for(let j=-5;j<=5;j++)B(j*.156,.95,-.61,.086,1.9,.119,j%2?wood:oak);B(0,.077,-.61,1.81,.15,.44,coal);B(0,1.9,-.61,1.77,.042,.142,brass);break;
+      case 'vanity15':unit(wood);board(1.6,1.18,.96,sky);for(let j of [-1,1])for(let y of [1.29,1.61,1.93])O(j*.661,y,-.57,.062,cream);stool(0,.24);break;
+      case 'rope15':for(let x of [-.719,.719]){C(x,.52,0,.042,1.04,brass);C(x,.052,0,.19,.11,coal);O(x,1.08,0,.076,brass)}for(let j=-4;j<=4;j++)B(j*.164,.8+j*j*.011,0,.174,.063,.073,claret);break;
+      case 'pie15':cash15(team);for(let x of [-.68,.68])B(x,1.36,.019,.05,.72,.5,brass);shelf(1.665,0,1.5,red);for(let j=-2;j<=2;j++){C(j*.24,1.087,.08,.106,.14,oak);O(j*.24,1.143,.08,.111,honey)}B(0,1.35,.276,1.33,.6,.04,sky,glass);break;
+      case 'espresso15':cash15(wood);B(-.27,1.34,-.08,.861,.59,.38,red);B(-.27,1.33,.126,.77,.35,.1,coal);for(let j of [-1,1]){C(-.27+j*.2,1.131,.25,.071,.16,white);C(-.27+j*.2,1.399,.228,.05,.176,tin)}for(let j=0;j<3;j++)C(.39+j*.143,1.153,-.11,.069,.291,cream);break;
+      case 'taps15':cash15(oak);for(let j=-2;j<=2;j++){let x=j*.273;C(x,1.27,.002,.031,.49,brass);B(x,1.48,.07,.07,.08,.22,brass);O(x,1.576,0,.088,j%2?claret:green)}break;
+      case 'grill15':cash15(coal);for(let j=-5;j<=5;j++)B(j*.122,1.064,0,.06,.047,.563,metal);for(let x of [-.37,0,.37])C(x,1.124,.03,.144,.079,wood);break;
+      case 'cubicle15':for(let j of [-1,1])B(j*.68,1,-.12,.08,2,1.51,team);B(0,1,-.821,1.36,2,.09,wood);C(0,.32,-.27,.31,.62,white);B(0,.99,.613,1.27,1.81,.074,oak);B(.51,1,.66,.095,.17,.054,brass);break;
+      case 'locker15':B(0,1.08,-.78,1.73,2.16,.08,wood);for(let x of [-.84,0,.84])B(x,1.08,-.53,.068,2.16,.54,oak);for(let x of [-.409,.409])jersey15(x,1.54,-.393,team);shelf(.57,-.415,1.78,oak);shelf(2.09,-.5,1.77,oak);break;
+      case 'desk15':unit(wood,.85,-.25,1.71);till15(-.29,.944,-.31);lamp15(.55,.9,-.3);chair(0,.536,claret);break;
+
        case 'coachboard':screen(1.38,1.62);shelf(.91,-.62,1.6);for(let s of [-1,1])B(s*.62,.46,-.65,.07,.92,.08,coal);break;
        case 'pupil':case 'scout':
         B(0,.79,-.39,1.49,.1,.73,oak);for(let x of [-.63,.63])B(x,.4,-.37,.08,.8,.56,metal);
@@ -2534,6 +2654,7 @@ window.tickTraffic=function(dt,stats){
      }
      return true
    }
+   if(['pies','ale','counter','coffee','kiosk','snack'].includes(k))counterOffset15=.36;
    const added=k&&interior(k);
    if(b.deluxe&&k){for(let j of [-1,1]){B(j*.84,.76,-.78,.09,1.52,.1,team);B(j*.81,1.64,-.78,.16,.12,.16,trim)}B(0,1.88,-.78,1.8,.19,.21,team);B(0,1.78,-.76,1.82,.05,.26,trim)}
    fit=.5;
@@ -2609,7 +2730,7 @@ window.tickTraffic=function(dt,stats){
        for(let x of [-1,1]){C(x,.39,.04,.069,.74,metal);C(x,.79,.04,.268,.12,tone)}
      }
    }
-   fit=1;
+   fit=1;counterOffset15=0;
    orient(0);
    if(cap&&!upper){
      const skyroof=b.roofStyle==='glass',metalroof=b.roofStyle==='metal',garden=b.roofStyle==='green';
@@ -2678,8 +2799,124 @@ for(let b of S.buildings)if(stand(b.type)&&Math.abs(b.z)===62){
 let c={...b,z:Math.sign(b.z)*63};if(!S.buildings.some(o=>o!==b&&overlaps(c,o)))b.z=c.z}
 S.planVersion=3}
 const A=128*128,mask=new Uint8Array(3*A),cells=[],cell=(x,z,f=0)=>Math.floor(x/2)+64+128*(64+Math.floor(z/2))+A*f,world=i=>({x:i%128*2-127,y:4*Math.floor(i/A),z:Math.floor(i%A/128)*2-127});
-const signatures={scholar:'coachboard pupil',fitness:'runner weights',analysis:'scout footage',clinic:'rehab hydro',residence:'bunk',bar:'counter ale',restaurant:'table round chefpass',kitchen:'stove oven grill fryer',changing:'lockers shower physio',office:'desk reception laptop',security:'console cameras metalcheck',entry:'ticket scanner fastgate widegate cashier',hospitality:'sofa buffet champagne',toilet:'wc accessible urinal'};
+const signatures={retail:'till15',hotel:'hotel15 guestbed15 twin15',scholar:'coachboard pupil',fitness:'runner weights',analysis:'scout footage',clinic:'rehab hydro',residence:'bunk',bar:'taps15 counter ale',restaurant:'banquette15 table round chefpass',kitchen:'grill15 stove oven grill fryer',changing:'locker15 lockers shower physio',office:'desk15 desk reception laptop',security:'console cameras metalcheck',entry:'ticket scanner fastgate widegate cashier',hospitality:'suite15 sofa buffet champagne',toilet:'cubicle15 wc accessible urinal'};
 const isGate=e=>['turnstile','fullgate','smartgate'].includes(e);
+
+const kits15={toilet:['toilet','wc','Fit cubicles or accessible WCs'],burger:['concourse','pies','Fit pie counters, kiosks or vending machines'],bar:['bar','counter','Fit a bar counter or ale taps'],shop:['retail','till15','Fit a till and stock displays'],hotel:['hotel','hotel15','Fit reception and guest beds'],lounge:['hospitality','sofa','Fit sofas, tables and a buffet'],changing:['changing','lockers','Fit lockers and showers'],academy:['scholar','coachboard','Fit a coaching board and student desk'],office:['office','desk','Fit desks, reception or laptops'],medical:['clinic','rehab','Fit a treatment bed'],gym:['fitness','runner','Fit a treadmill or weights'],lodge:['residence','bunk','Fit player bunks']};
+let plan15=null;
+function pitch15(b){return b&&['training','astro','dome'].includes(b.type)}
+function pitchName15(b){return D[b.type].label+' '+(S.buildings.filter(q=>q.type===b.type).indexOf(b)+1)+' · '+b.x+', '+b.z}
+function drawRoom15(type,parent){
+ level=0;openStudio(kits15[type][0]);brush('shell');
+ plan15={type,parent:pitch15(parent)?parent:null};
+ update();prepareRoom();notify('Drag the walls of your '+D[type].label.toLowerCase()+' · Door included')
+}
+function target15(b){return b?b.pitchId||(b.pitchId='p'+(S.pitchSeq=(S.pitchSeq||0)+1)):'match'}
+function setRoom15(room,seq){
+ if(!room?.roomKey)return;
+ let pitch=S.buildings[seq];remember();
+ let value=seq===-2?'':seq===-1?'match':target15(pitch);
+ for(let b of tiles.values())if(b.roomKey===room.roomKey)b.assignment=value;
+ rebuild();update()
+}
+function assignment15(b){
+ if(!['scholar','fitness','changing','clinic','analysis','residence'].includes(b.kind))return '';
+ let all=S.buildings.filter(pitch15),link=b.assignment;
+ return '<h3>Pitch assignment</h3><p>'+(link==='match'?'Match pitch':!link?'Automatic · nearby facilities':all.some(p=>p.pitchId===link)?pitchName15(all.find(p=>p.pitchId===link)):'Pitch removed · choose another')+'</p><div class="tabs">'+btn('Automatic','setRoom15(selected,-2)',!link)+btn('Match pitch','setRoom15(selected,-1)',link==='match')+all.map(p=>btn(pitchName15(p),'setRoom15(selected,'+S.buildings.indexOf(p)+')',!!link&&p.pitchId===link)).join('')+'</div><small>One assignment per room. Use a wall and door to separate rooms. '+(b.area<4?'Extend to at least 16 m². ':'')+'Match lockers improve preparation. Link a gym for community hire or a classroom for youth development.</small>'
+}
+function pitchRooms15(b){
+ if(!pitch15(b))return '';
+ let rooms=new Map();for(let t of tiles.values())if(t.campus&&!rooms.has(t.campus))rooms.set(t.campus,t);
+ return '<h3>Assign existing rooms</h3><small>'+pitchName15(b)+' · Select a room to assign or release it. Highlighted rooms are linked here.</small><div class="tabs">'+([...rooms.values()].map(t=>{
+ let on=!!b.pitchId&&t.assignment===b.pitchId;
+ return btn(label15(t)+' · '+t.x+', '+t.z+' · '+['G','1','2'][t.floor]+(!live.has(t)?' · No route':t.area<4?' · Too small':''),'setRoom15(S.buildings['+S.buildings.indexOf(t)+'],'+(on?-2:S.buildings.indexOf(b))+')',on)
+ }).join('')||'Draw a room below, then furnish it.')+'</div>'
+}
+function alias15(k){return ({pie15:'pies',espresso15:'coffee',grill15:'grill',taps15:'counter',banquette15:'booth',suite15:'sofa',cubicle15:'wc',locker15:'lockers',desk15:'desk'})[k]||k}
+function roomScore15(){
+ let retail=0,hotel=0,offices=0,food=0,booths=0,rooms=new Map;
+ for(let b of live){
+  if(!b.item||b.shut)continue;
+  if(!rooms.has(b.roomKey))rooms.set(b.roomKey,{kind:b.kind});
+  let r=rooms.get(b.roomKey),k=alias15(b.item);
+  r[k]=(r[k]||0)+(b.deluxe?2:1)
+ }
+ for(let r of rooms.values()){
+  if(r.kind==='retail'&&r.till15)retail+=r.till15*240+Math.min(5,['jersey15','balls15','scarf15','caps15','boots15','print15'].filter(k=>r[k]).length)*120;
+  if(r.kind==='hotel'&&r.hotel15)hotel+=Math.min(r.hotel15*4,(r.guestbed15||0)+(r.twin15||0)*2);
+  if(r.kind==='office'&&(r.desk||r.laptop||r.reception))offices++;
+  if((r.pies||r.kiosk||r.counter||r.ale)&&(r.fridge||r.coffee||r.snack||r.vending))food++;
+  if(r.kind==='hospitality'&&r.buffet&&(r.sofa||r.table))booths++
+ }
+ return {retail,hotel,offices,food,booths}
+}
+
+
+function rooms15(){
+ const rooms=new Map();
+ for(let b of tiles.values()){
+  if(!rooms.has(b.roomKey))rooms.set(b.roomKey,{id:b.roomKey,kind:b.kind,point:b,open:false,items:{},out:[],served:0});
+  const r=rooms.get(b.roomKey);
+  if(b.roomId){r.point=b;r.out=b.supplies||[]}
+  if(!live.has(b))continue;
+  r.open=true;
+  if(!b.item||b.shut)continue;
+  let k=alias15(b.item);r.items[k]=(r.items[k]||0)+(b.deluxe?2:1)
+ }
+ return rooms
+}
+function valid15(r,t){return r!==t&&({
+ kitchen:['restaurant','hospitality','bar','concourse','hotel'],office:['retail','hotel','scholar'],analysis:['scholar'],clinic:['fitness','changing'],residence:['scholar'],security:['entry'],changing:['fitness']
+ }[r.kind]||[]).includes(t.kind)}
+function count15(r,...keys){return keys.reduce((n,k)=>n+(r.items[k]||0),0)}
+function utility15(){
+ let rooms=rooms15(),rs=[...rooms.values()],dining=0,food=0,premium=0,hire=0,study=0,care=0,gate=0;
+ for(let r of rs){
+  r.need=r.kind==='restaurant'?count15(r,'table','round','booth')*12:r.kind==='hospitality'?count15(r,'table','buffet','sofa','champagne','boxchair')*6:r.kind==='hotel'?count15(r,'guestbed15','twin15')*12:count15(r,'ale','counter','pies','kiosk','snack')*48
+ }
+ for(let r of rs){
+  if(!r.open)continue;
+  let ts=rs.filter(t=>t.open&&valid15(r,t)&&r.out.includes(t.id));
+  if(r.kind==='kitchen'){
+   let capacity=count15(r,'stove','grill','oven','fryer')*48;
+   r.limit=capacity;
+   if(!r.out.some(id=>rooms.has(id)&&valid15(r,rooms.get(id))))ts=rs.filter(t=>t.kind==='restaurant'&&t.open);
+   let active=ts.filter(t=>t.need>t.served);
+   while(capacity&&active.length){
+    let share=Math.max(1,Math.floor(capacity/active.length));
+    for(let t of active){let n=Math.min(capacity,t.need-t.served,share);capacity-=n;t.served+=n}
+    active=active.filter(t=>t.need>t.served)
+   }
+   r.used=r.limit-capacity
+  }else if(ts.length){
+   if(r.kind==='office'&&count15(r,'desk','laptop','reception'))hire+=30;
+   if(r.kind==='analysis'&&r.items.scout||r.kind==='residence'&&r.items.bunk)study+=.15;
+   if(r.kind==='clinic'&&r.items.rehab)care+=.25;
+   if(r.kind==='security'&&count15(r,'console','cameras'))gate+=100;
+   if(r.kind==='changing'&&r.items.lockers)hire+=45
+  }
+ }
+ for(let t of rs)if(t.kind==='restaurant')dining+=t.served;else if(t.kind==='hospitality')premium+=Math.floor(t.served/2);else if(t.kind==='hotel')hire+=t.served*2;else food+=t.served;
+ return {rooms,dining,food,premium,hire,study:Math.min(.6,study),care:Math.min(1,care),gate}
+}
+function toggleLink15(from,to){
+ let rs=rooms15(),r=rs.get(from),t=rs.get(to);
+ if(!r||!t||!valid15(r,t))return;
+ remember();r.point.supplies=r.out.includes(to)?r.out.filter(v=>v!==to):[...r.out,to];update()
+}
+function links15(b){
+ let svc=utility15(),r=svc.rooms.get(b.roomKey);if(!r)return '';
+ let html='',effects={kitchen:'Split 48 meals per cooking station across linked rooms. With no links, restaurants share the kitchen automatically.',office:'A staffed desk adds £30/day in administration income.',analysis:'A scouting desk adds 0.15 youth progress per day.',residence:'Bunks add 0.15 youth progress per day.',clinic:'A rehab bed adds 0.25 recovery per day.',security:'Cameras or a console add 100 admissions.',changing:'Lockers add £45/day in studio hire.'};
+ for(let t of svc.rooms.values()){
+  let a=valid15(r,t)?r:valid15(t,r)?t:null;if(!a)continue;
+  let z=a===r?t:r;
+  html+=btn((a===r?'To ':'From ')+label15(t.point)+' · '+['G','1','2'][t.point.floor]+' · '+t.point.x+', '+t.point.z+(t.open?'':' · No route'),'toggleLink15('+a.id+','+z.id+')',a.out.includes(z.id))
+ }
+ let extra=r.kind==='kitchen'?'<b>'+(r.used||0)+' / '+(r.limit||0)+' meals allocated</b>':r.need?'<b>'+r.served+' meals supplied</b>':'';
+ if(!html&&!effects[r.kind]&&!extra)return '';
+ return '<div class="links15"><b>Room connections</b><small>'+(effects[r.kind]||'Choose which rooms serve this space.')+'</small>'+extra+(html||'<small>Build a compatible room to connect it here.</small>')+'</div>'
+}
+
 function identify(){
 let seen=new Set();
 for(let b of tiles.values())if(!seen.has(b)){
@@ -2688,11 +2925,16 @@ for(let t of queue){
 for(let i=0;i<4;i++){let n=beside(t,i);if(n&&t.edges[i]==='open'&&!seen.has(n)){seen.add(n);queue.push(n)}}
 if(t.edges.some(isGate))scores.entry=(scores.entry||0)+6;
 let k=t.catalog;if(t.item&&!['plant','stairs'].includes(t.item)&&k&&k!=='concourse'){
-let weight=signatures[k]?.split(' ').includes(t.item)?5:1;scores[k]=(scores[k]||0)+weight
+let weight=signatures[k]?.split(' ').includes(alias15(t.item))||signatures[k]?.split(' ').includes(t.item)?5:1;scores[k]=(scores[k]||0)+weight
 }}
 for(let [k,v] of Object.entries(scores))if(v>best&&v>=3){best=v;winner=k}
 let campus=['scholar','clinic','fitness','analysis','residence','changing'].includes(winner)?[b.x,b.z,b.floor].join('/'):'';
-for(let t of queue){t.kind=winner;t.area=queue.length;t.campus=campus}
+let owner=queue.find(t=>t.roomId)||b;
+ if(!owner.roomId)owner.roomId=S.roomSeq=(S.roomSeq||0)+1;
+ let rid=owner.roomId;let roomName=owner.roomName||queue.find(t=>t.roomName)?.roomName||'';
+ for(let q of queue)if(q!==owner&&q.roomId){owner.supplies=[...new Set([...(owner.supplies||[]),...(q.supplies||[])])];delete q.roomId;delete q.supplies}
+ let dest=queue.find(t=>t.assignment)?.assignment||'';
+ for(let t of queue){t.roomKey=rid;t.roomName=roomName;t.assignment=dest;t.kind=winner;t.area=queue.length;t.campus=campus}
 }}
 function routes(){
 tiles.clear();live.clear();mask.fill(0);mask.fill(15,0,A);cells.length=0;
@@ -2793,11 +3035,11 @@ return out
 }
 function services(){
 let a={},gate=0,meal=0,vip=0;
-for(let b of live){let duty=b.shut&&post13(b)?0:b.deluxe?2:1;if(b.item)a[b.item]=(a[b.item]||0)+duty;if(!b.floor)b.edges.forEach((e,i)=>{if(!beside(b,i))gate+=({turnstile:160,fullgate:220,smartgate:320}[e]||0)});
-if(b.kind==='restaurant'&&['booth','table','round'].includes(b.item))meal+=6*duty;
-if(b.kind==='hospitality'&&['table','sofa','buffet','champagne','boxchair'].includes(b.item))vip+=6*duty}
+for(let b of live){let duty=b.shut&&post13(b)?0:b.deluxe?2:1;let it=alias15(b.item);if(it)a[it]=(a[it]||0)+duty;if(b.assignment&&b.assignment!=='match'&&b.kind==='changing'&&['lockers','physio','tactics'].includes(it))a[it]-=duty;if(!b.floor)b.edges.forEach((e,i)=>{if(!beside(b,i))gate+=({turnstile:160,fullgate:220,smartgate:320}[e]||0)});
+if(b.kind==='restaurant'&&['booth','table','round'].includes(it))meal+=12*duty;
+if(b.kind==='hospitality'&&['table','sofa','buffet','champagne','boxchair'].includes(it))vip+=10*duty}
 let n=(...ks)=>ks.reduce((v,k)=>v+(a[k]||0),0);
-return {closed:tiles.size-live.size,food:110*n('kiosk','pies')+50*n('vending','coffee','snack')+135*n('counter','ale'),wc:350*n('wc','accessible')+240*n('urinal'),entry:(gate||n('scanner','ticket','cashier','widegate','member','fastgate'))?200*n('scanner','ticket','cashier','widegate','member')+300*n('fastgate')+gate+75*Math.min(3,n('console','metalcheck','cameras')):0,dining:Math.min(meal,n('stove','oven','grill','fryer')*48),vip,desk:Math.min(5,n('desk','laptop','reception')),prep:Math.min(2,n('lockers','physio','tactics'))*(S.buildings.some(b=>b.type==='staffgate')?.75:.25),appeal:Math.min(.15,n('screen','barTV','loungeTV','darts','award','water','firstaid')*.002+S.buildings.reduce((v,b)=>v+(b.comfort||0)*.006+(b.finish||0)*.004+Number(b.type==='board')*.005,0))}}
+return {closed:tiles.size-live.size,food:190*n('kiosk','pies')+50*n('vending','coffee','snack')+210*n('counter','ale'),wc:450*n('wc','accessible')+240*n('urinal'),entry:(gate||n('scanner','ticket','cashier','widegate','member','fastgate'))?200*n('scanner','ticket','cashier','widegate','member')+300*n('fastgate')+gate+75*Math.min(3,n('console','metalcheck','cameras')):0,dining:Math.min(meal,n('stove','oven','grill','fryer')*48),vip,desk:Math.min(5,n('desk','laptop','reception')),prep:Math.min(2,n('lockers','physio','tactics'))*(S.buildings.some(b=>b.type==='staffgate')?.75:.25),appeal:Math.min(.15,n('screen','barTV','loungeTV','darts','award','water','firstaid')*.002+S.buildings.reduce((v,b)=>v+(b.comfort||0)*.006+(b.finish||0)*.004+Number(b.type==='board')*.005,0))}}
 function baySize(b){return Math.round(({terrace:180,seats:240,grand:420,corner:210}[b.type])*({compact:.55,deep:1.2}[b.variant]||1)*(b.addons.includes('third')?2.45:b.addons.includes('upper')?1.75:1))}
 
 </script><script>/* Miniature spectators. Share a walk to the stand, then take an aisle to an individual seat. */
@@ -2815,7 +3057,7 @@ function batch(geo,count,body=false,mat){
  sets.push(b);root.add(b);return b;
 }
 const shape={block:new T.BoxGeometry().toNonIndexed(),round:new T.DodecahedronGeometry(.5,0),coat:new T.CylinderGeometry(.5,.43,1,7).toNonIndexed(),band:new T.CylinderGeometry(.5,.5,1,8).toNonIndexed()};
-function outfit(i){
+function outfit(i,job){
  const away=i>=12,homeKit=away?0x923353:S.color,detail=away?0xfce7c8:S.trim;
  if(away)i=(i-12)*2;
  let kit=[homeKit,0x333d55,detail,homeKit,0x478987,0x8c473b,0xe4ceaa,homeKit,homeKit,0xe7a048,0xff7424,homeKit][i],
@@ -2827,8 +3069,31 @@ function outfit(i){
   let p=shape[g].attributes.position,cc=tint(c);
   for(let k=0;k<p.count;k++){verts.push(x+w*p.getX(k),y+h*p.getY(k),z+d*p.getZ(k));cs.push(cc.r,cc.g,cc.b)}
  }
+
+ if(job){
+   const host=job==='Hospitality'||job==='Reception',chef=job==='Kitchen',bar=job==='Bar',keeper=job==='Grounds',retail=job==='Retail';
+   kit=keeper?0x32834e:bar?0x1a5152:host?0x25324b:chef?0xf3efdc:retail?homeKit:0xa9362d;
+   const apron=bar?0x784930:host?0x25324b:keeper?0x215042:retail?homeKit:chef?0x364b56:white;
+   add('coat',0,.305,0,.444,.592,.333,kit);
+   add('band',0,.58,0,.315,.084,.288,host?white:apron);
+   add('band',0,.054,0,.409,.08,.33,ink);
+   add('block',0,.295,.152,.287,.405,.043,apron);
+   if(host||bar){
+    add('block',0,.516,.158,.16,.16,.035,white);
+    for(let x of [-1,1])add('block',x*.046,.546,.187,.083,.058,.025,host?0x912533:ink);
+    for(let j=0;j<3;j++)add('block',0,.375-j*.099,.186,.025,.025,.016,0xe3b663)
+   }else{
+    add('block',0,.211,.176,.214,.101,.022,bar?kit:detail);
+    add('block',0,.227,.192,.163,.016,.016,ink)
+   }
+   add('block',.116,.466,.185,.113,.069,.02,0xf0bd48);
+   add('block',.116,.466,.198,.072,.017,.012,ink);
+   if(keeper)for(let h of [.173,.365])add('band',0,h,0,.468,.072,.354,0xded666);
+   beanie=false;cap=keeper||retail||job==='Catering';
+ }else{
  add('coat',0,.30,0,.446,.607,.34,kit);
- add('band',0,.036,0,.402,.062,.313,bib?white:ink);
+ }
+ if(!job)add('band',0,.036,0,.402,.062,.313,bib?white:ink);
  add('round',0,.817,.009,.428,.468,.421,face);
  add('round',0,.919,-.034,.465,.322,.45,hair);
  if(i===2||i===4||i===7)add('round',0,.734,-.161,.425,.46,.222,hair);
@@ -2836,13 +3101,29 @@ function outfit(i){
   add('block',side*.08,.825,.193,.034,.042,.027,ink);
   add('block',side*.188,.792,.018,.052,.09,.074,face);
  }
+
+ add('round',0,.774,.202,.069,.074,.07,face);
+ add('block',0,.716,.181,.071,.015,.016,0x864332);
+ if(i===5||i===9||i===1)for(let side of [-1,1]){
+   add('block',side*.08,.825,.208,.118,.069,.023,ink);
+   add('block',side*.08,.83,.224,.084,.034,.01,0x4c7983)
+ }
+ if(i===3||i===5||i===11)add('band',0,.688,0,.296,.068,.313,hair);
+ if(!beanie&&!cap)add('round',-.064,.963,.102,.305,.166,.211,hair);
+ if(job==='Kitchen'){
+  add('band',0,1.016,0,.46,.234,.45,white);
+  for(let x of [-1,0,1])add('round',x*.133,1.147,0,.246,.212,.408,white)
+ }
  if(beanie||cap){
-  add('round',0,.98,-.012,.488,.31,.474,bib?ink:homeKit);
+  add('round',0,.98,-.012,.488,.31,.474,job?kit:bib?ink:homeKit);
   add('band',0,.934,-.004,.468,.064,.469,bib?ink:detail);
-  if(cap)add('block',0,.93,.224,.36,.037,.194,bib?ink:homeKit);
+  if(cap)add('block',0,.93,.224,.36,.037,.194,job?kit:bib?ink:homeKit);
   else add('round',0,1.14,0,.117,.117,.117,detail)
  }
- if(staff||bib){
+
+ if(job){
+  if(job==='Bar'||job==='Kitchen'||job==='Catering')add('block',0,.003,.159,.391,.242,.035,job==='Bar'?0x784930:white)
+ }else if(staff||bib){
   add('block',.095,.444,.161,.108,.084,.024,white);
   add('block',0,.317,.157,.025,.55,.02,ink);
   if(bib)add('band',0,.208,0,.459,.082,.348,white)
@@ -2852,7 +3133,13 @@ function outfit(i){
   add('block',-.09,.43,.174,.126,.348,.065,homeKit);
   for(let j=0;j<2;j++)add('block',-.09,.286+.092*j,.128+.051,.128,.045,.07,detail);
  }else add('block',.087,.442,.151,.09,.093,.03,homeKit);
- if(!staff&&!bib){
+
+ if(!staff&&!bib&&!job){
+   add('band',0,.045,0,.406,.041,.32,i%2?detail:homeKit);
+   if(i===1||i===5||i===7){
+     add('block',0,.28,.167,.029,.475,.025,ink);
+     for(let x of [-1,1])add('block',x*.109,.211,.163,.11,.045,.027,detail)
+   }
    if(i%3===0)for(let k of [-1,1])add('block',k*.104,.33,-.166,.044,.39,.029,detail);
    if(i%4===1){add('block',0,.385,-.205,.37,.42,.17,ink);add('block',0,.326,-.299,.28,.16,.044,homeKit)}
    add('block',.112,.448,.165,.067,.079,.021,detail)
@@ -2862,7 +3149,7 @@ function outfit(i){
  geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));geo.computeVertexNormals();
  return {geo,face,kit}
 }
-function uniform(){
+window.staffOutfit15=outfit;function uniform(){
  wardrobe=S.color+S.trim;
  for(let i=0;i<15;i++){
   let {geo,face,kit}=outfit(i),b=heads[i];
@@ -2912,7 +3199,7 @@ function plan(m){
  const bars=(window.destinations?.(false)||[]).sort((a,b)=>Number(b.kind==='bar'||b.kind==='restaurant')-Number(a.kind==='bar'||a.kind==='restaurant')),offices=(window.destinations?.(true)||[]).sort((a,b)=>Number(b.kind==='changing')-Number(a.kind==='changing'));
  const stops=[];
  for(let t of live){
-   let kind=['wc','accessible','urinal'].includes(t.item)?'wc':['counter','ale'].includes(t.item)?'bar':['pies','kiosk','vending','coffee','snack'].includes(t.item)?'burger':['restaurant','hospitality'].includes(t.kind)&&['table','booth','sofa','buffet','boxchair','round'].includes(t.item)?'lounge':null;
+   let item15=alias15(t.item),kind=t.item==='till15'?'shop':['wc','accessible','urinal'].includes(item15)?'wc':['counter','ale'].includes(item15)?'bar':['pies','kiosk','vending','coffee','snack'].includes(item15)?'burger':['restaurant','hospitality'].includes(t.kind)&&['table','booth','sofa','buffet','boxchair','round'].includes(t.item)?'lounge':null;
    if(kind&&!t.shut&&!privateKind(t.kind)){
     let r=t.facing||0,x=t.x+.7*sin(r),z=t.z+.7*cos(r),y=t.floor*4+.14,tail=[];
     if(post13(t)){
@@ -3089,7 +3376,7 @@ function render(person,t,rev,interval){
   }
   place=loc;yaw=loc.r+(rev?PI:0)
  }
- let walking=walk?sin(clock*9.5+id*3.3):0,bounce=walk?.04*abs(walking):0;
+ let walking=walk?sin(clock*(8.35+2.3*hash(51+id))+id*3.3):0,bounce=walk?.05*abs(walking):0;
  let celebrate=cheer>0&&t>.96&&!person.staff&&id%4!==1?min(1,cheer*3):0;
  let lean=celebrate*max(0,sin(clock*8.6+id))*.15;
  H=.83+.13*hash(410+id);C=cos(yaw)*H;F=sin(yaw)*H;X=place.x;Z=place.z;
@@ -3097,7 +3384,7 @@ function render(person,t,rev,interval){
  Y=ground+bounce+lean;
  if(t<.94&&ground<.25)part(shades,0,.03,0,.78,1,.56,0,ink);
  let hip=.77+sit*(.43/H-.77); 
- part(body,0,hip,0,1,1,1,0);
+ part(body,0,hip,0,1,1,1,sit*.092+abs(walking)*.046-celebrate*.119);
  let trouser=[ink,0x384769,0x534943,0x244361][id%4];
  for(let side of [-1,1]){
   let thigh=-walking*side*.39-sit*PI*.5,shin=thigh*(1-sit)*.65+.23*max(0,-walking*side);
@@ -3105,7 +3392,7 @@ function render(person,t,rev,interval){
   part(limbs,.107*side,hip-.19*cos(thigh),kz*.5,.194,.41,.222,thigh,trouser);
   part(limbs,.107*side,knee-.17*cos(shin),kz-.17*sin(shin),.155,.36,.176,shin,trouser);
   part(shoes,.107*side,max(.056,knee-.34*cos(shin)),kz-.34*sin(shin)+.05,.175,.125,.275,0,id%4?ink:white);
-  let arm=walking*side*.38-.15-sit*.41-celebrate*2.29;
+  let arm=walking*side*.39-.15-sit*.51-celebrate*(2.13+hash(id+side)*.42);
   part(limbs,.238*side,hip+.476-.22*cos(arm),-.22*sin(arm),.156,.493,.177,arm,body.kit);
   part(skin,.238*side,hip+.476-.494*cos(arm),-.494*sin(arm),.166,.193,.183,0,body.face)
  }
@@ -3145,7 +3432,7 @@ let stillCrowd=false;window.tickFans=function(dt,m){
  for(let b of sets){b.visible=b.count>0;if(b.visible){uploadInstances(b)}}
 };
 })();
-</script><script>const zones={scholar:['Academy classroom','Place a coaching board and student desk together in an accessible room of at least 16 m². Counts as an academy.'],fitness:['Strength studio','A treadmill or weights in 16 m² adds training strength, public classes and a gym link within 32 m of a pitch.'],clinic:['Rehabilitation','Treatment beds speed up recovery. A therapy tank adds further treatment. Allow 16 m².'],analysis:['Scouting office','A recruitment station in 16 m² adds a transfer target each market refresh. Add a video wall for a second target.'],residence:['Player residence','A bunk in an accessible 16 m² room improves youth graduates. Three bunks reach the housing cap.'],concourse:['Concourse','Kiosks and vending serve supporters.'],entry:['Turnstiles','Wall gates admit fans from outside. For a lobby, add a door and a scanner, express reader, accessible lane, ticket booth, cash desk or members’ entrance. Indoor lanes admit 200 fans each, express readers 300. The ground has a minimum allowance of 180.'],toilet:['Toilets','Cubicles and accessible WCs each serve 350 fans. Urinals serve 240.'],bar:['Fans’ bar','Counters serve 135 drinks.'],hospitality:['Hospitality','Sofas and tables add premium places.'],restaurant:['Restaurant','Tables seat 12. A kitchen stove supplies 48.'],kitchen:['Kitchen','Stoves supply the restaurant. Staff only.'],changing:['Changing rooms','Lockers improve match preparation. Add a staff entrance for the full benefit.'],office:['Offices','Workstations earn income.'],security:['Security','CCTV improves crowd handling.']};
+</script><script>const zones={retail:['Club shop','Fit a staffed checkout and stock the shop with kit, boots or souvenirs.'],hotel:['Club hotel','Add a reception desk and guest beds. Use doors for privacy and leave a clear route to reception.'],scholar:['Academy classroom','Place a coaching board and student desk together in an accessible room of at least 16 m². Counts as an academy.'],fitness:['Strength studio','A treadmill or weights in 16 m² adds training strength, public classes and a gym link within 32 m of a pitch.'],clinic:['Rehabilitation','Treatment beds speed up recovery. A therapy tank adds further treatment. Allow 16 m².'],analysis:['Scouting office','A recruitment station in 16 m² adds a transfer target each market refresh. Add a video wall for a second target.'],residence:['Player residence','A bunk in an accessible 16 m² room improves youth graduates. Three bunks reach the housing cap.'],concourse:['Concourse','Pie counters and kiosks serve 190 supporters each. Add vending or coffee for more sales.'],entry:['Turnstiles','Wall gates admit fans from outside. For a lobby, add a door and a scanner, express reader, accessible lane, ticket booth, cash desk or members’ entrance. Indoor lanes admit 200 fans each, express readers 300. The ground has a minimum allowance of 180.'],toilet:['Toilets','Cubicles and accessible WCs each serve 450 fans. Urinals serve 240.'],bar:['Fans’ bar','Counters serve 210 drinks. Add a fridge or snacks to improve sales.'],hospitality:['Hospitality','Sofas and tables add premium places.'],restaurant:['Restaurant','Tables seat 12. A kitchen stove supplies 48.'],kitchen:['Kitchen','Stoves supply the restaurant. Staff only.'],changing:['Changing rooms','Lockers improve match preparation. Add a staff entrance for the full benefit.'],office:['Offices','Workstations earn income.'],security:['Security','CCTV improves crowd handling.']};
 let kind='concourse',pen='floor',item='',corner=null,level=0,paintRot=0,roomCursor='',variant='standard';
 const floors=document.createElement('div');floors.id='levels';floors.className='bar';document.getElementById('game').append(floors);
 function btn(text,act,on=false,off=false){return '<button class="'+(on?'selected':'')+'" onclick="'+act+'" '+(off?'disabled':'')+'>'+text+'</button>'}
@@ -3160,12 +3447,12 @@ const specs={
  Finish:{matonyx:['Onyx & brass',95],matwood:['Oak',50],matslate:['Slate',55],matterrazzo:['Terrazzo',75],mattile:['Tiles',40],matclub:['Club colours',50],matauto:['Original',0],roofflat:['Flat roof',0],roofmetal:['Metal roof',55],roofglass:['Glass roof',95],roofgreen:['Green roof',120]}}
 const spec=Object.assign({},...Object.values(specs)),edgePen=k=>['wall','door','double','open','portal',...Object.keys(specs.Glazing),...Object.keys(specs.Entry)].includes(k),floorPen=k=>k==='floor'||k==='shell';
 function openStudio(k){if(k)kind=k;tab='';equip('');tab='studio';drawer='Structure';pen='floor';item='';paintRot=0;floorView(level);$('panel').scrollTop=0}
-function brush(p,it=''){cancelStroke();pen=p;item=it;prepareRoom();update()}
+function brush(p,it=''){plan15=null;cancelStroke();pen=p;item=it;prepareRoom();update()}
 function drawerSet(d){$('panel').scrollTop=0;drawer=d;brush(d==='Fittings'?'look':Object.keys(specs[d])[0])}
 function zoneSelect(k){$('panel').scrollTop=0;kind=k;brush('look')}
 function prepareRoom(){tunnelGuides();grid.visible=true;grid.position.y=4*level+.19;grid.material.opacity=.38;$('tools').hidden=false;$('tools').innerHTML='<span id="tip">'+instructions()+'</span>'+ (pen==='item'||pen==='stairs'?btn('Rotate R','turnItem()'):'')+btn('Done',"openPanel('')");roomPreview(true)}
 function turnItem(){paintRot=(paintRot+1)%4;roomPreview(true)}
-function instructions(){if(pen==='erase')return 'Edge for wall · centre for item or floor';return pen==='playerPortal'?'Choose a player tunnel at the rear of a stand':pen==='portal'?level?'Click the edge against the upper tier':'Choose a supporter tunnel at the rear of a stand': pen==='look'?'Inspect a space or choose a fitting':pen==='item'?'Click a free floor tile':pen==='stairs'?'Put stairs below the upper landing':edgePen(pen)?'Drag along floor edges':'Drag across the grid'}
+function instructions(){if(plan15)return 'Drag '+D[plan15.type].label+' · £140 per tile · '+kits15[plan15.type][2];if(pen==='erase')return 'Edge for wall · centre for item or floor';return pen==='playerPortal'?'Choose a player tunnel at the rear of a stand':pen==='portal'?level?'Click the edge against the upper tier':'Choose a supporter tunnel at the rear of a stand': pen==='look'?'Inspect a space or choose a fitting':pen==='item'?'Click a free floor tile':pen==='stairs'?'Put stairs below the upper landing':edgePen(pen)?'Drag along floor edges':'Drag across the grid'}
 function studioPanel(){
 let tabs=Object.keys(specs).concat('Fittings'),hot=k=>btn(spec[k][0]+'<span class="price">'+(k==='portal'&&!level?money(1800):k==='floor'?money(90+40*level):k==='shell'?money(140+40*level):spec[k][1]?money(spec[k][1]):'Free')+'</span>',"brush('"+k+"')",pen===k);
 let head=workHeader()+'<small>2 m grid · '+['Ground','First','Second'][level]+' floor · Drag with middle mouse to pan</small><div class="tabs strips">'+tabs.map(d=>btn(d,"drawerSet('"+d+"')",drawer===d)).join('')+'</div>';
@@ -3270,7 +3557,8 @@ let {list,why,price,it,build,edge,tunnel,mode}=taskAt(p);cancelStroke();if(why){
 if(tunnel)return fitTunnel(tunnel,price);if(mode)pen=mode;let b=list[0].b;if(pen==='look'){selected=b;openPanel('inspect');return}
 remember();S.cash-=price;
 if(build){
-let fresh=new Set(list.map(t=>t.b));for(let t of fresh){S.buildings.push(t);tiles.set([t.x,t.z,level].join(),t)}
+let fresh=new Set(list.map(t=>t.b));
+if(plan15?.parent&&S.buildings.includes(plan15.parent))for(let t of fresh)t.assignment=target15(plan15.parent);for(let t of fresh){S.buildings.push(t);tiles.set([t.x,t.z,level].join(),t)}
 let link=false;
 for(let t of fresh)for(let i=0;i<4;i++){
 let n=beside(t,i);if(!n)continue;
@@ -3287,13 +3575,17 @@ for(let offset of [-1,1,-3,3,-5,5]){let n=landing(c,offset,level);if(fresh.has(n
 }else if(pen==='remove'){let all=new Set(list.map(t=>t.b));for(let t of all)for(let j=0;j<4;j++)stitch(t,j,'wall');S.buildings=S.buildings.filter(t=>!all.has(t))}
 else if(pen==='item'||pen==='stairs'||pen==='clear'){b.deluxe=false;b.shut=false;b.item=pen==='clear'?'':it;b.facing=paintRot*pi/2;b.catalog=kind}
 else for(let {b:t,i} of list){if(edge)stitch(t,i,pen);else if(pen.startsWith('mat'))t.floorStyle=pen.slice(3);else t.roofStyle=pen.slice(4)}
-if(mode)pen='erase';rebuild();update();tunnelGuides();roomPreview(true);
+if(mode)pen='erase';rebuild();
+if(build&&plan15){
+ let [k,it,help]=kits15[plan15.type];kind=k;drawer='Fittings';brush('item',it);notify(help+' · Select a finished room to link it');return
+}
+update();tunnelGuides();roomPreview(true);
 if(it==='stairs'&&b.item==='stairs'&&!at(b.x,b.z,b.floor+1))notify('Select '+(b.floor+1)+' and draw the landing over these stairs.');
 else if((pen==='item'||edge)&&live.has(b))notify(zones[b.kind][0]+' · '+b.area*4+' m²');
 else if((pen==='item'||build||edge)&&!live.has(b))notify('No route in yet · add a door or stairs.')}
 
-function post13(b){
- let k=b.type==='room'?b.item:b.type;
+function post13(b){if(b.item==='hotel15')return 'Reception';if(b.item==='till15')return 'Retail';
+ let k=b.type==='room'?alias15(b.item):b.type;
  if(['pies','kiosk','coffee','snack','burger'].includes(k))return 'Catering';
  if(['bar','counter','ale'].includes(k))return 'Bar';
  if(['lounge','buffet','champagne','boxchair','booth','round','host'].includes(k)||['restaurant','hospitality'].includes(b.kind)&&['table','sofa'].includes(k))return 'Hospitality';
@@ -3321,7 +3613,7 @@ function upgradeRoom13(){
 }
 function roomKit13(b){
  if(!b.item)return '';
- let sold=['pies','counter','ale','kiosk','coffee','snack','vending','wc','accessible','urinal','stove','oven','grill','fryer','table','booth','round','boxchair','sofa','buffet','champagne'].includes(b.item);
+ let sold=['pie15','taps15','banquette15','suite15','cubicle15','espresso15','grill15','pies','counter','ale','kiosk','coffee','snack','vending','wc','accessible','urinal','stove','oven','grill','fryer','table','booth','round','boxchair','sofa','buffet','champagne'].includes(b.item);
  return station13(b)+(!['stairs'].includes(b.item)?btn('Rotate fitting ↻','remember();selected.facing=((selected.facing||0)+pi/2)%(2*pi);rebuild();update()'):'')+(sold?'<h3>Fit-out</h3>'+btn(b.deluxe?'Twin service fitted':'Twin service · £480','upgradeRoom13()',b.deluxe,b.deluxe||S.cash<480)+'<small>Double the service places on this tile. '+(post13(b)?'One additional worker.':'')+'</small>':'')
 }
 function queue13(p){
@@ -3335,41 +3627,115 @@ function queue13(p){
  }
  return ' · Blue staff · Gold queue'+(blocked?' · Red space tight (optional)':'')+' · R turns'
 }
-let staffMesh13,stations13=[];
+let stations13=[];
 function rota13(){stations13=S.buildings.filter(working13)}
+
+let crews15,rosterKey15='';
 function staffFrame13(m){
  if(demo)return;
- let size=(stations13.length*3+2)*12;
- if(!staffMesh13||staffMesh13.instanceMatrix.count<size){
-  if(staffMesh13){staffMesh13.removeFromParent();staffMesh13.dispose();staffMesh13.material.dispose()}
-  staffMesh13=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),Math.max(120,size));staffMesh13.frustumCulled=false;scene.add(staffMesh13)
- }
- let n=0,M=new T.Matrix4(),colour=new T.Color(),time=S.hour*6;
- function worker(x,y,z,r,shirt,keeper){
-  let c=Math.cos(r),s=Math.sin(r);
-  function block(a,h,d,w,l,t,col){
-   M.makeRotationY(r);M.scale(new T.Vector3(w,l,t));M.setPosition(x+a*c+d*s,y+h,z+d*c-a*s);
-   staffMesh13.setMatrixAt(n,M);staffMesh13.setColorAt(n++,colour.set(col))
+ const key=S.color+S.trim;
+ const capacity=Math.max(16,stations13.length*2+1);
+ if(!crews15||crews15.capacity<capacity||rosterKey15!==key){
+  if(crews15){for(let b of crews15.meshes){b.removeFromParent();b.dispose();b.geometry.dispose();b.material.dispose()}}
+  const meshes=[],bodies=new Map();
+  crews15={capacity:capacity*2,meshes,bodies};rosterKey15=key;
+  function batch15(geo,size,body=false){
+   const b=new T.InstancedMesh(geo,new T.MeshLambertMaterial({vertexColors:body,flatShading:true}),crews15.capacity*size);
+   b.frustumCulled=false;b.castShadow=b.receiveShadow=true;b.count=0;
+   b.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   if(!body){b.setColorAt(0,new T.Color());b.instanceColor.setUsage(T.DynamicDrawUsage)}
+   scene.add(b);meshes.push(b);return b
   }
-  for(let i of [-1,1]){block(i*.113,.39,.04*i*Math.sin(time),.17,.76,.19,0x293340);block(i*.28,1,.09+.075*i*Math.cos(time),.13,.44,.18,shirt)}
-  block(0,1,0,.46,.62,.29,shirt);block(0,1,.16,.33,.44,.05,0xf7e8cb);
-  block(0,1.54,0,.37,.4,.36,n%3?0xcb8559:0x875236);block(0,1.76,.03,.42,.15,.47,shirt);
-  if(keeper){block(0,.24,1,1.18,.44,.89,0xe66832);block(0,.64,.55,.08,.65,.11,0x384957)}
+  crews15.get=(job,hue)=>{
+   const id=job+hue;
+   if(!bodies.has(id)){
+    const suit=window.staffOutfit15([1,3,8,9][hue],job);
+    bodies.set(id,{...suit,mesh:batch15(suit.geo,1,true)})
+   }return bodies.get(id)
+  };
+  crews15.limbs=batch15(new T.CylinderGeometry(.5,.435,1,7),6);
+  crews15.hands=batch15(new T.IcosahedronGeometry(.5,0),2);
+  crews15.box=batch15(new T.BoxGeometry(),8)
  }
- if(S.keeper&&!m.playing&&!m.departing&&S.hour>7&&S.hour<18&&m.untilKick>3){let t=(S.hour-7)*2;worker((Math.floor(t)%16-7.5)*4,.13,47*Math.sin(t*pi-pi/2),Math.floor(t)%2?pi:0,0x368651,true)}
+ const {meshes,limbs,hands,box}=crews15;
+ for(let b of meshes)b.count=0;
+ const M=new T.Matrix4(),colour=new T.Color(),time=S.hour*6;
+ function worker(x,y,z,r,job,seed){
+   const keeper=job==='Grounds',u=time+seed,suit=crews15.get(job,Math.abs(seed)%4);
+   r+=keeper?0:.113*Math.sin(u*.76);
+   const scale=.891+.039*Math.cos(seed*1.08),c=Math.cos(r)*scale,s=Math.sin(r)*scale;
+   function part(g,a,h,d,w,l,t,col,angle=0){
+    let ca=Math.cos(angle),sa=Math.sin(angle);
+    M.set(c*w,s*l*sa,s*t*ca,x+c*a+s*d,0,scale*l*ca,-scale*t*sa,y+scale*h,-s*w,c*l*sa,c*t*ca,z+c*d-s*a,0,0,0,1);
+    if(col!==undefined)g.setColorAt(g.count,colour.set(col));g.setMatrixAt(g.count++,M)
+   }
+   const walk=keeper?Math.sin(time*2):0;
+   part(suit.mesh,0,.765,0,1,1,1,undefined,keeper?.17:.067+.046*Math.sin(u));
+   for(let side of [-1,1]){
+    let stride=side*walk*.16;
+    part(limbs,.106*side,.411,stride*.5,.18,.722,.192,0x263348,-stride*1.21);
+    part(box,.106*side,.078,stride+.043,.181,.133,.279,0x202a33);
+    let arm=keeper?-.61:-.31-.2*Math.sin(u+side),elbowY=1.24-.274*Math.cos(arm),elbowZ=-.274*Math.sin(arm),bend=keeper?-1.03:-1.21+.395*Math.sin(u*1.17+side);
+    part(limbs,.239*side,(1.24+elbowY)/2,elbowZ*.5,.149,.308,.167,suit.kit,arm);
+    part(limbs,.239*side,elbowY-.116*Math.cos(bend),elbowZ-.116*Math.sin(bend),.132,.268,.137,keeper?suit.kit:0xeee3cf,bend);
+    part(hands,.239*side,elbowY-.259*Math.cos(bend),elbowZ-.259*Math.sin(bend),.158,.163,.18,suit.face)
+   }
+   if(keeper){
+    part(box,0,.211,1.014,1.014,.344,.86,0xe0652b);part(box,0,.424,1,.54,.209,.51,0x36424b);
+    for(let side of [-1,1]){
+     part(box,side*.236,.583,.603,.055,.847,.061,0x202b37,-.62);
+     part(box,side*.51,.161,1,.117,.266,.72,0x263344)
+    }
+   }
+ }
+ if(S.keeper&&!m.playing&&!m.departing&&S.hour>7&&S.hour<18&&m.untilKick>3){let t=(S.hour-7)*2;worker((Math.floor(t)%16-7.5)*4,.13,47*Math.sin(t*pi-pi/2),Math.floor(t)%2?pi:0,'Grounds',0)}
  for(let b of stations13){
-  let inside=b.type==='room',r=inside?b.facing||0:b.r;
-  if(inside&&(viewFloor===-1||viewFloor< b.floor))continue;
-  let num=workers13(b);
-  for(let i=0;i<num;i++){
-   let d=inside?-.86:D[b.type].d/2+.28,a=(i-(num-1)/2)*.72;
-   worker(b.x+Math.cos(r)*a+Math.sin(r)*d,(b.floor||0)*4+.16,b.z+Math.cos(r)*d-Math.sin(r)*a,r,({Catering:0xca4b34,Hospitality:0x243850,Bar:0x117876})[post13(b)]||S.color)
-  }
+   if(b.type!=='room'||viewFloor===-1||viewFloor<b.floor)continue;
+   const job=post13(b),diners=['sofa','booth','round','table','boxchair'].includes(alias15(b.item)),r=b.facing||0,num=Math.min(2,workers13(b));
+   for(let i=0;i<num;i++){
+    const d=diners?.84:-.77,a=diners?(i?-.79:.79):(i-(num-1)/2)*.73;
+    worker(b.x+Math.cos(r)*a+Math.sin(r)*d,b.floor*4+.139,b.z+Math.cos(r)*d-Math.sin(r)*a,r+(diners?Math.PI:0),job,Math.round(b.x+2*b.z+3*b.floor+i))
+   }
  }
- staffMesh13.count=n;staffMesh13.visible=!!n;if(n)uploadInstances(staffMesh13)
+ for(let b of meshes){b.visible=!!b.count;if(b.visible)uploadInstances(b)}
 }
 
-function roomInspect(b){return '<h2>'+zones[b.kind][0]+'</h2>'+roomKit13(b)+(b.campus?'<small>'+zones[b.kind][1]+(b.area<4?' Extend to at least four tiles.':'')+'</small>':'')+'<p>'+['Ground','First','Second'][b.floor]+' floor · '+b.area*4+' m² · '+(live.has(b)?'Accessible':'Needs a route or stairs')+'</p><p>'+(furnishings[b.catalog||b.kind]?.find(a=>a[0]===b.item)?.[1]||'Empty tile')+'</p>'+btn('Edit fittings',"level="+b.floor+";openStudio('"+(b.catalog||b.kind)+"');drawerSet('Fittings')")}
+
+function label15(t){return escapeHTML(t.roomName||zones[t.kind][0])}
+function name15(){
+ let name=safeLabel($('roomName15').value);
+ remember();for(let q of tiles.values())if(q.roomKey===selected.roomKey)q.roomName=name;update()
+}
+function coat15(k){
+ let roof=k.startsWith('roof'),field=roof?'roofStyle':'floorStyle',value=k.slice(roof?4:3);
+ let changed=[...tiles.values()].filter(t=>t.roomKey===selected.roomKey&&(t[field]||(roof?'flat':'auto'))!==value);
+ let cost=changed.length*spec[k][1];if(cost>S.cash||!changed.length)return;
+ remember();S.cash-=cost;for(let t of changed)t[field]=value;rebuild();update()
+}
+function paintWalls15(i){
+ remember();for(let t of tiles.values())if(t.roomKey===selected.roomKey)t.wallPaint=['stone','brick','slate','oak','club','green'][i];rebuild();update()
+}
+function deal15(b){
+ let owner=[...tiles.values()].find(t=>t.roomId===b.roomKey);
+ if(!owner||b.area<4||!live.has(b)||![...tiles.values()].some(t=>t.roomKey===b.roomKey&&t.item&&!t.shut&&!['stairs','plant'].includes(t.item)))return null;
+ let rate=Math.min(55,Math.round(b.area*1.8));
+ return {owner,rate,cost:rate*(owner.scheme?18:45)}
+}
+function sign15(mode){
+ let deal=deal15(selected);if(!deal||S.cash<deal.cost)return;
+ remember();S.cash-=deal.cost;deal.owner.scheme=mode;update()
+}
+function partner15(b){
+ let deal=deal15(b);if(!deal)return '<small>Commercial partners need 16 m², fittings and access.</small>';
+ return '<details><summary>Commercial partner</summary><p>Fit-out '+money(deal.cost)+' · One contract per room</p>'+['hire','match'].map(k=>btn(k==='hire'?'Lease · '+money(deal.rate)+'/day':'Sponsor · up to '+money(deal.rate*18)+'/match',"sign15('"+k+"')",deal.owner.scheme===k,deal.cost>S.cash||deal.owner.scheme===k)).join('')+'</details>'
+}
+function roomDecor15(b){
+ return '<details><summary>Name and finish the room</summary><input id="roomName15" maxlength="26" placeholder="Room name" value="'+escapeHTML(safeLabel(b.roomName))+'">'+btn('Rename','name15()')+'<p>Wall finish</p><div class="tabs">'+['Stone','Brick','Slate','Oak','Club','Green'].map((k,i)=>btn(k,'paintWalls15('+i+')',(b.wallPaint||'stone')===k.toLowerCase())).join('')+'</div><p>Apply to every tile in this room</p>'+['mat','roof'].map(code=>'<div class="tabs">'+Object.keys(specs.Finish).filter(k=>k.startsWith(code)).map(k=>{
+ const roof=code==='roof',value=k.slice(code.length),n=[...tiles.values()].filter(t=>t.roomKey===b.roomKey&&(roof?t.roofStyle||'flat':t.floorStyle||'auto')!==value).length,c=n*spec[k][1];
+ return btn(spec[k][0]+' · '+(n?money(c):'Fitted'),"coat15('"+k+"')",!n,!n||c>S.cash)
+ }).join('')+'</div>').join('')+'</details>'
+}
+function roomInspect(b){return '<h2>'+label15(b)+'</h2>'+roomDecor15(b)+partner15(b)+assignment15(b)+links15(b)+roomKit13(b)+(b.campus?'<small>'+zones[b.kind][1]+(b.area<4?' Extend to at least four tiles.':'')+'</small>':'')+'<p>'+['Ground','First','Second'][b.floor]+' floor · '+b.area*4+' m² · '+(live.has(b)?'Accessible':'Needs a route or stairs')+'</p><p>'+(furnishings[b.catalog||b.kind]?.find(a=>a[0]===b.item)?.[1]||'Empty tile')+'</p>'+btn('Edit fittings',"level="+b.floor+";openStudio('"+(b.catalog||b.kind)+"');drawerSet('Fittings')")}
 function toggleAccess(){selected.forceOutside=!selected.forceOutside;rebuild();update()}
 function accessSummary(b){
 let bays=b?[b]:S.buildings.filter(t=>stand(t.type)),n=0,links=0,ready=0;
@@ -3394,8 +3760,9 @@ else if(!level){
 </script><script>function termCost(t,v){return Math.round(D[t].cost*({compact:.6,deep:1.25}[v]||1))}
 function setVariant(v){variant=v;hint='';update();preview(true)}
 function bayChooser(){return '<div class="sub"><b>Section depth</b><div class="tabs">'+['compact','standard','deep'].map((k,i)=>btn(['Small','Regular','Deep'][i],"setVariant('"+k+"')",variant===k)).join('')+'</div><small>Choose Select and click a built section to customise it.</small></div>'}
+function joinTone15(b){return b.soffit===1?S.color:b.soffit===2?0x305163:b.finish===2?0x1a2e38:0x374450}
 function roofSpec(b){
- return {roofStyle:roofKind(b),roofPaint:b.roofPaint||'steel',fullCover:+(b.fullCover||0),roofRise:b.roofRise??1,roofTie:+!!b.roofTie,roofLight:b.roofLight||0,roofEdge:+!!b.roofEdge,roofTrim:b.roofTrim||'club'}
+ return {roofStyle:roofKind(b),roofPaint:b.roofPaint||'steel',fullCover:+(b.fullCover||0),roofRise:b.roofRise??1,soffit:b.soffit||0,roofTie:+!!b.roofTie,roofLight:b.roofLight||0,roofEdge:+!!b.roofEdge,roofTrim:b.roofTrim||'club'}
 }
 function roofDepth(b,f){return 9.79+(!b.fullCover?-1.1:stepBack(b,f)+(b.fullCover===2?1.84:.24))}
 function canopyY(b,f,u){
@@ -3456,7 +3823,7 @@ if(k==='third'&&!b.addons.includes('upper')||['upper','third'].includes(k)&&(b.a
 remember();S.cash-=price;
 if(k==='spanRoof'){for(let c of roofTargets(b,val)){if(!c.addons.includes('roof'))c.addons.push('roof');Object.assign(c,roofSpec(b))}}else if(k==='matchBay'){let {c,add}=matchSpec(b);b.addons.push(...add);for(let key of ['fullCover','roofPaint','pattern','finish','comfort'])b[key]=c[key];Object.assign(b,roofSpec(c));if(c.variant!=='compact'||b.addons.includes('upper')||b.tunnel==null&&b.playerTunnel==null)b.variant=c.variant}else if(k==='fitCorner'){let c=b.neighbours.find(c=>c?.roof);if(c){b.roofPaint=c.paint;b.fullCover=c.reach;if(!b.addons.includes('roof'))b.addons.push('roof')}}else if(k==='run'){for(let c of roofRun(b)){if(!c.addons.includes('roof'))c.addons.push('roof');Object.assign(c,{roofStyle:roofKind(b),roofPaint:b.roofPaint,fullCover:b.fullCover,pattern:b.pattern})}}
 else editSingleBay(b,k,val);rebuild();update()}
-function editSingleBay(b,k,val){if(['fullCover','roofPaint','pattern','roofTrim','roofEdge','roofRise','roofTie','roofLight'].includes(k))b[k]=val;
+function editSingleBay(b,k,val){if(['fullCover','roofPaint','pattern','roofTrim','roofEdge','roofRise','roofTie','roofLight','soffit'].includes(k))b[k]=val;
 else if(k==='roofStyle'){b.roofStyle=val;if(!b.addons.includes('roof'))b.addons.push('roof')}
 else if(k==='removeRoof'){b.addons=b.addons.filter(t=>t!=='roof')}
 else if(['comfort','finish','variant'].includes(k))b[k]=val;
@@ -3473,7 +3840,7 @@ function finishDraft(build){
  if(!draft)return;
  const d=draft,remaining=S.cash-reserve;
  if(build&&remaining<0)return notify('Reduce the plan by '+money(-remaining));
- let works=S.buildings;
+ let works=S.buildings;if(build){d.club.roomSeq=S.roomSeq;d.club.pitchSeq=S.pitchSeq}
  S=d.club;undo=d.undo;redo=d.redo;speed=d.speed;draft=null;
  if(build){remember();S.buildings=works;S.cash=remaining}
  selected=null;viewFloor=-1;level=0;cancelStroke();renderLevels();rebuild();openPanel('');notify(build?'Works commissioned · Undo available':'Plan discarded')
@@ -3493,7 +3860,7 @@ function bank(b){return b.type==='corner'?[b]:[b,...roofRun(b)].sort((a,c)=>(a.x
 function safeLabel(s){return String(s||'').replace(/[^a-zA-Z0-9 .&’-]/g,'').slice(0,26)}
 function visualSpec(b){
  let r={cladding:b.cladding||'original',tunnelSkin:b.tunnelSkin||0,pattern:b.pattern||0,covered:b.addons.includes('roof')};
- for(let k of ['roofStyle','roofPaint','fullCover','roofRise','roofTie','roofLight','roofEdge','roofTrim'])r[k]=b[k];
+ for(let k of ['roofStyle','roofPaint','fullCover','roofRise','roofTie','roofLight','roofEdge','roofTrim','soffit'])r[k]=b[k];
  r.roofStyle=roofKind(b);return r
 }
 function presetSave(){try{localStorage.setItem('turn-design-1',JSON.stringify(visualSpec(selected)))}catch{return notify('Browser storage unavailable')}update();notify('Saved this design in your browser')}
@@ -3561,7 +3928,7 @@ if(has('roof')){
  chooseRoof('roofPaint','Roof finish',['Metal','Club','Ivory','Charcoal','Verdigris'],['steel','club','ivory','graphite','copper'])+
  chooseRoof('roofTrim','Leading edge',['Club','Accent','Steel'],['club','trim','steel'])+
  chooseRoof('roofLight','Roof surface',['Solid','Skylight','Solar tiles'])+
- chooseRoof('roofTie','Concourse junction',['Air gap','Close to building'])+
+ chooseRoof('roofTie','Concourse junction',['Air gap','Close to building'])+(b.roofTie?chooseRoof('soffit','Concourse cladding',['Dark steel','Club truss','Midnight & gold']):'')+
  (b.type==='corner'?'':chooseRoof('roofEdge','Exposed ends',['Open','Enclosed']));
  let choices=[];
  for(let all of [0,1]){
@@ -3621,7 +3988,17 @@ category('Landscape',[
  ['lantern','Path lantern',2,2,180,'Dusk lighting for the approach · does not count as floodlighting'],
  ['court','Fountain court',6,6,950,'A stone fountain with seating and flower beds'],
  ['archway','Welcome arch',8,2,760,'Decorative gateway · ticket checks still need turnstiles']])
-D.room={label:'Interior',w:2,d:2,cost:90};D.staffgate={label:'Players & staff entrance',w:6,d:4,cost:1450,info:'Separate access to changing rooms and offices'};D.board={label:'Scoreboard',w:8,d:2,cost:3250,info:'Live scores and final results · rotate towards fans'};groups.Stands.push('board','staffgate');const stand=t=>['terrace','seats','grand','corner'].includes(t),transport=t=>['parking','coachpark','bus'].includes(t),line=t=>t==='road'||t==='path';
+D.room={label:'Interior',w:2,d:2,cost:90};D.staffgate={label:'Players & staff entrance',w:6,d:4,cost:1450,info:'Separate access to changing rooms and offices'};D.board={label:'Scoreboard',w:8,d:2,cost:3250,info:'Live scores and final results · rotate towards fans'};groups.Stands.push('board','staffgate');
+for(let [group,k,label,it,tip] of [
+ ['Fans','restaurant','Restaurant','table','Place tables and link a kitchen'],
+ ['Fans','kitchen','Kitchen','stove','Fit cooking stations, then link dining rooms'],
+ ['Football','analysis','Scouting office','scout','Add a scouting station in 16 m²'],
+ ['Access','security','Security room','console','Fit a console and connect the entrance'],
+ ['Access','entry','Ticket lobby','scanner','Add a scanner and a door']
+]){
+ let id='draw'+k;D[id]={label,cost:140,w:2,d:2,info:tip};kits15[id]=[k,it,tip];groups[group].push(id)
+}
+const stand=t=>['terrace','seats','grand','corner'].includes(t),transport=t=>['parking','coachpark','bus'].includes(t),line=t=>t==='road'||t==='path';
 let S={buildings:[]},demo=true,stats,tab='',cat='Stands',tool='',rot=0,selected=null,moving=null,anchor=null,speed=0,toastTime,span=131,width=131,yaw=.67,angle=.67,cx=0,cz=0,tilt=.75,prevCrowd=-1;
 function notify(s){$('toast').hidden=false;$('toast').textContent=s;clearTimeout(toastTime);toastTime=setTimeout(()=>$('toast').hidden=true,3400)}
 function crest(){
@@ -3645,7 +4022,7 @@ function toggleFinder(){
 function filterTools(q){
  let list=[],words=q.trim().toLowerCase().split(/\s+/),push=(label,group,cost,go)=>{
  let hay=(label+' '+group).toLowerCase();if(words.every(w=>hay.includes(w)))list.push({label,group,cost,go})};
- for(let [k,rows] of Object.entries(groups))for(let t of rows)push(D[t].label,k==='Access'?'Transport':k,stand(t)?termCost(t,variant):D[t].cost,()=>{switchBuild(k);choose(t)});
+ for(let [k,rows] of Object.entries(groups))for(let t of rows)push(kits15[t]?'Draw '+D[t].label+' (per tile)':D[t].label,k==='Access'?'Transport':k,kits15[t]?140:stand(t)?termCost(t,variant):D[t].cost,()=>{switchBuild(k);choose(t)});
  for(let [k,rows] of Object.entries(specs))for(let [t,[n,c]] of Object.entries(rows))if(!['open','remove'].includes(t))push(n,'Interiors · '+k,t==='portal'&&!level?1800:c+((t==='floor'||t==='shell')?level*40:0),()=>{if(t==='playerPortal'||k==='Entry')level=0;openStudio();drawer=k;brush(t)});
  for(let [k,rows] of Object.entries(furnishings))for(let [t,n,c] of rows)push(n,zones[k][0],c,()=>{openStudio(k);drawer='Fittings';brush('item',t)});
  matches6=list;
@@ -3966,7 +4343,7 @@ let arrow=new T.Mesh(new T.ConeGeometry(.62,1.13,4),new T.MeshBasicMaterial({col
 if(transport(tool))drawDrive(ghost,route(a));let note=transport(tool)?connected(a)?' · Connected':' · Needs road':'';
 if(['astro','changing','gym'].includes(tool)){let circle=new T.Mesh(new T.RingGeometry(31.7,32,80),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));circle.rotation.x=-pi/2;circle.position.set(a.x,.25,a.z);ghost.add(circle);let linked=S.buildings.filter(c=>c!==moving&&c.type!==tool&&['astro','gym','changing'].includes(c.type)&&Math.hypot(c.x-a.x,c.z-a.z)<=32);linked.forEach(c=>marker(c,0x77ffff));note=' · '+linked.length+' nearby'}
 $('tip').textContent=why||((moving?'Move ':line(tool)?anchor?'Finish run · ':'Start run · ':'')+D[tool].label+' '+(price?money(price):'')+note)}
-function equip(t,b=null){eraseMode=false;while(guides.children.length)dispose(guides.children[0]);grid.material.opacity=.19;grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool&&tool!=='road';roadNodes();clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate '+(diagonal13(t)?'45°':'90°')+' · R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
+function equip(t,b=null){plan15=null;eraseMode=false;while(guides.children.length)dispose(guides.children[0]);grid.material.opacity=.19;grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool&&tool!=='road';roadNodes();clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate '+(diagonal13(t)?'45°':'90°')+' · R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
 function diagonal13(t){return ['garden','ribbon','lantern','court','archway','board','light'].includes(t)}
 function rotate(){rot+=diagonal13(tool)?pi/4:pi/2;preview(true)}
 let redo=[],lastSpeed=1;
@@ -3996,7 +4373,7 @@ if(k==='f'&&tab==='inspect'){cx=selected.x;cz=selected.z;span=42}if(k==='c'&&tab
 if(k==='['||k===']')floorView(clamp(level+(k==='['?-1:1),0,2));if(k==='escape'){if(stroke)cancelStroke();else openPanel('')}if(k==='r'){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:lastSpeed)}if(k==='home')home();if(k==='b')openPanel('build')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null;stroke=null;hint='';roomCursor=''}
 const extras={roof:['Canopy','Shelter boosts demand',2400],upper:['Upper tier','75% more capacity',7600],boxes:['Executive boxes','25 hospitality places',5200],sign:['Sponsor fascia','£225 per home fixture',3300]};
 const clubSites=['medical','lodge','toilet','burger','bar','shop','lounge','hotel','academy','office','gym','changing'];
-function schemeRate(b){return Math.round(D[b.type].cost/320)}
+function schemeRate(b){if(b.type==="room")return deal15(b)?.rate||0;return Math.round(D[b.type].cost/320)}
 function siteChange(k,v){
  let b=selected;if(!b||!clubSites.includes(b.type))return;
  let cost=k==='skin'?0:schemeRate(b)*(b.scheme?18:45);
@@ -4019,37 +4396,15 @@ function linked13(t,u){return S.buildings.some(b=>b.type===t&&S.buildings.some(c
 function wingOptions13(b){
  let options=({toilet:'toilet',parking:'parking bus coachpark',bus:'bus plaza',coachpark:'coachpark bus',training:'changing academy medical',academy:'training changing lodge',lodge:'academy changing',medical:'training gym',gym:'astro changing dome',astro:'gym changing astro',dome:'gym changing',changing:'academy training astro gym',bar:'burger toilet lounge',burger:'burger toilet bar',shop:'shop burger',hotel:'lounge gym',lounge:'bar hotel',office:'office academy',plaza:'burger toilet shop',gate:'gate staffgate',staffgate:'gate',light:'light',board:'light'})[b.type];
  if(!options)return '';
- return '<h3>Build an extension</h3><small>'+(b.type==='training'?'An adjoining academy adds 0.35 youth progress per day. Changing rooms add 0.15 when you have an academy. ':b.type==='parking'?'An adjacent car park can share this entrance. ':b.type==='gym'?'An Astro earns £270 per day here, or £510 with changing rooms nearby. ':'')+'Choose a module, then hover over a side to preview it. Extensions have their own footprint and can be moved or removed separately.</small><div class="tabs">'+options.split(' ').map(t=>btn(D[t].label,"wingPick13('"+t+"')",wing13===t&&parent13===b)).join('')+'</div><div id="wingBox"></div>'
+ return pitchRooms15(b)+'<h3>Extend the site</h3><small>Drag a room anywhere along an edge or elsewhere on the site. Pitch extensions link automatically. Outdoor items follow your cursor.</small><div class="tabs">'+options.split(' ').map(t=>btn((kits15[t]?'Draw ':'Place ')+D[t].label,"wingPick13('"+t+"')")).join('')+'</div>'
 }
-var wing13,parent13,wingMesh13,spin13=0;
-function clearWing13(){if(wingMesh13){dispose(wingMesh13);wingMesh13=null}}
-function wingPick13(t){if(wing13!==t||parent13!==selected)spin13=0;parent13=selected;wing13=t;update()}
-function wingPlan13(i){
- let b=selected,t=wing13,o=parcel(t,b.x,b.z,(Math.round(b.r/(pi/2))+spin13)*pi/2);
- let [w,d]=dims(b),[u,v]=dims(o);
- o.x+=dx[i]*(w+u)/4;o.z+=dz[i]*(d+v)/4;
- let why=Math.abs(o.x)+u/2>120||Math.abs(o.z)+v/2>119?'Outside':Math.abs(o.z-90)<4+v/2?'Main road':Math.abs(o.x)<37+u/2&&Math.abs(o.z)<56+v/2?'Pitch':S.buildings.some(c=>overlaps(o,c)||tierClash(o,c)||tierClash(c,o))?'Occupied':transport(t)&&!findLink(o).length?'No road':'';
- return {o,why,cost:D[t].cost}
-}
-function drawWing13(){
- const el=$('wingBox');if(!el||parent13!==selected||!wing13)return;
- el.innerHTML='<p>'+D[wing13].info+' · '+money(D[wing13].cost)+'</p>'+btn('Rotate extension ↻','spin13=(spin13+1)%4;drawWing13()')+'<div class="tabs">'+['North','East','South','West'].map((label,i)=>{
- let {why,cost}=wingPlan13(i);return btn(label+(why?' · '+why:''),'buildWing13('+i+')',false,!!why||cost>S.cash)
- }).join('')+'</div>';
- el.querySelectorAll('.tabs button').forEach((button,i)=>{
- button.onmouseenter=button.onfocus=()=>{clearWing13();let {o,why}=wingPlan13(i);if(why)return;wingMesh13=model(o);scene.add(wingMesh13)};
- button.onmouseleave=button.onblur=clearWing13
- })
-}
-function buildWing13(i){
- let {o,why,cost}=wingPlan13(i);if(why||cost>S.cash)return;
- remember();S.cash-=cost;S.buildings.push(o);rebuild();update();notify(D[o.type].label+' connected · '+money(cost))
-}
+function wingPick13(t){if(kits15[t])drawRoom15(t,selected);else quickBuild(t)}
+
 function mods(b){if(b.type==='parking')return {premium:['Valet lane & check-in booth','+80 travellers',1680]};if(b.type==='bus')return {extra:['Covered interchange','Second route · +240 passengers',1950],premium:['Express ticket machines','+80 passengers',1260]};if(groups.Landscape.includes(b.type))return {};if(b.type==='toilet')return {premium:['Accessible suite','+450 supporters',840]};let d=D[b.type],detail=({dome:['+1 training and double hire','+35% pitch hire'],medical:['+1 recovery unit','+1 recovery unit'],lodge:['+1 prospect potential','+1 prospect potential'],light:['+1 lighting point','+1 lighting point'],gate:['+450 admissions','+200 admissions'],burger:['+380 servings','+£0.35 per food sale · 3 boosts max'],bar:['+420 servings','+£0.35 per food sale · 3 boosts max'],shop:['+480 customers','+£0.40 per sale · 3 boosts max'],lounge:['+40 guests','+£3 per guest · 3 boosts max'],hotel:['+£80 daily and 70 places','+£45 daily'],parking:['+180 travellers','+80 travellers'],bus:['+240 travellers','+80 travellers'],coachpark:['+120 travellers','+80 travellers'],plaza:['+60 arrivals','+30 arrivals'],astro:['Double pitch hire','+35% hire'],academy:['+0.2 development per day','+0.4 development per day'],office:['+£45 daily · first four','+£25 daily · first four'],training:['+1 training strength · cap 4','+0.5 training strength · cap 4'],changing:['+0.5 preparation · cap 2','+0.25 preparation · cap 2'],gym:['+£190 daily','+£45 daily']})[b.type]||[];return stand(b.type)?extras:line(b.type)||b.type==='staffgate'||b.type==='board'?{}:{extra:[d.extra,detail[0]||'',Math.round(d.cost*.65)],premium:[d.premium,detail[1]||'',Math.round(d.cost*.42)]}}
 function applyMod(k){if(!selected)return;let b=selected,price=mods(b)[k][2];if(b.addons.includes(k)||S.cash<price)return;remember();b.addons.push(k);S.cash-=price;rebuild();update()}
 function sell(){remember();S.cash+=refund(selected);S.buildings.splice(S.buildings.indexOf(selected),1);rebuild();openPanel('')}
 function moveBuilding(){tab='';equip(selected.type,selected);update()}
-function choose(t){equip(t);update()}
+function choose(t){if(kits15[t])return drawRoom15(t);equip(t);update()}
 let eraseMode=false;
 function demolition(p){
 let b=at(p.x,p.z,level),n=at(p.x+dx[p.i],p.z+dz[p.i],level),edge=b?.edges[p.i]||n?.edges[(p.i+2)%4];
@@ -4102,7 +4457,7 @@ let travel=cat==='Access',names={Stands:'Stands',Fans:'Supporters',Football:'Tea
 let html=workHeader()+(travel?'<div class="traffic"><div class="k">Matchday travel</div><b>'+stats.motorFans+' by car · '+stats.transit+' transit places</b><div id="flow"></div><small>'+(stats.bottleneck>.03?'Shared exit backed up. Add a separate junction or bus stop.':'Aqua nodes join the main road. Red nodes need a link. Gold rings mark parking approaches.')+'</small></div>':'');
 if(travel&&line(tool))html+='<div class="sub"><div class="k">Route shape</div><div class="tabs">'+['auto','straight','xz','zx'].map((k,i)=>btn(['Auto','Straight','X first','Z first'][i],"roadMode('"+k+"')",roadStyle===k)).join('')+btn('Chain','chain=!chain;update()',chain)+'</div><small>Drag or pick two nodes. Right-click ends a run. Shift-drag pans.</small></div>';
 if(cat==='Stands')html+=bayChooser();
-html+='<div class="parts">'+groups[cat].map(t=>{let d=D[t];return btn(mini7(t)+d.label+'<span class="price">'+money(stand(t)?termCost(t,variant):d.cost)+' · '+(stand(t)?baySize({type:t,variant,addons:[]})+' fans':line(t)?d.w+' m':d.w+' × '+d.d+' m')+'</span>',"choose('"+t+"')",tool===t)}).join('')+'</div>';
+html+='<div class="parts">'+groups[cat].map(t=>{let d=D[t];if(kits15[t])return btn('Draw '+d.label+'<span class="price">£140 / tile + fittings</span>',"choose('"+t+"')");return btn(mini7(t)+d.label+'<span class="price">'+money(stand(t)?termCost(t,variant):d.cost)+' · '+(stand(t)?baySize({type:t,variant,addons:[]})+' fans':line(t)?d.w+' m':d.w+' × '+d.d+' m')+'</span>',"choose('"+t+"')",tool===t)}).join('')+'</div>';
 if(cat==='Football')html+='<h3>Build your own campus</h3><small>Lay at least four floor tiles per room and connect a public entrance or staff door. Separate each space with walls and doors.</small><div class="tabs">'+['scholar','fitness','clinic','analysis','residence','changing'].map(k=>btn(zones[k][0],"campusRoom('"+k+"')")).join('')+'</div>';
 let detail=tool?stand(tool)?'Aim along a pitch edge to snap. Select a built bay to customise it.':D[tool].info+(transport(tool)?'. Build flush to the road or lay a path in a one-square gap for a zebra crossing.':''):travel?'Build a road from the public highway to a gold ring. Bus stops cut car demand.':'Choose a design, then place it on the map. Select an existing building for upgrades.';
 return html+'<div class="sub">'+detail+'</div>'}
@@ -4156,6 +4511,7 @@ const plates=new Map(),railPositions=new Map();
 let studioCamera,studioRenderer,plateQueue=[],platePending=false;
 function sampleObject(mode,k,it){
  if(mode==='build'){
+  if(kits15[k]){let [zone,id]=kits15[k];viewFloor=0;return roomModel({...parcel('room',-501,-501),floor:0,kind:zone,catalog:zone,item:id,edges:['wall','open','open','wall'],facing:0})}
   const b={...parcel(k,k==='corner'?39:0,k==='corner'?61:-63),variant};
   if(!line(k))return model(b);
   const g=new T.Group(),w=D[k].w;
@@ -4205,7 +4561,7 @@ function layoutDesk(p){
  if(p.nodeType!==1)return;
  let game=$('game'),inside=tab==='studio',building=inside||tab==='build';
  game.classList.toggle('building',building);plateQueue=[];
- if(!building){if(tab==='inspect'){upgradeDesk(p);drawWing13()}return}
+ if(!building){if(tab==='inspect')upgradeDesk(p);return}
  const bar=p.querySelector('.worktop'),rail=p.querySelector('.parts'),options=document.createElement('div'),guide=document.createElement('div');
  options.className='options';guide.className='guide';guide.hidden=true;
  bar.append(p.querySelector('.close'));bar.querySelector('.k').firstChild.remove();
@@ -4214,7 +4570,7 @@ function layoutDesk(p){
  else if(cat==='Stands'||cat==='Access'&&line(tool)){take('.sub .tabs')}
  const summary=document.createElement('span');summary.className='context';
  const info=p.querySelector('.erasehelp')||[...p.querySelectorAll('.sub')].at(-1);
- const normal=inside&&pen==='item'&&post13({type:'room',item,kind})?'Blue = staff · Gold = queue · Red = tight space · R turns · Staff hired on placement':!inside&&cat==='Stands'&&!tool?'Section depth · Pick a stand to snap it to the pitch. Select a built section to try upgrades.':info?.textContent||'';
+ const normal=plan15?instructions():inside&&pen==='item'&&post13({type:'room',item,kind})?'Blue = staff · Gold = queue · Red = tight space · R turns · Staff hired on placement':!inside&&cat==='Stands'&&!tool?'Section depth · Pick a stand to snap it to the pitch. Select a built section to try upgrades.':info?.textContent||'';
  summary.textContent=normal;summary.title=normal;options.append(summary);
  let help=document.createElement('button');help.textContent=cat==='Access'&&!inside?'Traffic & tips':'Build tips';help.onclick=()=>{guide.hidden=!guide.hidden};options.append(help);
  for(let el of [...p.children])if(el!==bar&&el!==rail)guide.append(el);
@@ -4227,7 +4583,7 @@ function layoutDesk(p){
  for(let button of rail.children){
   const [,k,,it='']=button.getAttribute('onclick').split("'");
   const key=[tab,k,it,inside&&kind,stand(k)&&variant,S.color,S.trim,S.name].join('|');
-  const desc=!inside&&post13({type:k})?D[k].info+' · Opens with 2 staff · '+money(wage13({type:k}))+'/day':inside&&k==='item'&&post13({type:'room',item:it,kind})?'Staffed · '+money(wage13({type:'room',item:it,kind}))+'/day · Blue staff · Gold queue · R turns':inside?button.textContent.replace(/£.*/,'')+' · '+normal:stand(k)?baySize({type:k,variant,addons:[]})+' supporters · Snaps to the '+(k==='corner'?'pitch corners':'touchline or goal line'):D[k].info;
+  const desc=!inside&&kits15[k]?kits15[k][2]+' · Draw a floor, then furnish it':!inside&&post13({type:k})?D[k].info+' · Opens with 2 staff · '+money(wage13({type:k}))+'/day':inside&&k==='item'&&post13({type:'room',item:it,kind})?'Staffed · '+money(wage13({type:'room',item:it,kind}))+'/day · Blue staff · Gold queue · R turns':inside?button.textContent.replace(/£.*/,'')+' · '+normal:stand(k)?baySize({type:k,variant,addons:[]})+' supporters · Snaps to the '+(k==='corner'?'pitch corners':'touchline or goal line'):D[k].info;
   button.title=desc;button.onmouseenter=button.onfocus=()=>summary.textContent=desc;
   button.onmouseleave=button.onblur=()=>summary.textContent=normal;
   if(plates.has(key))paintPlate(button,plates.get(key));else plateQueue.push({button,key,mode:tab,k,it})
@@ -4248,7 +4604,7 @@ function colourKit(){
 function photoView(){let game=$('game');if(!game.classList.contains('photo'))openPanel('');game.classList.toggle('photo')}
 // Try an edit on an isolated building record. The live mesh remains the picking target.
 var fittingPreview;
-function endFitting(){clearWing13();
+function endFitting(){
  if(!fittingPreview)return;
  const {original,copy,visible}=fittingPreview;original.visible=visible;dispose(copy);fittingPreview=null;lastShadow=-1
 }
@@ -4309,3 +4665,4 @@ requestAnimationFrame(frame);addEventListener('pagehide',save)
 
 
 </script></body></html>
+
