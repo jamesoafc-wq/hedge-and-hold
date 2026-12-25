@@ -229,6 +229,88 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
 #game #panel:not(.works) .links15 button{display:block;text-align:left;width:100%;font-size:12px;margin:3px 0}
 #game #panel:not(.works) .links15 small{color:#30485e}
 #game #panel:not(.works) .links15{background:#e2efec;padding:9px 10px;border-radius:8px;margin:8px 0}
+</style><style>
+/* Match programme • consistent shell and a single scroll owner */
+body #game{--navy:#102639;--teal:#09605e;--mint:#8cf0cf;--sun:#ffd16a;--paper16:#f7f7f0;--tray:218px}
+body #game :is(button,input,select):focus-visible{outline:3px solid #ef8f31;outline-offset:-3px}
+body #game #hud,body #game #nav,body #game #cam,body #game #levels,body #game #fixture{background:var(--navy)!important;border-radius:9px;color:#fff;box-shadow:0 3px 12px #04172938}
+body #game #hud{top:9px;left:10px;right:10px;padding:7px 10px;border-left:5px solid var(--sun);gap:7px;font-variant-numeric:tabular-nums}
+body #game #hud .divider b,body #game #fixture .k{color:var(--sun)}
+body #game #hud .lite b,body #game #levels .k{color:var(--mint)}
+body #game #hud [onclick]{cursor:pointer}
+body #game #hud button,body #game #nav button,body #game #cam button,body #game #levels button{border-radius:5px;color:#fff;background:#203c50;border:0;font-weight:650}
+body #game #hud :is(.primary,.active),body #game #nav button.active,body #game #levels .selected{background:var(--sun)!important;color:var(--navy)!important}
+body #game #nav button{font-size:13px;padding:10px 12px;background:transparent;min-height:37px}
+body #game #nav button:first-child{background:var(--teal)}
+body #game #nav button:nth-last-child(-n+2){font-size:17px;padding:4px 9px;background:#ffffff12}
+body #game #nav button:disabled{opacity:.5}
+body #game #nav button svg{color:var(--mint)}
+body #game #nav button.active svg{color:var(--navy)}
+body #game #nav{gap:2px;max-width:calc(100vw - 380px);padding:5px;bottom:9px}
+body #game #cam{right:10px;bottom:9px;gap:2px;flex-direction:row}
+body #game #cam button{padding:7px;width:32px}
+body #game :is(#hud,#nav,#levels,#cam) button:enabled:hover{background:#386579}
+body #game #fixture{top:79px;right:10px;border-top:3px solid var(--sun);padding:10px 12px;font-size:13px;max-height:calc(100dvh - 240px);overflow:auto}
+body #game #levels{top:auto;bottom:65px;right:10px;width:213px;gap:3px}
+body #game #levels button{padding:6px 4px}
+body #game #panel:not(.works){display:flex;flex-direction:column;left:10px;top:79px;bottom:68px;width:min(390px,95vw);max-height:none;overflow:hidden;padding:0;background:var(--paper16);border-radius:10px;color:#122f43;z-index:4;box-shadow:0 6px 20px #06182940}
+body #game #panel .head16{background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:12px 14px;gap:8px;flex:none}
+body #game #panel .name16{min-width:0}
+body #game #panel .over16{color:var(--mint);text-transform:uppercase;letter-spacing:.13em;font:750 10px/1.5 system-ui}
+body #game #panel .head16 h2{color:white;margin:2px 0 0;font:760 21px/1.2 system-ui;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #game #panel .head16 button.close,body #game #panel.works .worktop button.close{display:grid;place-items:center;position:static;flex:none;width:32px;height:32px;background:#315267!important;border:1px solid #ffffff4a;color:white!important;border-radius:7px;font:500 22px/1 system-ui;padding:0;margin:0}
+body #game #panel button.close:hover{background:#90342b!important}
+body #game #panel .sections16{display:flex;flex:none;gap:3px;padding:7px 9px;background:#dfebe9;border-bottom:1px solid #c0cecf;flex-wrap:wrap}
+body #game #panel:not(.works) .sections16 button{flex:1;padding:8px 5px;font:700 12px/1.2 system-ui;white-space:nowrap;border:0;background:transparent;color:#204553;border-radius:5px}
+body #game #panel .body16{overflow:auto;min-height:0;overscroll-behavior:contain;padding:13px 15px 18px;scrollbar-width:thin;scrollbar-color:#81a6a6 transparent;line-height:1.48;flex:1}
+body #game #panel .body16 :is(.option,h3){display:block;font:750 14px/1.3 system-ui;letter-spacing:0;color:#133a45;margin:17px 0 6px}
+body #game #panel .page16>h3:first-child,body #game #panel .page16>.option:first-child{margin-top:0}
+body #game #panel .body16 small{font-size:12px;line-height:1.45;margin:4px 0;color:#395566}
+body #game #panel .body16 .tabs{margin:6px 0 12px;gap:5px}
+body #game #panel .body16 .tabs button{flex:1 1 94px;line-height:1.3;padding:9px 6px}
+body #game #panel .body16 .tryNote{margin:0 0 13px;font-size:12px;padding:7px 9px;border-radius:5px}
+body #game #panel .body16 button:not(.selected):not(:disabled){background:#dce8ed;color:#16394e;border-radius:6px}
+body #game #panel .body16 button:is(.selected,:enabled:hover) :is(small,.price){color:#ffdf99!important}
+body #game #panel .body16 .sub{padding:10px;background:#e1ede9;color:#193f46;border-radius:6px}
+body #game #panel .body16 details{background:#edf1ed;border:0;border-left:3px solid #8cb8ae;padding:10px;margin:6px 0}
+body #game #panel .foot16{background:#dfebe9;padding:9px 12px;flex:none;border-top:1px solid #bfcece}
+body #game #panel .foot16 :is(p,.tabs){margin:0}
+body #game #panel:not(.works) .foot16 button{flex:1;color:white;background:var(--navy);border:0;margin:0}
+body #game #panel .foot16 p button{width:100%}
+body #game.building #nav{display:none}
+body #game.building #levels{top:79px;bottom:auto}
+body #game.building #cam{bottom:var(--tray)}
+body #game.building #tools{bottom:var(--tray);left:10px;max-width:calc(100vw - 225px);transform:none;text-align:left;border-radius:6px;border-left:4px solid var(--sun);padding:6px 10px;color:#13384a}
+body #game.building #fixture:has(.phase){top:162px;max-height:calc(100dvh - 390px)}
+body #game #panel.works{bottom:8px;left:10px;right:10px;box-shadow:0 3px 16px #04142644;background:#eef2ee;border-radius:10px;overflow:hidden;z-index:5}
+body #game #panel.works .worktop{height:45px;padding:6px 8px;background:var(--navy)!important;gap:7px;border:0}
+body #game #panel.works .worktop :is(.modes,.quick){display:flex;flex-wrap:nowrap;gap:3px;max-width:none;min-width:0;scrollbar-width:thin}
+body #game #panel.works .worktop .quick{padding-left:8px;flex:none}
+body #game #panel.works .worktop .modes button{box-shadow:none!important;background:transparent!important;font-size:13px;padding:6px 10px}
+body #game #panel.works .worktop .modes button.selected{color:#102639!important;background:var(--sun)!important}
+body #game #panel.works .worktop .modes button:not(.selected):hover{background:#2e5166!important}
+body #game #panel.works .worktop .k button,body #game #panel.works .worktop .quick button[onclick*="startDraft"]{background:#0a675f!important}
+body #game #panel.works .worktop .quick button[onclick*="revert"]{font-size:17px;padding-inline:9px}
+body #game #panel.works .options{background:#d7e7e4;color:#143d46;height:37px;padding:4px 9px;gap:7px;scrollbar-width:thin}
+body #game #panel.works .options .context{display:block;font-size:12px;color:#21434c}
+body #game #panel.works .options .tabs{flex:none}
+body #game #panel.works .options button{background:#f9fbf7;color:#17394d;border-radius:4px}
+body #game #panel.works .options button:last-child:not(.tabs *){margin-left:auto}
+body #game.building #tools button:last-child:not(:first-child){display:none}
+body #game #panel.works .parts button{background:#fffefa;border:1px solid #c3d4d2;height:106px;min-width:125px}
+body #game #panel.works .parts button:hover{border-color:#14736a;background:#e4fff4}
+body #game #panel.works :is(.guide,#finder){position:static;width:100%;max-height:none;height:116px;box-shadow:none;border-radius:0;padding:7px 12px;overscroll-behavior:contain}
+body #game #panel.works .guide h3{margin:0 0 4px;font-size:14px}
+body #game #panel.works:has(.guide:not([hidden])) .catalogRail,body #game #panel.works:has(#finder:not([hidden])) :is(.catalogRail,.options){display:none}
+body #game #panel.works #finder{height:153px;background:#d7e7e4;overflow:hidden}
+body #game #panel.works #finder input{padding:6px 9px;height:31px;width:100%;margin:0 0 4px}
+body #game #panel.works #catalogue{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:4px;max-height:100px;color:#153c4a}
+body #game #panel.works #catalogue>small{color:#183646}
+body #game #panel.works #catalogue button{margin:0;padding:5px 9px}
+body #game #panel.works #catalogue button:is(:first-child,:hover,:focus){background:#09605e;box-shadow:inset 3px 0 #ffd16a}
+@media(max-width:1190px){body #game #nav{transform:none;left:9px;max-width:calc(100vw - 198px)}body #game #nav button{padding-inline:8px}body #game #panel.works .worktop .modes button{padding-inline:6px;font-size:12px}}
+@media(max-width:995px){body #game #panel.works .worktop{height:auto;display:grid;grid-template-columns:auto 1fr auto;gap:4px}body #game #panel.works .modes{grid-row:2;grid-column:1/-1}body #game{--tray:252px}body #game #nav button svg{display:none}}
+@media(max-width:810px){body #game #panel:not(.works){top:122px;left:5px}body #game #hud{gap:3px}body #game #fixture{display:none}body #game.building #levels{top:122px}body #game #panel.works .worktop .quick{overflow:auto}body #game #nav{max-width:98vw;left:1vw}body #game:not(.building) #cam{bottom:64px}body #game #levels{bottom:111px}}
 </style></head><body>
 <div id="game" hidden><button id="exitPhoto" onclick="photoView()">Return to club</button><div id="hud" class="bar"></div><div id="nav" class="bar"></div><div id="cam" class="bar"><button onclick="yaw-=Math.PI/4" title="Rotate Q">↶</button><button onclick="yaw+=Math.PI/4" title="Rotate E">↷</button><button onclick="zoom(.8)">＋</button><button onclick="zoom(1.25)">−</button><button onclick="home()" title="Centre on ground">◎</button></div><div id="panel" hidden></div><div id="fixture" class="dark"></div><div id="tools" hidden></div></div>
 <div id="creator"><section id="sheet"><div id="brand"><h1>TURNSTILE</h1><div class="k">Football club chairman</div></div><form id="formbody"><div id="identity"><div id="preview"></div><div><h2 id="clubtitle"></h2><small id="fieldtitle"></small></div><div id="shirt"></div></div>
@@ -494,7 +576,7 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
        let p=pt(r,j*arc,y),q=pt(r,(j+1)*arc,y);
        draw(c,mix(p,q,.5),(Math.hypot(q.x-p.x,q.z-p.z)+.012)*scale,h,d,Math.atan2(p.z-q.z,q.x-p.x))
       };
-      slab(front,10,.13,rail);
+      slab(front,10,.13,finish===2?0x6a7b85:0xabaea9);
       face(front,-.12,.13,rail);
       if(tier)strip(cream,front,-.08,.13,.09);
       if(!tier||door||j<7||j>=12){
@@ -518,18 +600,22 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
        for(let i=0;i<n;i++){
         let r=start+step*i,h=height(i,j)+.11;
         panel(pt(r,a,.1),pt(r+step,a,.1),pt(r+step,a,h),pt(r,a,h),facadeTone(b,0x929fa2));
-        beam(rail,pt(r,a,h+.74),pt(r+step,a,h+.74),.071);
+        if(finish===2){
+         const u=pt(r,a,h+.365),v=pt(r+step,a,h+.365),p=mix(u,v,.5);
+         glass.box(0x92dce8,p.x,p.y,p.z,step,.73,.07,0,Math.atan2(u.z-v.z,v.x-u.x))
+        }
+        beam(finish===2?0x9cabb3:rail,pt(r,a,h+.74),pt(r+step,a,h+.74),.071);
         if(i%2===0)beam(rail,pt(r,a,h),pt(r,a,h+.74),.069)
        }
       }
       if(tier===count-1&&(viewFloor===-1||viewFloor===3)){
-       panel(pt(9.05,j*arc,4),edge(j,4),edge(j+1,4),pt(9.05,(j+1)*arc,4),0x515d68);
+       panel(pt(9.05,j*arc,4),edge(j,4),edge(j+1,4),pt(9.05,(j+1)*arc,4),b.roofTie?joinTone15(b):0x515d68);
        if(j!==9&&j!==10)face(9.05,0,4,facadeTone(b,0x899398))
       }
       const aisle=j===9||j===10;
       for(let i=0;i<n;i++){
        const r=start+i*step,end=r+step,y=height(i,j+.5),prev=height(i-1,j+.5);
-       face(r,.13,y,0xa1a9ab);slab(r,end,y,0xa1a9ab);strip(0xe3e5dc,r,y-.022,.045,.048);
+       const deck=finish===2?0x6a7b85:0xabaea9;face(r,.13,y,deck);slab(r,end,y,deck);strip(0xe3e5dc,r,y-.022,.045,.048);
        if(aisle){slab(r,r+step*.46,(y+prev)/2+.01,0xffca46);continue}
        let ring=r+step*.605,len=Math.hypot((8+offset+ring)*Math.sin(a),(4+offset+ring)*Math.cos(a))*arc;
        let cols=Math.max(1,Math.round(len/(comfort===2?.72:.632)));
@@ -561,7 +647,7 @@ body:has(#game.building) #toast{bottom:auto;top:90px;z-index:9}
       }
       if(j%2===0)draw(finish===2?0x1a2e38:iron,pt(front+.045,j*arc,.61),.058,.98,.1,0);
       if(!aisle){face(start+depth,.13,height(n-1,j+.5)+.7,rail);strip(trim,start+depth,height(n-1,j+.5)+.7,.07,.1)}
-      if(b.finish){strip(b.finish===2?0x8fcbd6:main,.16,.49,.73,.075);strip(trim,.16,.89,.087,.12)}
+
       if(!tier&&b.addons.includes('boxes')&&(j<7||j>12)){
         strip(rail,8.08,3.71,.49,1.9);strip(0x5896a5,7.12,3.57,.68,.09);strip(trim,7.11,3.93,.07,.14)
       }
@@ -2806,7 +2892,7 @@ const kits15={toilet:['toilet','wc','Fit cubicles or accessible WCs'],burger:['c
 let plan15=null;
 function pitch15(b){return b&&['training','astro','dome'].includes(b.type)}
 function pitchName15(b){return D[b.type].label+' '+(S.buildings.filter(q=>q.type===b.type).indexOf(b)+1)+' · '+b.x+', '+b.z}
-function drawRoom15(type,parent){
+function drawRoom15(type,parent){roomTab16=Object.keys(roomGroups16).find(k=>groups[k].includes(type))||'Fans';
  level=0;openStudio(kits15[type][0]);brush('shell');
  plan15={type,parent:pitch15(parent)?parent:null};
  update();prepareRoom();notify('Drag the walls of your '+D[type].label.toLowerCase()+' · Door included')
@@ -3437,7 +3523,7 @@ let kind='concourse',pen='floor',item='',corner=null,level=0,paintRot=0,roomCurs
 const floors=document.createElement('div');floors.id='levels';floors.className='bar';document.getElementById('game').append(floors);
 function btn(text,act,on=false,off=false){return '<button class="'+(on?'selected':'')+'" onclick="'+act+'" '+(off?'disabled':'')+'>'+text+'</button>'}
 function renderLevels(){floors.innerHTML='<span class="k">'+(viewFloor===-1?'Exterior':viewFloor===3?'Roof removed':['Ground floor','First floor','Second floor'][level])+'</span>'+['Roof','Open','G','1','2'].map((s,i)=>btn(s,'floorView('+[-1,3,0,1,2][i]+')',viewFloor===[-1,3,0,1,2][i])).join('')}
-function floorView(f){cancelStroke();viewFloor=f;if(f>=0&&f<=2){level=f;if(level&&pen==='playerPortal')pen='portal'}else if(tab==='studio'){tab='';equip('')}corner=null;roomCursor='';clearGhost();renderLevels();rebuild();update();if(tab==='studio')prepareRoom()}
+function floorView(f){if(plan15&&f>0&&f<=2){notify('Room plans start on G. Use Structure for upper floors.');return}cancelStroke();viewFloor=f;if(f>=0&&f<=2){level=f;if(level&&pen==='playerPortal')pen='portal'}else if(tab==='studio'){tab='';equip('')}corner=null;roomCursor='';clearGhost();renderLevels();rebuild();update();if(tab==='studio')prepareRoom()}
 
 let drawer='Structure',stroke=null;
 const specs={
@@ -3454,8 +3540,9 @@ function prepareRoom(){tunnelGuides();grid.visible=true;grid.position.y=4*level+
 function turnItem(){paintRot=(paintRot+1)%4;roomPreview(true)}
 function instructions(){if(plan15)return 'Drag '+D[plan15.type].label+' · £140 per tile · '+kits15[plan15.type][2];if(pen==='erase')return 'Edge for wall · centre for item or floor';return pen==='playerPortal'?'Choose a player tunnel at the rear of a stand':pen==='portal'?level?'Click the edge against the upper tier':'Choose a supporter tunnel at the rear of a stand': pen==='look'?'Inspect a space or choose a fitting':pen==='item'?'Click a free floor tile':pen==='stairs'?'Put stairs below the upper landing':edgePen(pen)?'Drag along floor edges':'Drag across the grid'}
 function studioPanel(){
-let tabs=Object.keys(specs).concat('Fittings'),hot=k=>btn(spec[k][0]+'<span class="price">'+(k==='portal'&&!level?money(1800):k==='floor'?money(90+40*level):k==='shell'?money(140+40*level):spec[k][1]?money(spec[k][1]):'Free')+'</span>',"brush('"+k+"')",pen===k);
-let head=workHeader()+'<small>2 m grid · '+['Ground','First','Second'][level]+' floor · Drag with middle mouse to pan</small><div class="tabs strips">'+tabs.map(d=>btn(d,"drawerSet('"+d+"')",drawer===d)).join('')+'</div>';
+if(plan15)return workHeader()+'<div class="sub">Drag on clear ground to lay the walls, floor and door. Add the suggested fitting, then select your room to manage its connections.</div><div class="parts">'+groups[roomTab16].map(t=>btn('Draw '+D[t].label+'<span class="price">£140 / tile + fittings</span>',"drawRoom15('"+t+"',plan15.parent)",t===plan15.type)).join('')+'</div>';
+let tabs=Object.keys(specs),hot=k=>btn(spec[k][0]+'<span class="price">'+(k==='portal'&&!level?money(1800):k==='floor'?money(90+40*level):k==='shell'?money(140+40*level):spec[k][1]?money(spec[k][1]):'Free')+'</span>',"brush('"+k+"')",pen===k);
+let head=workHeader()+'<small>2 m grid · '+['Ground','First','Second'][level]+' floor · Drag with middle mouse to pan</small><div class="tabs strips">'+tabs.map(d=>btn(({Structure:'Floors & walls',Entry:'Turnstiles',Finish:'Surfaces'})[d]||d,"drawerSet('"+d+"')",drawer===d)).join('')+'</div>';
 let help={Structure:'Drag out a floor, then draw walls along its edges. Enclosed floor includes walls and a door. Add furniture to define the room.',Glazing:'Drag along a floor edge to replace a run of walls. Glazing divides spaces and blocks movement.',Entry:'Draw on an outer ground-floor edge. Fans pass through here directly. For an indoor checkpoint use a door and a scanner under Fittings. Capacity per segment is 160, 220 or 320.',Finish:'Drag to finish several tiles. Use Roof to see your exterior.'}
 if(drawer!=='Fittings')return head+'<div class="sub">'+help[drawer]+'</div><div class="parts">'+Object.keys(specs[drawer]).filter(k=>!['remove','open'].includes(k)&&(!level||k!=='playerPortal')).map(hot).join('')+'</div>'+ (drawer==='Structure'?'<h3>Stand access</h3><small>On G, choose Tier access for fans or Player tunnel for the team. Click a ring behind the stand. Click another ring to move it for free. Build a floor up to the tunnel to link it.</small><small>Place stairs on G, build a floor above them on 1 and extend it to the stand. Check for an automatic doorway or use Tier access on the highlighted edge. Repeat on 2. The outdoor stairs disappear when an indoor route is ready.</small>'+accessSummary():'')+'<p>'+btn('Browse fittings',"drawerSet(\'Fittings\')")+'</p>';
 return head+rooms7()+'<div class="sub">'+(signatures[kind]?'★ defines a '+zones[kind][0].toLowerCase()+' space. ':'Open areas default to concourse. ')+zones[kind][1]+'</div><div class="parts">'+furnishings[kind].map(([k,n,c])=>btn((signatures[kind]?.split(' ').includes(k)?'★ ':'')+n+'<span class="price">'+money(c)+'</span>',"brush('item','"+k+"')",pen==='item'&&item===k)).join('')+'</div><small>Doors, walls and windows separate rooms. A mix of fittings gives the space its dominant use. Stairs, plants and benches are shared.</small>'}
@@ -3735,7 +3822,7 @@ function roomDecor15(b){
  return btn(spec[k][0]+' · '+(n?money(c):'Fitted'),"coat15('"+k+"')",!n,!n||c>S.cash)
  }).join('')+'</div>').join('')+'</details>'
 }
-function roomInspect(b){return '<h2>'+label15(b)+'</h2>'+roomDecor15(b)+partner15(b)+assignment15(b)+links15(b)+roomKit13(b)+(b.campus?'<small>'+zones[b.kind][1]+(b.area<4?' Extend to at least four tiles.':'')+'</small>':'')+'<p>'+['Ground','First','Second'][b.floor]+' floor · '+b.area*4+' m² · '+(live.has(b)?'Accessible':'Needs a route or stairs')+'</p><p>'+(furnishings[b.catalog||b.kind]?.find(a=>a[0]===b.item)?.[1]||'Empty tile')+'</p>'+btn('Edit fittings',"level="+b.floor+";openStudio('"+(b.catalog||b.kind)+"');drawerSet('Fittings')")}
+function roomInspect(b){return '<h2>'+label15(b)+'</h2>'+'<div data-pane="Finishes">'+roomDecor15(b)+'</div><div data-pane="Links">'+assignment15(b)+links15(b)+'</div><div data-pane="Commercial">'+partner15(b)+'</div>'+roomKit13(b)+(b.campus?'<small>'+zones[b.kind][1]+(b.area<4?' Extend to at least four tiles.':'')+'</small>':'')+'<p>'+['Ground','First','Second'][b.floor]+' floor · '+b.area*4+' m² · '+(live.has(b)?'Accessible':'Needs a route or stairs')+'</p><p>'+(furnishings[b.catalog||b.kind]?.find(a=>a[0]===b.item)?.[1]||'Empty tile')+'</p>'+btn('Edit fittings',"level="+b.floor+";openStudio('"+(b.catalog||b.kind)+"');drawerSet('Fittings')")}
 function toggleAccess(){selected.forceOutside=!selected.forceOutside;rebuild();update()}
 function accessSummary(b){
 let bays=b?[b]:S.buildings.filter(t=>stand(t.type)),n=0,links=0,ready=0;
@@ -3938,7 +4025,7 @@ if(has('roof')){
  }
  if(choices.length)customise+='<b class="option">Extend canopy</b><div class="tabs">'+choices.join('')+'</div><small>Fits the same design across linked bays. Match tier heights for a level roofline.</small>';
 }
-let spec=matchSpec(b);return '<h2>'+escapeHTML(b.standName||D[b.type].label)+'</h2>'+designPanel(b)+(spec?option('matchBay',1,'Match neighbouring stand',spec.price,false,spec.blocked)+'<small>Copy depth, seating, finish and roof from the largest adjoining straight bay. Adds missing tiers.</small>':'')+'<div class="sub">'+baySize(b)+' places · '+tiers+' tier'+(tiers===1?'':'s')+' · '+(b.variant||'standard')+'</div><div class="tabs">'+['compact','standard','deep'].map((v,i)=>option('variant',v,['Small','Regular','Deep'][i],Math.max(0,termCost(b.type,v)-termCost(b.type,b.variant)),(b.variant||'standard')===v,v==='compact'&&(b.tunnel!=null||b.playerTunnel!=null)&&tiers===1)).join('')+'</div><div class="tabs">'+['upper','third','boxes','sign'].map((t,i)=>option(t,1,['Second tier · +'+(baySize({...b,addons:['upper']})-baySize({...b,addons:[]})),'Third tier · +'+(baySize({...b,addons:['upper','third']})-baySize({...b,addons:['upper']})),'Boxes · 25 guests','Sponsor · £225 / game'][i],[7600,11900,5200,3300][i],has(t),t==='third'&&!has('upper')||!b.stacked&&(i===0&&bayConflict(b,1)||i===1&&bayConflict(b,2)))).join('')+'</div><b class="option">Roof profile</b><div class="tabs">'+['flat','arch','sail','wing','wave'].map((v,i)=>option('roofStyle',v,['Flat','Arched','Sail','Butterfly','Wave'][i],(has('roof')?400:2400)+i*350,has('roof')&&roofKind(b)===v)).join('')+(has('roof')?option('removeRoof',0,'Remove',0,false):'')+'</div>'+customise+'<small>'+(b.stacked?'Legacy vertical deck':(!has('upper')&&bayConflict(b,1)||has('upper')&&!has('third')&&bayConflict(b,2))?'Clear the upper floor behind this bay for a deeper deck.':'Each tier steps back 2 m. Rooms below replace support columns.')+'</small>'+['comfort','finish'].map((k,j)=>'<b class="option">'+(j?'Finish & barriers':b.type==='terrace'?'Terrace comfort':'Seat comfort')+'</b><div class="tabs">'+(j?['Steel','Club colours','Glass']:['Basic','Comfort','Luxury']).map((n,i)=>option(k,i,n,Math.max(0,i-(b[k]||0))*(j?1000:1250),(b[k]||0)===i)).join('')+'</div>').join('')+'<small>Comfort adds 0.6% appeal per grade. Finish adds 0.4%. Boxes sell up to 25 hospitality places per home game.</small>'+accessSummary(b)+'<small>'+(canTunnel?'Fit tier access or a player tunnel in Interiors on G.':'Tunnels require regular depth or a second tier.')+'</small>'+'<div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>'}
+let spec=matchSpec(b);return '<h2>'+escapeHTML(b.standName||D[b.type].label)+'</h2>'+designPanel(b)+(spec?option('matchBay',1,'Match neighbouring stand',spec.price,false,spec.blocked)+'<small>Copy depth, seating, finish and roof from the largest adjoining straight bay. Adds missing tiers.</small>':'')+'<div class="sub">'+baySize(b)+' places · '+tiers+' tier'+(tiers===1?'':'s')+' · '+(b.variant||'standard')+'</div><div class="tabs">'+['compact','standard','deep'].map((v,i)=>option('variant',v,['Small','Regular','Deep'][i],Math.max(0,termCost(b.type,v)-termCost(b.type,b.variant)),(b.variant||'standard')===v,v==='compact'&&(b.tunnel!=null||b.playerTunnel!=null)&&tiers===1)).join('')+'</div><div class="tabs">'+['upper','third','boxes','sign'].map((t,i)=>option(t,1,['Second tier · +'+(baySize({...b,addons:['upper']})-baySize({...b,addons:[]})),'Third tier · +'+(baySize({...b,addons:['upper','third']})-baySize({...b,addons:['upper']})),'Boxes · 25 guests','Sponsor · £225 / game'][i],[7600,11900,5200,3300][i],has(t),t==='third'&&!has('upper')||!b.stacked&&(i===0&&bayConflict(b,1)||i===1&&bayConflict(b,2)))).join('')+'</div><b class="option">Roof profile</b><div class="tabs">'+['flat','arch','sail','wing','wave'].map((v,i)=>option('roofStyle',v,['Flat','Arched','Sail','Butterfly','Wave'][i],(has('roof')?400:2400)+i*350,has('roof')&&roofKind(b)===v)).join('')+(has('roof')?option('removeRoof',0,'Remove',0,false):'')+'</div>'+customise+'<small data-pane="Structure">'+(b.stacked?'Legacy vertical deck':(!has('upper')&&bayConflict(b,1)||has('upper')&&!has('third')&&bayConflict(b,2))?'Clear the upper floor behind this bay for a deeper deck.':'Each tier steps back 2 m. Rooms below replace support columns.')+'</small>'+['comfort','finish'].map((k,j)=>'<b class="option">'+(j?'Finish & barriers':b.type==='terrace'?'Terrace comfort':'Seat comfort')+'</b><div class="tabs">'+(j?['Steel','Club colours','Glass']:['Basic','Comfort','Luxury']).map((n,i)=>option(k,i,n,Math.max(0,i-(b[k]||0))*(j?1000:1250),(b[k]||0)===i)).join('')+'</div>').join('')+'<small>Comfort adds 0.6% appeal per grade. Finish adds 0.4%. Boxes sell up to 25 hospitality places per home game.</small>'+'<b data-pane="Access">Entrances & stairs</b>'+accessSummary(b)+'<small>'+(canTunnel?'Open Build → Structure on G to fit a tier entrance or player tunnel.':'Tunnels require regular depth or a second tier.')+'</small>'+'<div data-pane="Structure" class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove +'+money(refund(b)),'sell()')+'</div>'}
 function behindStand(){let b=selected;cx=b.type==='corner'?Math.sign(b.x)*49:b.x-11*Math.sin(b.r);cz=b.type==='corner'?Math.sign(b.z)*69:b.z-11*Math.cos(b.r);span=40;tilt=1.18;level=0;openStudio('concourse')}
 function refund(b){return Math.floor(.6*(stand(b.type)?termCost(b.type,b.variant):D[b.type].cost))}
 function entranceModel(b){let g=new THREE.Group();function part(w,h,d,x,y,z,c){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));o.position.set(x,y,z);o.castShadow=true;g.add(o)}
@@ -4017,15 +4104,18 @@ function menuGlyph(k){
 let matches6=[];
 function toggleFinder(){
  let f=$('finder');f.hidden=!f.hidden;
- if(!f.hidden){$('panel').scrollTop=0;$('catalogSearch').focus();filterTools($('catalogSearch').value)}
+ $('panel').querySelector('.guide').hidden=true;
+ $('panel').querySelector('.k button').textContent=f.hidden?'Search  /':'× Search';
+ $('panel').querySelector('.options > button:last-child')?.classList.toggle('selected',false);if(!f.hidden){$('panel').scrollTop=0;$('catalogSearch').focus();filterTools($('catalogSearch').value)}
 }
 function filterTools(q){
  let list=[],words=q.trim().toLowerCase().split(/\s+/),push=(label,group,cost,go)=>{
- let hay=(label+' '+group).toLowerCase();if(words.every(w=>hay.includes(w)))list.push({label,group,cost,go})};
- for(let [k,rows] of Object.entries(groups))for(let t of rows)push(kits15[t]?'Draw '+D[t].label+' (per tile)':D[t].label,k==='Access'?'Transport':k,kits15[t]?140:stand(t)?termCost(t,variant):D[t].cost,()=>{switchBuild(k);choose(t)});
- for(let [k,rows] of Object.entries(specs))for(let [t,[n,c]] of Object.entries(rows))if(!['open','remove'].includes(t))push(n,'Interiors · '+k,t==='portal'&&!level?1800:c+((t==='floor'||t==='shell')?level*40:0),()=>{if(t==='playerPortal'||k==='Entry')level=0;openStudio();drawer=k;brush(t)});
- for(let [k,rows] of Object.entries(furnishings))for(let [t,n,c] of rows)push(n,zones[k][0],c,()=>{openStudio(k);drawer='Fittings';brush('item',t)});
- matches6=list;
+ let hay=(label+' '+group).toLowerCase();for(const [term,syn] of Object.entries({toilet:'wc bathroom loo',turnstile:'gate entry',food:'pie kiosk',astro:'pitch',stairs:'steps staircase',glazing:'window',tier:'tunnel',parking:'car park',restaurant:'dining',changing:'locker'}))if(hay.includes(term))hay+=' '+syn;let raw=label.toLowerCase(),tokens=hay.split(/[^a-z0-9]+/);
+ if(words.every(w=>tokens.some(t=>t.startsWith(w))||w.length>3&&hay.includes(w)))list.push({label,group,cost,go,rank:raw===q.trim().toLowerCase()?0:raw.startsWith(words[0])?1:words.every(w=>raw.includes(w))?2:3})};
+ for(let [k,rows] of Object.entries(groups))for(let t of rows)push(kits15[t]?'Draw '+D[t].label+' (per tile)':D[t].label,roomGroups16[k]?'Rooms · '+roomGroups16[k]:k==='Access'?'Transport':k,kits15[t]?140:stand(t)?termCost(t,variant):D[t].cost,()=>{switchBuild(k);choose(t)});
+ for(let [k,rows] of Object.entries(specs))for(let [t,[n,c]] of Object.entries(rows))if(!['open','remove'].includes(t))push(n,'Structure · '+k,t==='portal'&&!level?1800:c+((t==='floor'||t==='shell')?level*40:0),()=>{if(t==='playerPortal'||k==='Entry')level=0;openStudio();drawer=k;brush(t)});
+ for(let [k,rows] of Object.entries(furnishings))for(let [t,n,c] of rows)push(n,'Fittings · '+zones[k][0],c,()=>{openStudio(k);drawer='Fittings';brush('item',t)});
+ matches6=list.sort((a,b)=>a.rank-b.rank);
  $('catalogue').innerHTML=list.map(({label,group,cost},i)=>'<button onclick="matches6['+i+'].go()"><span>'+label+'<small>'+group+'</small></span><b>'+money(cost)+'</b></button>').join('')||'<small>No matches. Try a different name.</small>';
  $('catalogue').scrollTop=0
 }
@@ -4366,11 +4456,11 @@ canvas.onpointerup=e=>{let was=down;down=null;if(!was)return;mouse=[e.clientX,e.
 if(was.road&&was.drag&&anchor&&line(tool)){clickAt(...mouse);return}if(!was.drag&&!was.middle){if(was.right){if(anchor){anchor=null;preview(true)}else openPanel('')}else if(tab!=='studio')clickAt(...mouse)}}
 canvas.onpointercancel=()=>{if(down?.road)anchor=down.roadAnchor;down=null;cancelStroke()};canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
 function pan(x,z,u,v){cx=clamp(x+u*Math.cos(angle)+v*Math.sin(angle)/Math.sin(tilt),-125,125);cz=clamp(z-u*Math.sin(angle)+v*Math.cos(angle)/Math.sin(tilt),-125,125)}
-onkeydown=e=>{if(demo||['INPUT','SELECT'].includes(e.target.tagName))return;let k=e.key.toLowerCase();if($('game').classList.contains('photo')&&k==='escape'){photoView();return}if(e.ctrlKey||e.metaKey){if(['z','y'].includes(k)){e.preventDefault();revert(e.shiftKey||k==='y')}return}
+onkeydown=e=>{if(demo)return;if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)){if(e.key==='Escape'){e.target.blur();openPanel('')}return}let k=e.key.toLowerCase();if($('game').classList.contains('photo')&&k==='escape'){photoView();return}if(e.ctrlKey||e.metaKey){if(['z','y'].includes(k)){e.preventDefault();revert(e.shiftKey||k==='y')}return}
 keys[k]=1;if(e.repeat)return;
 if(k==='i')openStudio();if(k==='t')switchBuild('Access');if(k==='g')openPanel('ground');if(k==='/'&&!e.altKey){e.preventDefault();if(!['studio','build'].includes(tab))openPanel('build');toggleFinder()}
 if(k==='f'&&tab==='inspect'){cx=selected.x;cz=selected.z;span=42}if(k==='c'&&tab==='inspect')copyType();
-if(k==='['||k===']')floorView(clamp(level+(k==='['?-1:1),0,2));if(k==='escape'){if(stroke)cancelStroke();else openPanel('')}if(k==='r'){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:lastSpeed)}if(k==='home')home();if(k==='b')openPanel('build')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null;stroke=null;hint='';roomCursor=''}
+if(k==='['||k===']')floorView(clamp(level+(k==='['?-1:1),0,2));if(k==='escape'){if($('finder')?.hidden===false){toggleFinder();return}if($('panel').querySelector?.('.guide')?.hidden===false){$('panel').querySelector('.options > button:last-child').click();return}if(stroke)cancelStroke();else if(plan15)switchBuild(roomTab16);else openPanel('')}if(k==='r'){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:lastSpeed)}if(k==='home')home();if(k==='b')openPanel(tab==='build'||tab==='studio'?'':'build');if(k==='?'&&!draft)openPanel('club','Help')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null;stroke=null;hint='';roomCursor=''}
 const extras={roof:['Canopy','Shelter boosts demand',2400],upper:['Upper tier','75% more capacity',7600],boxes:['Executive boxes','25 hospitality places',5200],sign:['Sponsor fascia','£225 per home fixture',3300]};
 const clubSites=['medical','lodge','toilet','burger','bar','shop','lounge','hotel','academy','office','gym','changing'];
 function schemeRate(b){if(b.type==="room")return deal15(b)?.rate||0;return Math.round(D[b.type].cost/320)}
@@ -4420,7 +4510,7 @@ $('tip').textContent=b?b.type==='room'?'Switch to Interiors to edit this tile':'
 function eraseOutside(x,y){mouse=[x,y];hint=null;erasePreview();let b=hint;if(!b)return;if(b.type==='room'){level=b.floor;openStudio();brush('erase');return}remember();S.cash+=refund(b);S.buildings.splice(S.buildings.indexOf(b),1);rebuild();update();hint=null;erasePreview()}
 function startErase(){if(tab==='studio')brush('erase');else{equip('');eraseMode=true;$('tools').hidden=false;$('tools').innerHTML='<span id="tip">Select what to remove</span>'+btn('Done',"openPanel('')");update()}}
 function selectWork(){if(tab==='studio')brush('look');else choose('')}
-function switchBuild(k){cat=k;openPanel('build')}
+function switchBuild(k){if(roomGroups16[k])roomTab16=k;cat=k;openPanel('build')}
 function roadMode(k){roadStyle=k;hint='';update();preview(true)}
 function mini7(t){
  const marks={corner:'M4 26Q5 5 35 4V13Q16 13 15 31ZM8 27Q10 10 35 8M15 31V35L4 30V26M15 35Q19 18 35 18V13',
@@ -4442,16 +4532,35 @@ function mini7(t){
  let key=({staffgate:'gate',coachpark:'parking',shop:'burger',bar:'burger',hotel:'office',academy:'office',astro:'training'})[t]||t;
  return '<svg class="sketch" viewBox="0 0 44 36" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" d="'+(marks[key]||(/corner/i.test(t)?marks.corner:'M4 26V15L21 5L39 13V24L22 33ZM4 15L22 23L39 13M22 23V33M8 27V20L14 23V30M26 24L35 19'))+'"/></svg>'
 }
+
+// Separate complete room plans from pitches and individual items.
+const roomGroups16={Fans:'Supporters',Catering:'Food & drink',Football:'Team & staff',Community:'Leisure & stays',Entry:'Admissions'};
+Object.assign(groups,{
+ Fans:['toilet','shop','lounge'],Catering:['burger','bar','drawrestaurant','drawkitchen'],
+ Football:['changing','medical','academy','office','drawanalysis'],Community:['gym','hotel','lodge'],
+ Entry:['drawsecurity','drawentry'],Pitches:['training','astro','dome'],
+ Access:['road','path','parking','coachpark','bus','plaza']
+});
+let roomTab16='Fans';
 function modes7(inside){
- return Object.keys(groups).concat('Interiors').map((k,i)=>btn('<i>0'+(i+1)+'</i>'+(k==='Access'?'Transport':k==='Fans'?'Fan services':k),k==='Interiors'?'openStudio()':"switchBuild('"+k+"')",inside?k==='Interiors':cat===k)).join('')
+ const page=inside?plan15?'Rooms':drawer==='Fittings'?'Furnish':'Structure':roomGroups16[cat]?'Rooms':cat;
+ return Object.entries({Stands:'Stadium',Rooms:'Rooms',Structure:'Structure',Furnish:'Fittings',Pitches:'Pitches',Access:'Transport',Landscape:'Outdoors'}).map(([k,label])=>btn(label,k==='Rooms'?'switchBuild(roomTab16)':k==='Structure'?'openStudio()':k==='Furnish'?'campusRoom(kind)':"switchBuild('"+k+"')",page===k)).join('')
+}
+function row16(options,inside){
+ if(!inside&&roomGroups16[cat]||inside&&plan15){
+  const bar=el16('div','tabs');bar.innerHTML=Object.entries(roomGroups16).map(([k,label])=>btn(label,"switchBuild('"+k+"')",k===roomTab16)).join('');options.append(bar)
+ }else if(inside) {
+  if(drawer==='Fittings')options.append($('panel').querySelector('.rooms7'));
+  else options.append($('panel').querySelector('.strips'))
+ }
 }
 function campusRoom(k){openStudio(k);drawerSet('Fittings')}
 function rooms7(){
- return '<label class="rooms7">Room kit<select onchange="zoneSelect(this.value)">'+Object.entries(zones).map(([k,[n]])=>'<option value="'+k+'" '+(kind===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+ return '<label class="rooms7">Fittings for<select onchange="zoneSelect(this.value)">'+Object.entries(zones).map(([k,[n]])=>'<option value="'+k+'" '+(kind===k?'selected':'')+'>'+n+'</option>').join('')+'</select></label>'
 }
 function workHeader(){
 let inside=tab==='studio',erasing=inside?pen==='erase':eraseMode;
-return '<div class="worktop"><div class="k">Site plan<button onclick="toggleFinder()">⌕ Search all</button></div><div id="finder" hidden><input autocomplete="off" id="catalogSearch" type="search" placeholder="Search buildings, rooms and fittings" aria-label="Find a tool" onkeydown="if(event.key===&quot;Escape&quot;){event.stopPropagation();toggleFinder()}" oninput="filterTools(this.value)"><div id="catalogue"></div></div><div class="modes">'+modes7(inside)+'</div><div class="quick">'+btn('↖ Select','selectWork()',inside?pen==='look':!tool&&!erasing)+btn('◇ Remove','startErase()',erasing)+btn('↶ Undo','revert()',false,!undo.length)+btn('↷ Redo','revert(true)',false,!redo.length)+'</div></div>'+(erasing?'<div class="erasehelp">'+(inside?'Point at an edge for walls and doors. The centre removes furniture first, then empty flooring.':'Click a structure or route tile to reclaim 60%. Select an interior to edit its floor.')+'</div>':'')}
+return '<div class="worktop"><div class="k">Site plan<button onclick="toggleFinder()">Search  /</button></div><div id="finder" hidden><input autocomplete="off" id="catalogSearch" type="search" placeholder="Search all tools, rooms and furniture · Enter to choose the first match" aria-label="Find a tool" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();matches6[0]?.go()}else if(event.key===&quot;Escape&quot;){event.stopPropagation();toggleFinder()}" oninput="filterTools(this.value)"><div id="catalogue"></div></div><div class="modes">'+modes7(inside)+'</div><div class="quick">'+(draft?'':btn('Plan works','startDraft()'))+btn('Select','selectWork()',inside?pen==='look':!tool&&!erasing)+btn('Remove','startErase()',erasing)+btn('↶','revert()',false,!undo.length)+btn('↷','revert(true)',false,!redo.length)+'</div></div>'+(erasing?'<div class="erasehelp">'+(inside?'Point at an edge for walls and doors. The centre removes furniture first, then empty flooring.':'Click a structure or route tile to reclaim 60%. Select an interior to edit its floor.')+'</div>':'')}
 function buildPanel(){
 let travel=cat==='Access',names={Stands:'Stands',Fans:'Supporters',Football:'Team',Community:'Community'};
 let html=workHeader()+(travel?'<div class="traffic"><div class="k">Matchday travel</div><b>'+stats.motorFans+' by car · '+stats.transit+' transit places</b><div id="flow"></div><small>'+(stats.bottleneck>.03?'Shared exit backed up. Add a separate junction or bus stop.':'Aqua nodes join the main road. Red nodes need a link. Gold rings mark parking approaches.')+'</small></div>':'');
@@ -4480,9 +4589,11 @@ let m=stats,goal=Math.min(m.demand,m.capacity);
 return '<h2>'+escapeHTML(S.ground)+'</h2><details><summary>Pitch & dugouts</summary>'+pitchPanel()+'</details><small>Next home forecast</small><h3>'+m.attendance+' expected · '+m.capacity+' places</h3><small>'+m.demand+' interested · '+m.lights+' lighting points · '+m.linked+' linked Astro pitches</small>'+
 [['Turnstiles',m.gates,goal,'gate'],['Travel',m.transport,goal,'bus'],['Toilets',m.toilets,m.attendance,'toilet'],['Food & drink',m.food,m.crowd.buyers,'burger']].map(([label,n,target,t])=>'<div class="row"><div style="flex:1">'+label+'<small>'+n+' / '+target+' supporters</small><div style="background:#dce4db;border-radius:3px;overflow:hidden"><div style="height:5px;background:'+(n>=target?'#32966f':'#dd9046')+';width:'+Math.min(100,100*n/Math.max(1,target))+'%"></div></div></div>'+btn('+ '+D[t].label,"quickBuild('"+t+"')")+'</div>').join('') +supportBreakdown(m.crowd)+'<h3>Ground inspection</h3>'+(m.issues.map(s=>'<p>'+escapeHTML(s)+'</p>').join('')||'Ready for the next crowd.')}
 function chooseGraphics(k){graphics=k;renderer.setPixelRatio(Math.min(devicePixelRatio,k==='Detail'?2:k==='Balanced'?1.5:1));resize();lastShadow=-1;try{localStorage.setItem('ts-graphics',k)}catch{}update()}
-function menu(){return '<h2>'+escapeHTML(S.name)+'</h2><p>'+escapeHTML(S.ground)+' · Season '+S.season+'</p>'+btn('View ground without HUD','photoView()')+colourKit()+'<h3>Graphics</h3><div class="tabs">'+['Economy','Balanced','Detail'].map(k=>btn(k,"chooseGraphics('"+k+"')",graphics===k)).join('')+'</div><small>Economy reduces resolution and shadow updates. Detail favours sharpness.</small><h3>Shortcuts</h3><small>/ Find a tool · T Transport · I Interiors · G Ground checks · [ ] Floors · F Focus selection · Ctrl Z / Y Undo and redo</small><h3>Getting started</h3><p>Try two terraces along the pitch, turnstiles, toilets and a food kiosk. Put a car park beside the grey public road. Check Ground to see what still needs work.</p><p>League shows the rules for promotion. Hire staff in Squad and set ticket prices in Finance.</p><h3>Controls</h3><p>Drag or WASD to pan. Wheel to zoom. Right drag to orbit and tilt. Q / E rotate the view. R rotates a building. Space pauses time. Esc returns to selection.</p><small>Progress saves in this browser. One club per browser profile. Undo covers works until the next day or fixture. Open Interiors to drag floors and walls. Fittings determine how each space is used. Use G, 1 and 2 for cutaways.</small><p><button onclick="backToMenu()">Save and exit</button></p>'}
+function menu(){return '<h2>'+escapeHTML(S.name)+'</h2><p>'+escapeHTML(S.ground)+' · Season '+S.season+'</p>'+btn('View ground without HUD','photoView()')+colourKit()+'<h3>Graphics</h3><div class="tabs">'+['Economy','Balanced','Detail'].map(k=>btn(k,"chooseGraphics('"+k+"')",graphics===k)).join('')+'</div><small>Economy reduces resolution and shadow updates. Detail favours sharpness.</small><h3>Shortcuts</h3><small>/ Find a tool · T Transport · I Structure · ? Help · B Build · G Ground checks · [ ] Floors · F Focus selection · Ctrl Z / Y Undo and redo</small><h3>Getting started</h3><p>Start in Build → Stadium. Snap two terraces to the pitch and add turnstiles. In Rooms draw toilets and a kiosk. Use Fittings for cubicles and pie counters. Select a furnished space to assign nearby services in Links. Put a car park beside the grey public road. Check Ground to see what still needs work.</p><p>League contains the table, promotion rules and results. Hire staff in Squad and set ticket prices in Finance.</p><h3>Controls</h3><p>Drag or WASD to pan. Wheel to zoom. Right drag to orbit and tilt. Q / E rotate the view. R rotates a building. Space pauses time. Esc returns to selection.</p><small>Progress saves in this browser. One club per browser profile. Undo covers works until the next day or fixture. Open Build → Structure to drag floors and walls. Fittings determine how each space is used. Use G, 1 and 2 for cutaways.</small><p><button onclick="backToMenu()">Save and exit</button></p>'}
 function backToMenu(){save();location.reload()}
-function openPanel(k){if(draft&&!['','build','studio','inspect'].includes(k))return notify('Finish the current plan first');if(k==='studio')return openStudio();stroke=null;corner=null;tab=k;equip('');if(k==='team')undo=[],redo=[];update();$('panel').scrollTop=0}
+function openPanel(k,section){if(draft&&!['','build','studio','inspect'].includes(k))return notify('Finish the current plan first');if(k==='studio')return openStudio();stroke=null;corner=null;tab=k;equip('');if(k==='team')undo=[],redo=[];
+ if(section)desk16={tab:k,obj:null,key:section,offsets:{}};
+ update();$('panel').scrollTop=0}
 function pauseGame(){speed=0}
 function play(n){if(draft)return;if(n)lastSpeed=n;speed=n;update()}
 function nextEvent(m){
@@ -4505,7 +4616,7 @@ function timeline(m){
 function hud(){showFlow();
 let m=stats,clock=new Date(Math.floor(S.hour*60)*60000).toISOString().slice(11,16);
 $('hud').innerHTML='<div id="crest" onclick="openPanel(\'club\')">'+crest()+'</div><div><b id="clubname">'+escapeHTML(S.name)+'</b><small>'+m.league+'</small></div><div title="Open finance" onclick="openPanel(&quot;money&quot;)" class="divider"><b>'+money(S.cash)+'</b><small>'+money(m.income)+' / day</small></div><div title="Open ground checks" onclick="openPanel(&quot;ground&quot;)" class="divider lite"><b>'+m.capacity.toLocaleString()+'</b><small>Capacity</small></div><div style="flex:1"></div><div><b>Day '+S.day+' · '+clock+'</b><small>'+(speed?'Running':'Paused')+'</small></div>'+[0,1,4,12].map(n=>'<button class="'+(n===speed?'active':'')+'" onclick="play('+n+')">'+(n?n+'×':'Ⅱ')+'</button>').join('')+'<button class="primary" onclick="skip()">'+(nextEvent(m)[0]+' →')+'</button>';
-$('fixture').innerHTML=m.departing&&S.report?'<div class="k">Full time · '+S.report.goals.join(' – ')+'</div><b>'+escapeHTML(S.report.name)+'</b><small>'+S.report.visitors+' attended · '+money(S.report.total)+' earned</small>':S.match?'<div class="k">'+(S.match.home?'Home':'Away')+' · '+S.match.minute+'′</div><h2 style="margin:8px 0">'+S.match.goals.join(' – ')+'</h2>v '+escapeHTML(S.match.name)+'<small>'+ (S.match.home?S.match.visitors+' attending':'Away fixture')+'</small>':'<div class="k">Next home game</div><b>'+m.next+'</b><small>'+m.attendance+' expected · '+Math.round(m.traffic*100)+'% travel shortfall</small><button style="width:100%;margin-top:10px" onclick="openPanel(\'ground\')">Ground checks · '+m.issues.length+'</button>'; $('fixture').innerHTML+=timeline(m)}
+$('fixture').innerHTML=m.departing&&S.report?'<div class="k">Full time · '+S.report.goals.join(' – ')+'</div><b>'+escapeHTML(S.report.name)+'</b><small>'+S.report.visitors+' attended · '+money(S.report.total)+' earned</small>':S.match?'<div class="k">'+(S.match.home?'Home':'Away')+' · '+S.match.minute+'′</div><h2 style="margin:8px 0">'+S.match.goals.join(' – ')+'</h2>v '+escapeHTML(S.match.name)+'<small>'+ (S.match.home?S.match.visitors+' attending':'Away fixture')+'</small>':'<div class="k">Next home game</div><b>'+m.next+'</b><small>'+m.attendance+' expected · '+Math.round(m.traffic*100)+'% travel shortfall</small><button style="width:100%;margin-top:10px" onclick="openPanel(\'ground\',\'Checks\')">Ground checks · '+m.issues.length+'</button>'; $('fixture').innerHTML+=timeline(m)}
 // Render catalogue plates on demand, using the same geometry as construction.
 const plates=new Map(),railPositions=new Map();
 let studioCamera,studioRenderer,plateQueue=[],platePending=false;
@@ -4561,36 +4672,49 @@ function layoutDesk(p){
  if(p.nodeType!==1)return;
  let game=$('game'),inside=tab==='studio',building=inside||tab==='build';
  game.classList.toggle('building',building);plateQueue=[];
- if(!building){if(tab==='inspect')upgradeDesk(p);return}
+ if(!building){if(tab==='inspect')upgradeDesk(p);if(tab)dock16(p);else desk16={};return}
+ desk16={};
  const bar=p.querySelector('.worktop'),rail=p.querySelector('.parts'),options=document.createElement('div'),guide=document.createElement('div');
  options.className='options';guide.className='guide';guide.hidden=true;
- bar.append(p.querySelector('.close'));bar.querySelector('.k').firstChild.remove();
+ bar.append(p.querySelector('.close'));
+ bar.querySelector('.close').title='Finish building · Esc';
+ for(let e of bar.querySelectorAll('.quick button'))e.title=({'↶':'Undo · Ctrl Z','↷':'Redo · Ctrl Y','Plan works':'Pause and try changes before paying','Remove':'Remove a building or edit an interior tile','Select':'Inspect an existing object'})[e.textContent]||'';
+ bar.querySelector('.k').firstChild.remove();
  const take=s=>{let el=p.querySelector(s);if(el)options.append(el)};
- if(inside){take('.strips');take('.rooms7')}
- else if(cat==='Stands'||cat==='Access'&&line(tool)){take('.sub .tabs')}
+ row16(options,inside);
+ if(!inside&&(cat==='Stands'||cat==='Access'&&line(tool))){options.append(el16('strong','',cat==='Stands'?'Depth':'Route'));take('.sub .tabs')}
+ if(inside&&(plan15||drawer==='Fittings'))p.querySelector('.strips')?.remove();
+ for(let node of [bar.querySelector('.modes'),options]){
+  node.onwheel=e=>{if(node.scrollWidth>node.clientWidth&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();node.scrollLeft+=e.deltaY}};
+ }
  const summary=document.createElement('span');summary.className='context';
  const info=p.querySelector('.erasehelp')||[...p.querySelectorAll('.sub')].at(-1);
- const normal=plan15?instructions():inside&&pen==='item'&&post13({type:'room',item,kind})?'Blue = staff · Gold = queue · Red = tight space · R turns · Staff hired on placement':!inside&&cat==='Stands'&&!tool?'Section depth · Pick a stand to snap it to the pitch. Select a built section to try upgrades.':info?.textContent||'';
+ const normal=p.querySelector('.erasehelp')?.textContent||(plan15?instructions():inside&&drawer!=='Fittings'?instructions()+' · '+['Ground','First','Second'][level]+' floor':!inside&&roomGroups16[cat]?'Draw an enclosed room, then add fittings to open it. Select a room to link services.':inside&&pen==='item'&&post13({type:'room',item,kind})?'Blue = staff · Gold = queue · Red = tight space · R turns · Staff hired on placement':!inside&&cat==='Stands'&&!tool?'Section depth · Pick a stand to snap it to the pitch. Select a built section to try upgrades.':info?.textContent||'');
  summary.textContent=normal;summary.title=normal;options.append(summary);
- let help=document.createElement('button');help.textContent=cat==='Access'&&!inside?'Traffic & tips':'Build tips';help.onclick=()=>{guide.hidden=!guide.hidden};options.append(help);
+ let help=document.createElement('button');help.textContent=cat==='Access'&&!inside?'Traffic & tips':'Build tips';help.onclick=()=>{guide.hidden=!guide.hidden;help.classList.toggle('selected',!guide.hidden)};options.append(help);
  for(let el of [...p.children])if(el!==bar&&el!==rail)guide.append(el);
- p.append(guide,options);
+ guide.prepend(el16('h3','','How to build'));
+ p.append(options,guide);p.append(p.querySelector('#finder'));
  const stack=document.createElement('div');stack.className='catalogRail';p.append(stack);
  function arrow(side){const b=document.createElement('button');b.textContent=side<0?'‹':'›';b.title=side<0?'Previous designs':'More designs';b.onclick=()=>rail.scrollBy({left:side*rail.clientWidth*.75,behavior:'smooth'});stack.append(b)}
  arrow(-1);stack.append(rail);arrow(1);
- const section=inside?drawer+(drawer==='Fittings'?kind:''):cat;
+ const section=plan15?roomTab16:inside?drawer+(drawer==='Fittings'?kind:''):cat;
  rail.dataset.section=section;
  for(let button of rail.children){
   const [,k,,it='']=button.getAttribute('onclick').split("'");
-  const key=[tab,k,it,inside&&kind,stand(k)&&variant,S.color,S.trim,S.name].join('|');
-  const desc=!inside&&kits15[k]?kits15[k][2]+' · Draw a floor, then furnish it':!inside&&post13({type:k})?D[k].info+' · Opens with 2 staff · '+money(wage13({type:k}))+'/day':inside&&k==='item'&&post13({type:'room',item:it,kind})?'Staffed · '+money(wage13({type:'room',item:it,kind}))+'/day · Blue staff · Gold queue · R turns':inside?button.textContent.replace(/£.*/,'')+' · '+normal:stand(k)?baySize({type:k,variant,addons:[]})+' supporters · Snaps to the '+(k==='corner'?'pitch corners':'touchline or goal line'):D[k].info;
+  const mode=plan15?'build':tab,key=[mode,k,it,mode==='studio'&&kind,stand(k)&&variant,S.color,S.trim,S.name].join('|');
+  const desc=kits15[k]?kits15[k][2]+' · Draw a floor, then furnish it':!inside&&post13({type:k})?D[k].info+' · Opens with 2 staff · '+money(wage13({type:k}))+'/day':inside&&k==='item'&&post13({type:'room',item:it,kind})?'Staffed · '+money(wage13({type:'room',item:it,kind}))+'/day · Blue staff · Gold queue · R turns':inside?button.textContent.replace(/£.*/,'')+' · '+normal:stand(k)?baySize({type:k,variant,addons:[]})+' supporters · Snaps to the '+(k==='corner'?'pitch corners':'touchline or goal line'):D[k].info;
   button.title=desc;button.onmouseenter=button.onfocus=()=>summary.textContent=desc;
   button.onmouseleave=button.onblur=()=>summary.textContent=normal;
-  if(plates.has(key))paintPlate(button,plates.get(key));else plateQueue.push({button,key,mode:tab,k,it})
+  if(plates.has(key))paintPlate(button,plates.get(key));else plateQueue.push({button,key,mode,k,it})
  }
  if(!platePending&&plateQueue.length){platePending=true;requestAnimationFrame(loadPlate)}
  rail.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();e.stopPropagation();rail.scrollLeft+=e.deltaY}};
  rail.scrollLeft=railPositions.get(section)||0;
+ for(let row of [bar.querySelector('.modes'),options]){
+  let a=row.querySelector('.selected');
+  if(a&&row.scrollWidth>row.clientWidth)row.scrollLeft+=a.getBoundingClientRect().left-row.getBoundingClientRect().left-12
+ }
  const selectedCard=rail.querySelector('.selected');if(selectedCard){let a=selectedCard.getBoundingClientRect(),b=rail.getBoundingClientRect();if(a.left<b.left||a.right>b.right)rail.scrollLeft+=a.left-b.left-(b.width-a.width)/2}
  for(let a of stack.querySelectorAll(':scope > button'))a.hidden=rail.scrollWidth<=stack.clientWidth;
 }
@@ -4634,9 +4758,93 @@ function upgradeDesk(p){
  if(count){let note=document.createElement('div');note.className='tryNote';note.textContent='Hover to preview on the ground · Click to apply';p.querySelector('h2')?.after(note)}
 }
 
-function update(){if(demo)return;stats=simStats();hud();planningBar();$('nav').innerHTML=Object.entries(titles).filter(([k])=>!draft||['build','studio'].includes(k)).map(([k,v])=>'<button class="'+(tab===k?'active':'')+'" onclick="openPanel(tab===\''+k+'\'?\'\':\''+k+'\')">'+menuGlyph(k)+v+'</button>').join('')+(tab==='studio'||tab==='build'?'':'<button onclick="revert()" title="Undo build">↶ Undo</button>');
-if(!draft&&(tab==='build'||tab==='studio'))$('nav').innerHTML+='<button style="color:#ffc452" onclick="startDraft()">Plan works</button>';
-let panel=$('panel'),y=panel.scrollTop;keepRail(panel);panel.classList.toggle('works',tab==='studio'||tab==='build');panel.hidden=!tab;if(tab){panel.innerHTML='<button aria-label="Close panel" class="close" onclick="openPanel(\'\')">×</button>'+({build:buildPanel,studio:studioPanel,roster:staff13,ground:()=>groundInfo()+roomSummary(),club:menu,inspect:()=>inspector()+'<div class="tabs">'+btn('Place another · C','copyType()')+btn('Focus · F','cx=selected.x;cz=selected.z;span=42')+'</div><small>Place another uses the base design and orientation. Upgrades are separate.</small>'}[tab]||(()=>simPanel(tab)))();panel.scrollTop=y;showFlow()}layoutDesk(panel);save()}
+
+// One active workspace. Keep the heading, navigation and close control outside its scroll area.
+let desk16={};
+function nav16(){
+ let dest={build:'Build',ground:'Ground',roster:'Staff',team:'Squad',league:'League',money:'Finance',club:'Club'};
+ let current=tab==='report'?'league':tab==='studio'?'build':tab;
+ $('nav').innerHTML=Object.entries(dest).filter(([k])=>!draft||k==='build').map(([k,v])=>btn(menuGlyph(k)+v,current===k?"openPanel('')":"openPanel('"+k+"')",current===k)).join('')+
+ btn('↶','revert()',false,!undo.length)+btn('↷','revert(true)',false,!redo.length);
+ let n=$('nav');if(n.nodeType===1){
+ n.querySelector('.selected')?.classList.add('active');
+ n.lastChild.title='Redo construction · Ctrl Y';n.lastChild.previousSibling.title='Undo construction · Ctrl Z'
+ }
+}
+function el16(tag,cls,label){
+ const e=document.createElement(tag);e.className=cls;if(label!=null)e.textContent=label;return e
+}
+function dock16(p){
+ const b=tab==='inspect'?selected:null, bay=b&&stand(b.type);
+ const same=desk16.tab===tab&&desk16.obj===b;
+ if(!same)desk16={tab,obj:b,offsets:{}};
+ const close=p.querySelector('.close'),title=p.querySelector('h2')||el16('h2','',titles[tab]||'Selection');
+ const header=el16('header','head16'),name=el16('div','name16');
+ name.append(el16('div','over16',b?b.type==='room'?'Interior design':bay?'Stand designer':'Selected facility':tab==='report'?'Match reports':titles[tab]),title);
+ close.title='Close · Esc';header.append(name,close);
+ const tabs=el16('div','sections16'),body=el16('div','body16');let pages=new Map();
+ const labels={ground:'Forecast',team:'Team',money:'Tickets',club:'Club',league:'Table',report:'Results',roster:'Staff'};
+ let root=labels[tab]||(bay?'Structure':'Overview'),key=root;
+ const add=(k,e)=>{if(!pages.has(k))pages.set(k,el16('div','page16'));pages.get(k).append(e)};
+ let sticky=el16('div','foot16');
+ const map={ground:{'Ticket allocation':'Tickets','Peak wait estimates':'Queues','Ground inspection':'Checks','Inside the ground':'Rooms'},team:{Staff:'Coaches','Training campus':'Training',Recruitment:'Recruit',Academy:'Academy','Starting XI':'Line-up'},money:{'Daily income':'Income','Ground funding':'Funding','Naming rights':'Sponsors'},club:{Graphics:'Display',Shortcuts:'Help'},league:{Form:'Form'},roster:{'Service rota':'Rota'}};
+ const tryNote=p.querySelector('.tryNote');
+ if(tryNote)tryNote.remove();
+ for(let e of [...p.childNodes]){
+  const t=e.textContent.trim();
+  if(e.nodeType!==1&&!t)continue;
+  if(e.nodeType===1){
+   if(e.classList.contains('footActions16')){sticky.append(e);continue}
+   if(tab==='club'&&e.querySelector('[onclick*="backToMenu"]')){sticky.append(e);continue}
+   if(tab==='ground'&&e.tagName==='DETAILS'){add('Pitch',e);e.open=true;continue}
+   if(b&&!bay&&b.type!=='room'){
+    if(e.tagName==='H3')key=({'Extend the site':'Extend','Assign existing rooms':'Links','Refit on site':'Upgrades','Exterior':'Design','Commercial partner':'Design'})[t]||key;
+    if(e.querySelector('[onclick*="moveBuilding"]'))key=root
+   }
+   if(e.tagName==='H3')key=map[tab]?.[t]||(tab==='league'&&t.startsWith('Up to ')?'Promotion':key);
+   if(bay){
+    if(e.id==='identityTools'){add('Identity',e);e.open=true;continue}
+    if(e.classList.contains('option'))key=/weave|comfort|barriers/i.test(t)?'Seating':'Roof';
+    if(e.dataset.pane)key=e.dataset.pane;
+    if(e.querySelector('[onclick*="identityTools"]'))e.querySelector('[onclick*="identityTools"]').remove();
+   }
+   if(b?.type==='room'&&e.dataset.pane){if(t){add(e.dataset.pane,e);for(let d of e.querySelectorAll("details"))d.open=true}continue}
+  }
+  add(key,e)
+ }
+ if(bay&&pages.has('Access')){
+   const actions=el16('div','tabs');
+   actions.innerHTML=btn('Build behind stand','behindStand()')+btn('Place fan access',"level=0;behindStand();brush('portal')")+btn('Add stairs',"level=0;behindStand();brush('stairs')");
+   pages.get('Access').append(actions)
+ }
+ if(tryNote)body.append(tryNote);
+ function switchTo(k){
+  endFitting();if(desk16.key)desk16.offsets[desk16.key]=body.scrollTop;
+  desk16.key=k;
+  for(let [id,node] of pages)node.hidden=id!==k;
+  for(let button of tabs.children){button.classList.toggle('selected',button.textContent===k);button.setAttribute('aria-pressed',button.textContent===k)}
+  body.scrollTop=desk16.offsets[k]||0
+ }
+ if(pages.has(root)){const initial=pages.get(root);pages=new Map([[root,initial],...pages])}
+ if(tab==='league'||tab==='report'){
+  const other=tab==='league'?'report':'league';
+  const button=el16('button','',other==='report'?'Results':'League table');button.style.order=other==='report'?1:0;
+  button.onclick=()=>openPanel(other);tabs.append(button)
+ }
+ for(let [id,node] of pages){
+  const button=el16('button','',id);button.onclick=()=>switchTo(id);
+  tabs.append(button);body.append(node)
+ }
+ p.replaceChildren(header);
+ if(tabs.children.length>1)p.append(tabs);
+ p.append(body);if(sticky.children.length)p.append(sticky);
+ const active=pages.has(desk16.key)?desk16.key:pages.has(root)?root:pages.keys().next().value;
+ desk16.key=null;switchTo(active);
+ body.onscroll=()=>{if(desk16.tab===tab&&body.isConnected)desk16.offsets[desk16.key]=body.scrollTop}
+}
+
+function update(){if(demo)return;stats=simStats();hud();planningBar();nav16();
+let panel=$('panel'),y=panel.scrollTop;keepRail(panel);panel.classList.toggle('works',tab==='studio'||tab==='build');panel.hidden=!tab;if(tab){panel.innerHTML='<button aria-label="Close panel" class="close" onclick="openPanel(\'\')">×</button>'+({build:buildPanel,studio:studioPanel,roster:staff13,ground:()=>groundInfo()+roomSummary(),club:menu,inspect:()=>inspector()+'<div class="tabs footActions16">'+btn('Copy base · C','copyType()')+btn('Focus · F','cx=selected.x;cz=selected.z;span=42')+btn('Build · B',"openPanel('build')")+'</div>'}[tab]||(()=>simPanel(tab)))();panel.scrollTop=y;showFlow()}layoutDesk(panel);save()}
 let saved;try{saved=JSON.parse(localStorage.getItem(saveKey))}catch{}
 function launch(resume){if(resume){S=saved;migratePlan();if(!S.raked){for(let b of S.buildings)if(stand(b.type)&&b.addons.includes('upper'))b.stacked=true}if(!S.walkGrid)for(let b of S.buildings)if(b.type==='path')b.legacy=true}else{S.buildings=[];initSim();S.planVersion=3}S.raked=true;S.walkGrid=2;try{chooseGraphics(localStorage.getItem('ts-graphics')||'Balanced')}catch{}demo=false;speed=1;$('creator').hidden=true;$('game').hidden=false;$('preview').innerHTML='';dispose(pitch);pitch=pitchModel();scene.add(pitch);home();rebuild();openPanel(resume?'':'club')}
 if(saved){$('resume').hidden=false;$('resume').textContent='Continue '+saved.name+' · Day '+saved.day;$('resume').onclick=()=>launch(true)}
