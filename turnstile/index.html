@@ -3269,37 +3269,69 @@ const sky=new T.HemisphereLight(0xfffaf2,0x88949e,.91),sun=new T.DirectionalLigh
 sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-163,right:163,top:163,bottom:-163,near:1,far:580});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0002;sun.shadow.normalBias=.12;scene.add(sky,sun);scene.background=new T.Color(0xaad2d3);scene.fog=new T.Fog(0xc0dbdb,490,750);
 let seed=340,rand=()=>((seed=seed*16807%2147483647)/2147483647),cube=new T.BoxGeometry(),dummy=new T.Object3D(),items=new Map(),ico=new T.DodecahedronGeometry(1),pine=new T.ConeGeometry(1,1,7);
 function tile(c,x,y,z,w,h,d,g=cube,a=0){if(!items.has(g))items.set(g,[]);items.get(g).push([c,x,y,z,w,h,d,a])}
-function flush(){for(let [g,arr] of items){let o=new T.InstancedMesh(g,new T.MeshLambertMaterial({flatShading:true}),arr.length);arr.forEach(([c,x,y,z,w,h,d,a],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.y=a;dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color(c))});o.castShadow=o.receiveShadow=true;scene.add(o)}items.clear()}
+function flush(){for(let [g,arr] of items){let o=new T.InstancedMesh(g,g===litPane?cottageLight:new T.MeshLambertMaterial({flatShading:true}),arr.length);arr.forEach(([c,x,y,z,w,h,d,a],i)=>{dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.y=a;dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color(c))});o.castShadow=o.receiveShadow=true;scene.add(o)}items.clear()}
 function tree(x,z){let h=4+rand()*7;tile(0x735339,x,h*.23,z,.65,h*.45,.65);if(rand()<.35){for(let j=0;j<2;j++)tile(j?0x3f8553:0x28644c,x,h*(.5+j*.28),z,h*(.31-j*.08),h*.74,h*(.31-j*.08),pine)}else {for(let s of [-1,1])tile(s===1?0x50854c:0x397356,x+h*.18*s,h*.56,z+h*.1*s,h*.23,h*.28,h*.24,ico,s);tile([0x74a341,0x589047,0x488655,0x9db344][Math.floor(rand()*4)],x,h*.68,z,h*.36,h*.46,h*.35,ico,rand()*5)}}
 tile(0x8cb679,0,-1,0,950,2,950);
 for(let i=0;i<3600;i++){let x=rand()*560-280,z=rand()*500-250;if(Math.abs(x)<36&&Math.abs(z)<54)continue;tile(i%2?0x89b175:0x92ba7b,x,.001,z,rand()*6+.5,.008,rand()*5+.4);if(i%4===0)for(let j=0;j<4;j++)tile(j===1?0xf5df85:0x83ab50,x+rand()*2,.075,z+rand(),.18,.16,.16)}
 for(let x=-425;x<426;x+=50)for(let z=-400;z<426;z+=50)if(Math.abs(x)>170||Math.abs(z)>170){tile([0x94b852,0xcee076,0xd8bf6d,0x96bb60][Math.floor(rand()*4)],x,.01,z,49,.02,49);for(let j=0;j<12;j++)tree(x+rand()*48-24,z+22)}
-for(let i=0;i<450;i++){let x=rand()*352-176,z=rand()*340-170;if((Math.abs(x)>126||Math.abs(z)>125)&&Math.abs(z-90)>10)tree(x,z)}
+for(let i=0;i<450;i++){let x=rand()*352-176,z=rand()*340-170;if((Math.abs(x)>126||Math.abs(z)>125)&&Math.abs(z-90)>10&&(z<123||z>156))tree(x,z)}
 
-  // Northern mill town. Keep all scenery beyond the perimeter hedge.
-  tile(0xbaa88d,0,.05,129,345,.08,6);
-  tile(0x787f80,0,.105,129,345,.055,4.38);
-  const slates=[0x4e616a,0x6f6662,0xa8503b,0x50616a],masonry=[0xd08c65,0xbc714f,0xeace9d,0xf3deb6,0xab6249];
-  for(let i=0;i<42;i++){
-    let x=i*8-164,z=138+Math.floor(i/4)%3,slate=slates[(i>>2)%4],h=(i>>2)%2?6.3:5.8;
-    tile(masonry[(i>>1)%5],x,h/2,z,7.48,h,8);
-    for(let j=0;j<4;j++)tile(slate,x,h+.34+j*.652,z,7.84-j*1.95,.7,8.54);
-    tile(0x9f5949,x+2,h+1.38,z+1.87,1,3.3,1);
-    tile(0x753f34,x+2,h+3.12,z+1.87,.59,.54,.59);
-    tile(0xe6d6b6,x,.07,(z-4+132)/2,1.34,.061,z-4-132);
-    tile(i%2?0x33455d:0x396757,x,1.2,z-4,1.17,2.38,.13);
-    tile(0xf0e7cd,x,2.45,z-4.22,1.62,.16,.63);
-    for(let j of [-2.31,2.31])for(let y of [1.62,4.27]){
-      tile(i%5?0x476373:0xe5b772,x+j,y,z-4,1.2,1.47,.14);
-      tile(0xf9e5be,x+j,y-.77,z-4,1.42,.15,.33)
-    }
-    if(i%4!==3)tile(0x609048,x+2.32,.46,132.45,3.69,.96,.83);
-    if(i%4===0)tree(x-2,126.4);
-    if(i%6===2){
-      tile([0xc75939,0x3a586a,0xf2e5ca][(i>>1)%3],x,.56,130.33,3.87,.78,1.66);
-      tile(0x395062,x,1.23,130.33,2.11,.65,1.51)
-    }
-  }
+  // Terraces and semi-detached houses beyond the south boundary.
+const litPane=cube.clone(), cottageLight=new T.MeshLambertMaterial({color:0x587988,emissive:0xffaf56,emissiveIntensity:0});
+{
+ const outline=new T.Shape();outline.moveTo(-.5,0);outline.lineTo(.5,0);outline.lineTo(0,1);outline.closePath();
+ const gable=new T.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateY(Math.PI/2);
+ const slope=.54,angle=Math.atan(slope),roofA=cube.clone().rotateX(angle),roofB=cube.clone().rotateX(-angle);
+ const trim=0xf5edda,iron=0x293945,stone=0xc6b8a0;
+ tile(0xbab6aa,0,.05,129,345,.1,7);
+ tile(0x686f77,0,.105,129,345,.055,4.5);
+ for(let k=0;k<10;k++){
+   let centre=(k-4.5)*34,semi=k%3===1,w=semi?7.35:7.96,h=5.75+(k%3)*.22,z=139+(k%2)*.84;
+   const slate=[0x394958,0x535863,0x795143,0x465463][k%4],brick=[0xb66549,0xb87a53,0x9e5443,0xc58863,0xa75943][k%5];
+   for(let j=0;j<4;j++){
+     const i=k*4+j,x=centre+(j-1.5)*w+(semi?(j<2?-1:1):0),s=j%2?1:-1,front=z-4,door=s*2.12,paint=[0x1b5750,0x7f3335,0x355979,0xd6a243,0x466466,0x323646][(i*7+k)%6],wall=semi&&k!==1?0xe2d3b8:brick;
+     const B=(c,u,y,t,...p)=>tile(c,x+u,y,front+t,...p);
+     B(wall,0,h/2,4,w,h,8);B(iron,0,.24,4,w,.42,8.08);
+     B(wall,0,h,4,w,2.16,8,gable);
+     for(let dir of [-1,1]){
+       B(slate,0,h+1.05,4+2.1*dir,w+.02,.16,4.79,dir>0?roofA:roofB);
+       B(iron,0,h-.08,4+dir*4.16,w,.19,.16);
+     }
+     B(0x79665b,0,h+2.24,4,w,.16,.24);
+     if(j%2===0){
+       B(brick,w/2,h+2,4,1.05,2.3,1.1);B(stone,w/2,h+3.12,4,1.23,.17,1.28);
+       for(let d of [-.28,.28])B(0xa4593e,w/2+d,h+3.48,4,.31,.59,.38)
+     }
+     function sash(u,y,t,width,dir=-1){
+       B(trim,u,y,t,width+.18,1.65,.15);
+       B((i+Math.floor(y)+Math.round(u))%3?0xffffff:0x456276,u,y,t+dir*.084,width,1.46,.052,(i+Math.floor(y)+Math.round(u))%3?litPane:cube);
+       B(trim,u,y+.29,t+dir*.12,width,.072,.045);B(trim,u,y,t+dir*.12,.067,1.5,.045);
+       B(stone,u,y-.84,t+dir*.08,width+.34,.13,.32)
+     }
+     let bay=semi||k%3===0;
+     if(bay){B(wall,-s*1.04,1.3,-.39,3.32,2.6,.82);B(slate,-s*1.04,2.66,-.46,3.56,.22,1.12)}
+     sash(-s*1.04,1.58,bay?-.82:0,2.34);sash(-s*1.04,4.34,0,1.92);sash(door,4.34,0,1.13);
+     for(let side of [-1,1])sash(side*1.9,4.22,8,1.5,1);
+     sash(-1.9,1.55,8,1.5,1);B(paint,1.9,1.1,8,1.24,2.24,.21);
+     B(trim,door,1.26,0,1.39,2.51,.25);B(paint,door,1.16,-.14,1.1,2.2,.13);B(iron,door,1.8,-.215,.67,.52,.05);B(0xeec582,door,1,-.23,.44,.09,.04);
+     B(slate,door,2.56,-.25,1.72,.17,.82);B(stone,door,.15,-.34,1.53,.28,.68);
+     let l=front-132.46;
+     B(0x7b9f58,0,.05,-l/2,w,.12,l);B(0xd8caba,door,.12,-l/2,1.4,.06,l);
+     B(brick,-s*.98,.41,-l+.17,4.57,.78,.29);B(stone,-s*.98,.84,-l+.17,4.64,.1,.36);
+     for(let u of [-1.8,-.94,-.08,.78])B(i%2?0x467246:0x628046,u-s*.94,.91,-l+.69,.62,.56,.48,ico);
+     if(i%3===1)for(let u of [-.75,0,.75])B(i%2?0xf2d68b:0xe58c96,u-s,.89,bay?-1.07:-.26,.26,.21,.23,ico);
+     B(0x6b8a50,0,.05,11,w,.12,6);B(0x926847,-w/2,.74,11,.09,1.45,6);B(0x805d41,0,.74,14,w,1.45,.12);
+     if(i%3===2){B(0x966843,1.8,1,12.5,2.51,2,2.18);B(iron,1.8,2.06,12.5,2.71,.18,2.34)}
+     if(i%5===0)tree(x-1,125.5);
+     if(i%3===1){
+       let c=[0xae4335,0x38536a,0xe8e3d6,0x405753][k%4];
+       tile(c,x,.71,130.15,4.06,.71,1.69);tile(iron,x,1.25,130.15,2.48,.6,1.52);tile(c,x,1.58,130.15,2.52,.11,1.58);
+       for(let u of [-1.29,1.29])tile(0x242831,x+u,.47,130.15,.65,.65,1.77)
+     }
+   }
+   tile(iron,centre,2.33,132,.115,4.6,.115);tile(iron,centre,4.66,131.64,.3,.15,.96);tile(0xffffff,centre,4.54,131.36,.3,.11,.56,litPane)
+ }
+}
   // Crop rows, hedged farm lanes and copse along the far touchline.
   for(let i=-4;i<=4;i++){
     let x=i*30;
@@ -3699,7 +3731,7 @@ angle+=(yaw-angle)*(1-Math.exp(-dt*13));width+=(span-width)*(1-Math.exp(-dt*15))
 camera.top=width/2;camera.bottom=-width/2;camera.right=width*innerWidth/innerHeight/2;camera.left=-camera.right;camera.updateProjectionMatrix();camera.position.set(cx+400*Math.sin(angle)*Math.cos(tilt),400*Math.sin(tilt),cz+400*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,0,cz);camera.updateMatrixWorld();if((tool||eraseMode||tab==='studio')&&!down)preview();
 let daylight=clamp((Math.cos((S.hour-12.5)*pi/12)+.1)*3,0,1);
 let dusk=Math.max(0,1-Math.abs(daylight-.5)*2);
-sky.intensity=.47+.34*daylight;sky.color.set(0x809af7).lerp(dayTint,daylight).lerp(eveningTint,dusk*.29);sun.position.set(150*Math.sin((12-S.hour)*pi/12),80+130*daylight,85);sun.intensity=.83*daylight+.05;sun.color.set(0xffaa65).lerp(sunTint,daylight*daylight);flood.intensity=(1-daylight)*Math.min(1.9,stats.lights*.55+(stats.playing?1.2:0));
+cottageLight.emissiveIntensity=Math.max(0,.65-daylight)*1.75;sky.intensity=.47+.34*daylight;sky.color.set(0x809af7).lerp(dayTint,daylight).lerp(eveningTint,dusk*.29);sun.position.set(150*Math.sin((12-S.hour)*pi/12),80+130*daylight,85);sun.intensity=.83*daylight+.05;sun.color.set(0xffaa65).lerp(sunTint,daylight*daylight);flood.intensity=(1-daylight)*Math.min(1.9,stats.lights*.55+(stats.playing?1.2:0));
 shine.opacity=1-daylight;for(let [b,o] of nodes)if(b.type==='board')updateBoard(o,stats);tickTraffic(speed||demo?dt:0,stats);tickFans(speed||demo?dt:0,stats);
 tickMatch(speed||demo?dt:0,stats);if(lastShadow<0||now-lastShadow>(graphics==='Detail'?60:graphics==='Economy'?400:165)){renderer.shadowMap.needsUpdate=true;lastShadow=now}
 renderer.render(scene,camera);requestAnimationFrame(frame)}
