@@ -4373,7 +4373,9 @@ let lanesLayer,roadStyle='auto',chain=false,links=new Map();
 const cardinal=[[6,0],[-6,0],[0,6],[0,-6]];
 function join13(z){return [83,84,96,97].includes(z)}
 function road13(x,z,a=1){return {x:Math.round((x-a)/6)*6+a,z:Math.abs(z-90)<4?90:90+Math.sign(z-90)*(Math.max(1,Math.round((Math.abs(z-90)-a)/6))*6+a)}}
+const local18=new Map();
 function roads(){
+local18.clear();
 network.clear();links.clear();
 let cells=new Map(S.buildings.filter(b=>b.type==='road').map(b=>[key(b.x,b.z),b])),q=[];
 for(let b of cells.values())if(join13(b.z)){q.push(b);network.set(key(b.x,b.z),[{x:b.x,z:90},b])}
@@ -4387,7 +4389,7 @@ for(let [i,on] of [r,l,s,n].entries()){let [x,z]=cardinal[i];if(!on){let a={x:b.
 else if((join13(b.z)&&Math.abs(b.z+z-90)<=1))drawDrive(lanesLayer,[{x:b.x,z:90},b],true)
 }
 }
-for(let b of S.buildings)if(transport(b.type)){let a=findLink(b);links.set(b,a);drawDrive(lanesLayer,a)}
+for(let b of S.buildings)if(transport(b.type)){let a=findLink(b);links.set(b,a);let physical=a.length?a:findLink(b,null,true,true);local18.set(b,physical);drawDrive(lanesLayer,physical)}
 // Bake all curved asphalt and edge paint into one static mesh.
 const strips=lanesLayer.children.filter(m=>m.userData.apron);
 if(strips.length>1){
@@ -4457,7 +4459,7 @@ function drawDrive(g,a,junction=false){
  }
  pave(g,pos,rgb)
 }
-function findLink(b,options=null,direct=false){
+function findLink(b,options=null,direct=false,local=false){
 let [w,d]=dims(b),best=[],score=Infinity;
 function check(a){
 let p=a.at(-1),x=p.x-b.x,z=p.z-b.z,vertical=Math.abs(x)<=3&&Math.abs(z)>=d/2+2.99,horizontal=Math.abs(z)<=3&&Math.abs(x)>=w/2+2.99;
@@ -4465,7 +4467,7 @@ if(!vertical&&!horizontal)return;
 // A mouth on a continuous street can slide to face its gate exactly.
  if(a.length>1){
   const ox=vertical?Math.sign(x)*6:0,oz=horizontal?Math.sign(z)*6:0;
-  if((ox||oz)&&network.has(key(p.x-ox,p.z-oz))){
+  if((ox||oz)&&(local?S.buildings.some(t=>t.type==="road"&&t.x===p.x-ox&&t.z===p.z-oz):network.has(key(p.x-ox,p.z-oz)))){
    let next={x:vertical?b.x:p.x,z:horizontal?b.z:p.z};
    if(Math.abs(a.at(-2).x-next.x)+Math.abs(a.at(-2).z-next.z)<6)a=[...a.slice(0,-1),next];
    else a=[...a,next];
@@ -4476,9 +4478,11 @@ if(!vertical&&!horizontal)return;
 if(gap>(a.length===1?11:11.5) )return;
 if(S.buildings.some(c=>{if(c===b||c===moving&&b!==moving&&!S.buildings.includes(b)||c.type==='road'||c.type==='path'||c.floor>0)return false;let [u,v]=dims(c);return Math.abs(c.x-(p.x+e.x)/2)<(u+Math.abs(p.x-e.x))/2+(vertical?2.2:-.01)&&Math.abs(c.z-(p.z+e.z)/2)<(v+Math.abs(p.z-e.z))/2+(vertical?-.01:2.2)}))return;
 let name=vertical?z>0?"South":"North":x>0?"East":"West";if(options)options.add(name);if(name===b.entrySide)value-=100;else if(a.length>1)value-=12;if(value<score){best=[...a,e];score=value}}
-check([{x:b.x,z:90}]);for(let a of network.values())check(a);if(!best.length&&!direct&&b.type==='parking')for(let c of S.buildings){if(c.type!=='parking'||!touching13(c,b)||c.x!==b.x&&c.z!==b.z)continue;let road=findLink(c,null,true);if(!road.length)continue;let e={x:(b.x+c.x)/2,z:(b.z+c.z)/2,shared:true};return [...road,{x:c.x,z:c.z},e]}return best}
+if(local){for(let t of S.buildings)if(t.type==='road')check([t,t])}
+else{check([{x:b.x,z:90}]);for(let a of network.values())check(a);}if(!best.length&&!direct&&b.type==='parking')for(let c of S.buildings){if(c.type!=='parking'||!touching13(c,b)||c.x!==b.x&&c.z!==b.z)continue;let road=findLink(c,null,true);if(!road.length)continue;let e={x:(b.x+c.x)/2,z:(b.z+c.z)/2,shared:true};return [...road,{x:c.x,z:c.z},e]}return best}
 function route(b){return transport(b.type)?links.get(b)||findLink(b):[]}
-function driveway(b){let e=route(b).at(-1);return e?{x:e.x,z:e.z,dx:Math.sign(e.x-b.x),dz:Math.sign(e.z-b.z)}:null}
+function physical18(b){let r=route(b);return r.length?r:local18.get(b)||findLink(b,null,true,true)}
+function driveway(b){let e=physical18(b).at(-1);return e?{x:e.x,z:e.z,dx:Math.sign(e.x-b.x),dz:Math.sign(e.z-b.z)}:null}
 function roadNodes(){
 if(!line(tool)&&!transport(tool))return;
 let pts=[];
@@ -4556,7 +4560,7 @@ rim.scale.set(w,.01,d);rim.position.set(a.x,.31,a.z);rim.renderOrder=17;ghost.ad
 if(!stand(tool)){let dir=new T.Vector3(Math.sin(a.r),0,Math.cos(a.r)),pt=new T.Vector3(a.x,.37,a.z).addScaledVector(dir,D[a.type].d/2+.22);
 let arrow=new T.Mesh(new T.ConeGeometry(.62,1.13,4),new T.MeshBasicMaterial({color:why?0xff694f:0xffffda}));arrow.position.copy(pt).addScaledVector(dir,.62);arrow.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);ghost.add(arrow)}
 }
-if(transport(tool))drawDrive(ghost,route(a));let note=transport(tool)?connected(a)?' · Connected':' · Needs road':'';
+if(transport(tool))drawDrive(ghost,physical18(a));let note=transport(tool)?connected(a)?' · Connected':driveway(a)?' · Entrance ready · Link red road to highway':' · Needs road':'';
 if(['astro','changing','gym'].includes(tool)){let circle=new T.Mesh(new T.RingGeometry(31.7,32,80),new T.MeshBasicMaterial({color:0xffffff,side:T.DoubleSide}));circle.rotation.x=-pi/2;circle.position.set(a.x,.25,a.z);ghost.add(circle);let linked=S.buildings.filter(c=>c!==moving&&c.type!==tool&&['astro','gym','changing'].includes(c.type)&&Math.hypot(c.x-a.x,c.z-a.z)<=32);linked.forEach(c=>marker(c,0x77ffff));note=' · '+linked.length+' nearby'}
 $('tip').textContent=why||((moving?'Move ':line(tool)?anchor?'Finish run · ':'Start run · ':'')+D[tool].label+' '+(price?money(price):'')+note)}
 function equip(t,b=null){plan15=null;eraseMode=false;while(guides.children.length)dispose(guides.children[0]);grid.material.opacity=.19;grid.position.y=.14;tool=t;moving=b;anchor=null;rot=b?.r||0;grid.visible=!!tool&&tool!=='road';roadNodes();clearGhost();hint='';$('tools').hidden=!t;if(t)$('tools').innerHTML='<span id="tip">'+D[t].label+'</span>'+(!stand(t)&&!line(t)?'<button onclick="rotate()">Rotate '+(diagonal13(t)?'45°':'90°')+' · R</button>':'')+'<button onclick="openPanel(\'\')">Done</button>';if(t)preview(true)}
@@ -4699,14 +4703,38 @@ return html+'<div class="sub">'+detail+'</div>'}
 function showFlow(){let el=$('flow'),r=window.trafficReport;if(el&&r)el.textContent=r.queued+' queued · '+r.driving+' moving · '+r.parked+' parked · '+r.buses+' buses'}
 function prioritiseLot(){if(selected?.type!=='parking')return;remember();selected.priorityLot=!selected.priorityLot;rebuild();update()}
 function chooseDrive(s){if(!selected||!transport(selected.type))return;remember();selected.entrySide=s;rebuild();update()}
-function drivePanel(b){let sides=new Set();findLink(b,sides);let g=driveway(b),side=g?g.dx?g.dx>0?'East':'West':g.dz>0?'South':'North':'';
+function extend18(b){
+ const start=physical18(b)[0];if(!start||connected(b))return;
+ const queue=[{x:start.x,z:start.z,path:[]}],seen=new Set([key(start.x,start.z)]);
+ const roads=new Set(S.buildings.filter(c=>c.type==='road').map(c=>key(c.x,c.z)));
+ for(let index=0;index<queue.length;index++){
+  const q=queue[index];if(join13(q.z)||network.has(key(q.x,q.z)))return q.path;
+  for(let [u,v] of cardinal){
+   let x=q.x+u,z=q.z+v,k=key(x,z);
+   if(seen.has(k)||Math.abs(x)>117||Math.abs(z)>116||Math.abs(x)<40&&Math.abs(z)<59)continue;
+   seen.add(k);
+   let t=parcel('road',x,z),existing=roads.has(k);
+   if(!existing&&S.buildings.some(c=>overlaps(t,c)||tierClash(t,c)||tierClash(c,t)))continue;
+   let next={x,z,path:existing?q.path:q.path.concat(t)};
+   if(existing)queue.splice(index+1,0,next);else queue.push(next)
+  }
+ }
+}
+function finish18(){
+ let a=extend18(selected);if(!a?.length)return;
+ let price=a.length*D.road.cost;if(price>S.cash)return notify('Insufficient funds');
+ if(!confirm('Build '+a.length+' access road sections for '+money(price)+' to connect this site?'))return;
+ remember();S.cash-=price;S.buildings.push(...a);rebuild();update()
+}
+function drivePanel(b){let sides=new Set();findLink(b,sides);if(!connected(b))findLink(b,sides,true,true);let g=driveway(b),side=g?g.dx?g.dx>0?'East':'West':g.dz>0?'South':'North':'';
 let slots=window.matchLots?.find(l=>l.b===b)?.plan.slots||[],used=slots.filter(s=>s.car?.state==='parked').length;
 let info=slots.length?'<small>'+used+' / '+slots.length+' visual bays occupied · '+Math.round(slots.reduce((n,s)=>n+(s.count||0),0))+' supporters assigned</small>':'';
  if(b.type==='parking')info+='<div class="tabs">'+btn(b.priorityLot?'Fill first ✓':'Fill first','prioritiseLot()',!!b.priorityLot)+'</div><small>Preferred car parks fill before other sites on matchdays.</small>';
-return info+'<h3>Vehicle entrance</h3><small>'+(g?side+' side · '+(route(b).at(-1)?.shared?'Shared car park aisle':route(b).length===2?'Public road':'Access road'):'Add a road towards a gold ring.')+'</small><div class="tabs">'+['Auto',...sides].map(s=>btn(s,"chooseDrive('"+s+"')",(b.entrySide&&sides.has(b.entrySide)?b.entrySide:'Auto')===s)).join('')+'</div><small>Auto favours a club road. If a link closes, vehicles use an available alternative.</small>'}
+let extra=extend18(b);
+return info+'<h3>Vehicle entrance</h3>'+(g&&!connected(b)?'<p class="warn">'+side+' entrance fitted. Red road nodes need a route to the public highway.</p>'+(extra?.length?btn('Connect to highway · '+extra.length+' sections · '+money(extra.length*D.road.cost),'finish18()',false,extra.length*D.road.cost>S.cash):'<small>Clear a route for a 6 m road.</small>'):'')+'<small>'+(g&&!connected(b)?'Waiting for road connection':g?side+' side · '+(route(b).at(-1)?.shared?'Shared car park aisle':route(b).length===2?'Public road':'Access road'):'Add a road towards a gold ring.')+'</small><div class="tabs">'+['Auto',...sides].map(s=>btn(s,"chooseDrive('"+s+"')",(b.entrySide&&sides.has(b.entrySide)?b.entrySide:'Auto')===s)).join('')+'</div><small>Auto favours a club road. If a link closes, vehicles use an available alternative.</small>'}
 function copyType(){let b=selected;if(!b)return;if(b.type==='room'){level=b.floor;openStudio(b.catalog||b.kind);if(b.item){drawer='Fittings';brush(b.item==='stairs'?'stairs':'item',b.item)}return}
 if(stand(b.type))variant=b.variant||'standard';quickBuild(b.type);rot=b.r||0;preview(true)}
-function inspector(){let b=selected,d=D[b.type];if(stand(b.type))return bayPanel(b);if(b.type==='room')return roomInspect(b);return '<h2>'+d.label+'</h2>'+station13(b)+'<p>'+d.info+(transport(b.type)?connected(b)?' · Connected':' · Road needed':'')+'</p>'+(b.type==='gate'?btn(b.visitors?'Away entrance':'Home entrance',"architectEdit('visitors',"+(!b.visitors)+")",!!b.visitors)+'<small>Supporters prefer their own entrances and use another if necessary.</small>':'')+(transport(b.type)?drivePanel(b):'')+wingOptions13(b)+(Object.keys(mods(b)).length?'<h3>Refit on site</h3>':'')+Object.entries(mods(b)).map(([k,[label,desc,c]])=>'<div class="row"><div>'+label+'<small>'+desc+'</small></div><button onclick="applyMod(\''+k+'\')" '+(b.addons.includes(k)||S.cash<c?'disabled':'')+'>'+(b.addons.includes(k)?'Fitted':money(c))+'</button></div>').join('') +sitePanel(b)+'<p><button onclick="moveBuilding()">Move</button> <button onclick="sell()">Remove · +'+money(Math.floor(d.cost*.6))+'</button></p><small>Removal refunds 60% of the original build price.</small>'}
+function inspector(){let b=selected,d=D[b.type];if(stand(b.type))return bayPanel(b);if(b.type==='room')return roomInspect(b);return '<h2>'+d.label+'</h2>'+station13(b)+'<p>'+d.info+(transport(b.type)?connected(b)?' · Connected':driveway(b)?' · Entrance fitted · No highway route':' · Road needed':'')+'</p>'+(b.type==='gate'?btn(b.visitors?'Away entrance':'Home entrance',"architectEdit('visitors',"+(!b.visitors)+")",!!b.visitors)+'<small>Supporters prefer their own entrances and use another if necessary.</small>':'')+(transport(b.type)?drivePanel(b):'')+wingOptions13(b)+(Object.keys(mods(b)).length?'<h3>Refit on site</h3>':'')+Object.entries(mods(b)).map(([k,[label,desc,c]])=>'<div class="row"><div>'+label+'<small>'+desc+'</small></div><button onclick="applyMod(\''+k+'\')" '+(b.addons.includes(k)||S.cash<c?'disabled':'')+'>'+(b.addons.includes(k)?'Fitted':money(c))+'</button></div>').join('') +sitePanel(b)+'<p><button onclick="moveBuilding()">Move</button> <button onclick="sell()">Remove · +'+money(Math.floor(d.cost*.6))+'</button></p><small>Removal refunds 60% of the original build price.</small>'}
 
 const titles={build:'Build',studio:'Interiors',ground:'Ground',roster:'Staff',team:'Squad',league:'League',money:'Finance',report:'Results',club:'Club'};
 function quickBuild(t){switchBuild(Object.keys(groups).find(k=>groups[k].includes(t)));choose(t)}
