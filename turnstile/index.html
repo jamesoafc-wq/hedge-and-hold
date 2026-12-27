@@ -4950,7 +4950,8 @@ const litPane=cube.clone(), cottageLight=new T.MeshLambertMaterial({color:0x5879
 {
  const outline=new T.Shape();outline.moveTo(-.5,0);outline.lineTo(.5,0);outline.lineTo(0,1);outline.closePath();
  const gable=new T.ExtrudeGeometry(outline,{depth:1,bevelEnabled:false}).translate(0,0,-.5).rotateY(Math.PI/2);
- const slope=.54,angle=Math.atan(slope),roofA=cube.clone().rotateX(angle),roofB=cube.clone().rotateX(-angle);
+ const slope=.54,angle=Math.atan(slope),panel=cube.clone().scale(1,.16,4.2/Math.cos(angle)),
+       roofA=panel.clone().rotateX(angle),roofB=panel.clone().rotateX(-angle);
  const trim=0xf5edda,iron=0x293945,stone=0xc6b8a0;
  tile(0xbab6aa,0,.05,129,345,.1,7);
  tile(0x686f77,0,.105,129,345,.055,4.5);
@@ -4963,7 +4964,7 @@ const litPane=cube.clone(), cottageLight=new T.MeshLambertMaterial({color:0x5879
      B(wall,0,h/2,4,w,h,8);B(iron,0,.24,4,w,.42,8.08);
      B(wall,0,h,4,w,2.16,8,gable);
      for(let dir of [-1,1]){
-       B(slate,0,h+1.05,4+2.1*dir,w+.02,.16,4.79,dir>0?roofA:roofB);
+       B(slate,0,h+2.21-2.1*slope,4+2.1*dir,w,1,1,dir>0?roofA:roofB);
        B(iron,0,h-.08,4+dir*4.16,w,.19,.16);
      }
      B(0x79665b,0,h+2.24,4,w,.16,.24);
@@ -5240,7 +5241,7 @@ return {...(moving||{}),...parcel(t,x,z,r,moving?.addons||[]),...(stand(t)?{vari
 function plan(p){let a=candidate(p),path=[a];if(anchor)path=roadRun(anchor,a);
 if(line(tool))path=path.filter(b=>!S.buildings.some(c=>c!==moving&&c.type===b.type&&c.x===b.x&&c.z===b.z));
 let why='',price=moving?0:path.length*(stand(tool)?termCost(tool,variant):D[tool].cost);
-for(let b of path){let [w,d]=dims(b);if(Math.abs(b.x)+w/2>120||Math.abs(b.z)+d/2>119)why='Outside club land';else if((b.type==='road'?b.z===90:Math.abs(b.z-90)<4+d/2))why='Keep the public road clear';else if(b.type!=='corner'&&Math.abs(b.x)<37+w/2&&Math.abs(b.z)<56+d/2)why='Leave the playing field clear';else if(stand(b.type)&&!b.stacked&&(b.addons.includes('upper')&&bayConflict(b,1)||b.addons.includes('third')&&bayConflict(b,2)))why='Upper floor in the way';else if(S.buildings.some(c=>c!==moving&&!(b.type==='path'&&street21(c.type)||c.type==='path'&&street21(b.type))&&(overlaps(b,c)||tierClash(b,c)||tierClash(c,b))))why='Space occupied'}
+for(let b of path){let [w,d]=dims(b);if(Math.abs(b.x)+w/2>120||Math.abs(b.z)+d/2>119)why='Outside club land';else if((b.type==='road'?b.z===90:Math.abs(b.z-90)<4+d/2))why='Keep the public road clear';else if(b.type!=='corner'&&Math.abs(b.x)<37+w/2&&Math.abs(b.z)<56+d/2)why='Leave the playing field clear';else if(stand(b.type)&&!b.stacked&&(b.addons.includes('upper')&&bayConflict(b,1)||b.addons.includes('third')&&bayConflict(b,2)))why='Upper floor in the way';else if(S.buildings.some(c=>c!==moving&&!(b.type==='path'&&(street21(c.type)||c.type==='room'&&c.bridge20&&c.floor>0)||c.type==='path'&&street21(b.type))&&(overlaps(b,c)||tierClash(b,c)||tierClash(c,b))))why='Space occupied'}
 if(price>S.cash&&price)why='Insufficient funds';
 return {path,why,price,a}}
 function preview(force=false){if(tab==='studio')return roomPreview(force);
