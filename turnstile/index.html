@@ -798,7 +798,7 @@ body #game.board17 #panel .office17 button.selected{background:#e8c681!important
   function standModel(b){
     if(b.type==='corner')return quadrant(b);
     let shift=0;
-    const stand=new T.Group(),solid=kit(),{bake,piece}=solid,glass=kit();
+    const stand=new T.Group(),solid=kit(),{bake,piece}=solid,glass=kit(),screen22=kit();
     const box=(c,x,y,z,...args)=>solid.box(c,x,y,z-shift,...args),line=(c,x,y,z,u,v,w,...args)=>solid.line(c,x,y,z-shift,u,v,w-shift,...args),at=(x,y,z)=>({x,y,z:z-shift});
     const main=S.color||'#164fa5',trim=S.trim||cream,ink=0x1a2e38,alloy=0x9cabb3;
     const has=k=>b.addons?.includes(k), terrace=b.type==='terrace',grand=b.type==='grand';
@@ -879,9 +879,10 @@ body #game.board17 #panel .office17 button.selected{background:#e8c681!important
       shift=stepBack(b,tier);
       if(shift){
         for(let f=0;f<tier;f++)for(let x of [-5,-1,1,5])if(!backCell(b,x,tier-1,f)){
-          box(steel,x+Math.sign(x)*.77,f*4+2,-4,.28,4,.28);
-          box(alloy,x+Math.sign(x)*.77,f*4+.19,-4,.51,.38,.51);
-          box(alloy,x+Math.sign(x)*.77,f*4+3.82,-4,.66,.33,.55);
+          const pillar=x+Math.sign(x)*(Math.abs(x)===5?.62:.77);
+          box(steel,pillar,f*4+2,-4,.28,4,.28);
+          box(alloy,pillar,f*4+.19,-4,.51,.38,.51);
+          box(alloy,pillar,f*4+3.82,-4,.66,.33,.55);
         }
         box(steel,0,tier*4-.07,-4,11.96,.19,.31)
       }
@@ -1057,45 +1058,92 @@ body #game.board17 #panel .office17 button.selected{background:#e8c681!important
     shift=0; // End trusses and enamel wing tags, batched with the stand geometry.
     for(const side of [-1,1]){
       if(b.joined?.[side>0?1:0]>=2)continue;const x=side*5.885;
-      const mode=b['end21'+(side>0?1:0)]||0;
+      const mode=b['end21'+(side>0?1:0)]||0,covered=b.covered22?.[side>0?1:0]||0;
       if(mode&&floor===-1){
-        const paint=finishes21()[b.endPaint21??3][1],X=side*5.992,d=stepBack(b,built-1),len=roofDepth(b,built-1),full=mode>=2&&has('roof');
-        const top=z=>{let u=Math.max(0,Math.min(10,(z+5+d)*10/len)),i=Math.floor(u);return canopyY(b,built-1,i/10)*(1-u+i)+canopyY(b,built-1,(i+1)/10)*(u-i)-.055};
-        function sheet(z,Z,base,y,Y,c,offset=0){
-         let a=X+side*offset;
-         piece({attributes:{position:{array:[a,base,z,a,base,Z,a,Y,Z,a,y,z]}},index:{array:side===1?[0,2,1,0,3,2]:[0,1,2,0,2,3]}},c,0,0,0,1,1,1)
-        }
-        for(let k=0;k<built;k++){
-         let back=-5-stepBack(b,k),front=(k?3.12:4.93)-stepBack(b,k),base=k*4+.06;
-         let peak=k===built-1;
-         if(mode>=2){
-          for(let offset=k;offset<built-1&&!b.stacked;offset++){
-           if(backCell(b,side*5,offset,k))continue;
-           let lo=-7-offset*2;
-           sheet(lo,lo+2,base,base+4,base+4,paint);
-           line(steel,X,base,lo,X,base+4,lo,.071);
-           line(steel,X,base,lo,X,base,lo+2,.09)
+        if(mode>=2){
+          // Only cap the end of the seating. The cantilever belongs to the roof.
+          const X=side*6.018,paint=finishes21()[b.endPaint21??3][1],premium=mode===3;
+          const rear=k=>-5-stepBack(b,k),lip=k=>(k?3.085:4.96)-stepBack(b,k);
+          const last=built-1,origin=rear(last),span=roofDepth(b,last);
+          const seam=new T.Color(paint).multiplyScalar(.64),light=new T.Color(paint).lerp(new T.Color(0xffffff),.09);
+          function beam(c,z,y,Z,Y,w=.08,out=0){
+            line(c,X+side*out,y,z,X+side*out,Y,Z,w)
           }
-         }
-         if(peak&&full)front=len-5-d;
-         let parts=peak&&full?10:9;
-         for(let i=0;i<parts;i++){
-          let z=back+(front-back)*i/parts,Z=z+(front-back)/parts;
-          let h=(p,j)=>peak&&full?top(p):mode===1||peak?base+.57+2.96*(1-j/parts):base+4;
-          let y=h(z,i),Y=h(Z,i+1);
-          sheet(z,Z,base,y,Y,paint);
-          line(ink,X,y,z,X,Y,Z,.099);
-          line(ink,X,base,z,X,base,Z,.095);
-          if(mode>=2&&i===0)line(ink,X,base,z,X,y,z,.096);
-          if(i===parts-1)line(ink,X,base,Z,X,Y,Z,.096);
-          if(mode===3){
-           let a=X+side*.035;
-           if(Math.min(y,Y)>base+2.4)sheet(z+.032,Z-.032,base+1.14,Math.min(y-.37,base+3.29),Math.min(Y-.37,base+3.29),i%2?0x457285:0x547e91,.017);
-           line(alloy,a,base,z,a,y,z,.058);
-           line(trim,a,base+.86,z,a,base+.86,Z,.104);
-           if(i%3===0)line(paint,a,base,z,a,y,z,.143)
-          }else if(i%2===0)line(steel,X,base,z,X,y,z,.041)
-         }
+          function panel(z,Z,l,L,h,H,c,out=0,batch=solid){
+            if(Z-z<.0001||Math.max(h-l,H-L)<.0001)return;
+            const a=X+side*out;
+            const pts=[a,l,z,a,L,Z,a,H,Z,a,h,z];
+            // Independent reverse faces keep normals intact on the pitch side.
+            batch.piece({attributes:{position:{array:pts.concat(pts)}},index:{array:[0,2,1,0,3,2,4,5,6,4,6,7]}},c,0,0,0,1,1,1)
+          }
+          for(let k=covered;k<built;k++){
+            const peak=k===last,base=4*k+.04,back=rear(k),front=lip(k),to=peak?back+1.48:lip(k+1);
+            const high=base+(peak?3.76:4),low=base+1.08;
+            const height=z=>z<=to?high:high+(low-high)*(z-to)/(front-to);
+            // Infill around supports, stopping at player-built rooms.
+            let start=back;
+            if(!b.stacked)for(let n=k;n<last;n++){
+              let lo=-7-n*2;
+              if(backCell(b,side*5,n,k))continue;
+              if(start===lo+2){start=lo;continue}
+              panel(lo,lo+2,base,base,high,high,paint);
+              beam(ink,lo,base,lo+2,base);
+            }
+            const cuts=[start,to,front];
+            for(let z=origin+.8;z<front-.14;z+=.8)if(z>start+.08&&Math.abs(z-to)>.08)cuts.push(z);
+            cuts.sort((a,b)=>a-b);
+            for(let j=1;j<cuts.length;j++){
+              const z=cuts[j-1],Z=cuts[j],y=height(z),Y=height(Z);
+              panel(z,Z,base,base,y,Y,paint);
+              if(j>1)beam(seam,z,base,z,y-.035,.028,.006);
+              if(premium&&Z<=to+.001){
+                for(let a=z+.14;a<Z-.05;a+=.26)beam(light,a,base+.13,a,y-.14,.064,.024)
+              }
+            }
+            beam(ink,start,base,front,base,.108);
+            beam(ink,start,base,start,high,.109);
+            beam(ink,front,base,front,height(front),.11);
+            if(front>to+.001){
+              panel(to,front,high-.44,low-.44,high-.06,low-.06,main,.041);
+              panel(to,front,high-.54,low-.54,high-.44,low-.44,trim,.044);
+              beam(ink,to,high,front,low,.123);
+            }
+            if(!peak)continue;
+            beam(ink,back,high,to,high,.12);
+            if(!has('roof'))continue;
+            // Trace the actual roof facets over the back of the top tier.
+            const end=premium?Math.min(front-1,origin+span-.4):to;
+            let z=back,y=canopyY(b,last,0)-.06;
+            beam(ink,z,high,z,y,.132);
+            for(let i=1;i<=10&&z<end-.001;i++){
+              const Z=Math.min(end,origin+span*i/10);
+              const Y=y+(canopyY(b,last,i/10)-.06-y)*(Z-z)/(span/10);
+              const p=z<to&&Z>to?[z,to,Z]:[z,Z];
+              for(let j=1;j<p.length;j++){
+                const a=p[j-1],A=p[j],h=y+(Y-y)*(a-z)/(Z-z),H=y+(Y-y)*(A-z)/(Z-z);
+                const glazing=a>=to;
+                panel(a,A,height(a),height(A),h,H,glazing?0x78b9cf:paint,0,glazing?screen22:solid);
+                beam(ink,a,h,A,H,.127);
+                if(glazing&&a===to)beam(ink,a,height(a),a,h,.094)
+              }
+              if(Z>=to)beam(ink,Z,height(Z),Z,Y,Z===end?.133:.064);
+              z=Z;y=Y
+            }
+          }
+          continue
+        }
+        const paint=finishes21()[b.endPaint21??3][1],X=side*5.992;
+        for(let k=covered;k<built;k++){
+          const rear=-5-stepBack(b,k),front=(k?3.12:4.93)-stepBack(b,k),base=k*4+.06;
+          const pts=[X,base,rear,X,base,front,X,base+.57,front,X,base+3.53,rear];
+          piece({attributes:{position:{array:pts.concat(pts)}},index:{array:[0,2,1,0,3,2,4,5,6,4,6,7]}},paint,0,0,0,1,1,1);
+          line(ink,X,base,rear,X,base,front,.095);
+          line(ink,X,base+3.53,rear,X,base+.57,front,.099);
+          line(ink,X,base,front,X,base+.57,front,.096);
+          for(let i=0;i<9;i+=2){
+            let z=rear+(front-rear)*i/9;
+            line(steel,X,base,z,X,base+3.53-2.96*i/9,z,.041)
+          }
         }
         continue
       }
@@ -1212,6 +1260,8 @@ body #game.board17 #panel .office17 button.selected{background:#e8c681!important
         c.fillText((b.standName||S.name||'HOME END').toUpperCase(),w/2,h*.52,w-12);
       });
     }
+    const screens=screen22.bake(stand,'End windscreens',false);
+    if(screens)Object.assign(screens.material,{transparent:true,opacity:.42,depthWrite:false});
     bake(stand,'Stand · '+b.type);
     return stand;
   }
@@ -4673,12 +4723,13 @@ function neighbourGrid(){
  const tier=o=>o.addons.includes('third')?2:o.addons.includes('upper')?1:0;
  for(let b of sites){
    if(b.type==='corner')continue;
-   b.cornerSide=0;b.joined=[-1,1].map(s=>{
+   b.cornerSide=0;b.covered22=[0,0];b.joined=[-1,1].map(s=>{
      let x=Math.round(b.x+12*s*Math.cos(b.r)),z=Math.round(b.z-12*s*Math.sin(b.r));
      let c=map.get([x,z].join())||map.get([Math.sign(x)*39,Math.sign(z)*61].join());
      if(!c||c.type==='corner'&&!(Math.abs(x)===43&&Math.abs(z)===60||Math.abs(x)===36&&Math.abs(z)===63))return 0;
      if(c.type==='corner'){b.cornerSide=-s;return tier(b)===tier(c)&&c.addons.includes('roof')?3:2}
-     return tier(b)!==tier(c)?1:c.addons.includes('roof')?3:2
+     b.covered22[s>0?1:0]=tier(c)+1;
+     return tier(b)>tier(c)?1:tier(b)===tier(c)&&c.addons.includes('roof')?3:2
    })
  }
 }
@@ -5918,7 +5969,7 @@ function ends21(b){
  let target=ends[i],side=target.joined||[],o=target['end21'+i]||0;
  return '<p>'+name+' end</p>'+(side[i]>=2?'<small>Joined to the next section · finish hidden</small>':'<div class="tabs">'+['Open','Raked','Full','Premium'].map((k,j)=>{let c=Math.max(0,[0,450,900,1750][j]-[0,450,900,1750][o]);return btn(k+(c?' · '+money(c):''),'end21('+i+','+j+')',o===j,c>S.cash||j===o)}).join('')+'</div>')
  }).join('');
- return '<div data-pane="Ends"><h3>Stand end walls</h3><small>Viewed from the pitch. Raked follows the seating. Full closes up to the roof. Premium adds glazed panels, fins and a club stripe. View in Roof mode.</small>'+rows+'<h3>Cladding colour</h3>'+paints21('endPaint21',(ends.includes(b)?b:ends[0]).endPaint21??3)+'<small>Select an end bay to paint it alone, or a middle bay to paint both ends. Shift-click for the whole stand.</small></div>'
+ return '<div data-pane="Ends"><h3>Stand end walls</h3><small>Viewed from the pitch. Raked follows the seating. Full encloses the stepped tiers with a club-colour edge. Premium adds vertical fins and a glass windscreen under the roof. View in Roof mode.</small>'+rows+'<h3>Cladding colour</h3>'+paints21('endPaint21',(ends.includes(b)?b:ends[0]).endPaint21??3)+'<small>Select an end bay to paint it alone, or a middle bay to paint both ends. Shift-click for the whole stand.</small></div>'
 }
 function end21(side,k){
  let b=standEnds21(selected)[side],fees=[0,450,900,1750],key='end21'+side,c=Math.max(0,fees[k]-fees[b[key]||0]);if(c>S.cash)return;
