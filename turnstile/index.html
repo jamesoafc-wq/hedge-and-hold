@@ -471,7 +471,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
       if(!c?.roof||Math.max(c.f,c.roofDatum26||0)!==Math.max(f,b.roofDatum26||0))c=b;
       return [10+roofBack26(c,c.f??f)-stepBack(b,f)-roofDepth(c,c.f??f)*t,canopyY(c,c.f??f,t)-4*f]
     }
-    const ends=b.neighbours||[],finish=b.finish||0,comfort=b.comfort||0;
+    const runs28=covered?rearStrips28(b):[],ends=b.neighbours||[],finish=b.finish||0,comfort=b.comfort||0;
     const local=(x,z,y)=>({x:sx*(x-9),z:sz*(z-7),y});
     const mix=(a,z,t)=>({x:a.x+(z.x-a.x)*t,z:a.z+(z.z-a.z)*t,y:a.y+(z.y-a.y)*t});
     let access=[];
@@ -692,7 +692,16 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
         }
         let p=canopy(j,0),q=canopy(j+1,0);
         beam(rail,p,q,.14);
-        if(b.roofTie){
+        if((b.roofTie??3)>=2){
+          const section=runs28[j],{r,h}=section;
+          const toe=i=>{
+            let t=edge(i,4.135);if(h)t.y=h;
+            if(r&&h<Math.min(p.y,q.y)){if(j<10)t.x+=sx*r;else t.z+=sz*r;t.y=h}
+            return t
+          };
+          const close=i=>i<0||i>=20||runs28[i].h!==h||runs28[i].r!==r||Math.max(i,j)===10;
+          fold28(b,p,q,toe(j+1),toe(j),panel,beam,close(j-1),close(j+1))
+        }else if(b.roofTie){
           const u=edge(j,4.115),v=edge(j+1,4.115),color=joinTone15(b);
           panel(p,q,v,u,color);
           for(let i=0;i<5;i++){
@@ -997,26 +1006,92 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
           line(steel,x,y0,z+dz,x,y0+j*rise,z,.084);
         }
       }
-      if(suite)segments(left,right,openings.concat([[axis,.62]]),(a,c)=>{
-        const z=front-depth-.13,w=c-a,x=(a+c)/2;
-        box(ink,x,y0+1.83,z,w,3.62,.23);
-        box(0x396074,x,y0+2.12,z+.13,w,2.31,.056);
-        box(0x86b6bc,x,y0+2.79,z+.168,w,.49,.045);
-        box(wood,x,y0+1.16,z+.285,w,.138,.44);
-        box(ink,x,y0+3.71,(front+z)/2,w,.2,front-z+.68);
-        box(main,x,y0+3.68,front+.36,w,.36,.13);
-        box(0xffd799,x,y0+3.58,front+.068,w,.047,.21);
-        for(let u=a+.03;u<c;u+=1.52){
-          box(ink,u,y0+2.11,z+.19,.075,2.48,.07);
-          box(0xffcc77,u,y0+3.565,z+.62,.28,.074,.25)
-        }
-        for(let u of [a+.055,c-.055]){
-          box(ink,u,y0+1.86,front+.26,.085,3.62,.095);
-          glass.box(0x86c5d4,u,y0+2.11,(z+front)/2-shift,.054,2.86,front-z)
-        }
-      });
+      if(suite){
+        // A continuous hospitality floor behind the balcony, with clear access along the rear.
+        const cut=floor===tier,face=front-depth-.18,span=4.96+face;
+        const dark=0x172839,gold=0xe3b46b,oak=0xaa7150;
+        const pane=(x,y,z,w,h,d)=>glass.box(0x7ec4d6,x,y,z-shift,w,h,d);
+        segments(left,right,openings,(a,c)=>{
+          const x=(a+c)/2,w=c-a;
+          box(0x92694d,x,y0-.075,face-span/2,w,.15,span);
+          if(!cut&&!(floor===3&&tier===built-1)){
+            const rear=-4.98,lip=front+.39;
+            box(dark,x,y0+3.67,(rear+lip)/2,w,.18,lip-rear);
+            box(main,x,y0+3.63,lip,w,.28,.1);
+            box(gold,x,y0+3.49,lip+.015,w,.051,.112);
+            box(0xffdc98,x,y0+3.56,face-.23,w,.044,.11);
+          }
+          // Leave a clear strip behind the furniture for doors into player-built rooms.
+          for(let col=-5;col<=5;col+=2){
+            const l=Math.max(a,col-1),h=Math.min(c,col+1);
+            if(h-l<.01||landing(b,col,tier))continue;
+            const u=(l+h)/2;
+            box(skin,u,y0+(cut?.31:1.81),-4.9,h-l,cut?.62:3.62,.14);
+            if(!cut){
+              box(dark,u,y0+1.67,-4.815,h-l,3.34,.045);
+              box(oak,u,y0+1.1,-4.77,h-l-.01,1.94,.07);
+              box(gold,u,y0+2.12,-4.78,h-l-.01,.054,.08);
+              if(h-l>1.5)box(main,u,y0+2.65,-4.77,1.16,.6,.05)
+            }
+          }
+          for(const side of [a+.04,c-.04]){
+            const h=cut?.73:3.54;
+            box(dark,side,y0+h/2,face,.084,h,.11);
+            pane(side,y0+h/2,face-span/2,.046,h,span);
+            if(!cut)box(dark,side,y0+1.77,-4.84,.076,3.54,.075);
+          }
+          // One sliding door at the aisle, a narrow wood bar and floor-to-ceiling glazing.
+          const here=Math.max(a+.45,Math.min(axis,c-.45)),door=w>1.32?[[here,.46]]:[];
+          segments(a,c,door,(lo,hi)=>{
+            const width=hi-lo;if(width<.11)return;
+            const mid=(lo+hi)/2,height=cut?.56:3.55-top+y0;
+            box(dark,mid,(top+y0)/2,face,width,top-y0,.135);
+            box(gold,mid,top+.036,face,width,.072,.155);
+            pane(mid,top+height/2,face,width,height,.048);
+            const n=Math.max(1,Math.round(width/1.58));
+            for(let j=0;j<=n;j++)box(dark,lo+width*j/n,top+height/2,face+.016,.066,height,.102);
+            if(!cut){
+              box(dark,mid,y0+3.21,face,width,.076,.096);
+              box(0x487987,mid,y0+3.39,face-.018,width,.29,.036)
+            }
+            if(width>1.05){
+              const bar=top+.56;
+              box(oak,mid,bar,face-.32,width-.1,.098,.54);
+              for(let j=0;j<n;j++){
+                const u=lo+(j+.5)*width/n;
+                box(dark,u,(bar+y0)/2,face-.23,.082,bar-y0,.09);
+                box(gold,u,bar+.135,face-.38,.092,.17,.092);
+                box(cream,u+.19,bar+.074,face-.38,.205,.046,.2);
+                if(!cut)box(0xffda8b,u,y0+3.535,face+.34,.36,.065,.14);
+                if(span>2.38){
+                  const h=bar-y0-.39;
+                  box(dark,u,y0+h/2,face-.88,.093,h,.095);
+                  box(0x4b3440,u,y0+h,face-.88,.5,.15,.47);
+                  box(0x4b3440,u,y0+h+.21,face-1.09,.5,.43,.095);
+                  box(gold,u,y0+h+.44,face-1.09,.5,.035,.095)
+                }
+              }
+            }
+          });
+          if(door.length){
+            const steps=Math.ceil((top-y0)/.22);
+            for(let j=0;j<steps;j++){
+              const h=(top-y0)*(1-j/steps),d=Math.min(.27,(span-.75)/steps);
+              box(0x67564f,here,y0+h/2,face+.18-d*(j+.5),.909,h,d);
+              box(gold,here,y0+h,face+.18-d*(j+.95),.91,.028,.037)
+            }
+            if(!cut)box(0xffe398,here,y0+3.51,face,.91,.06,.15)
+          }
+          if(!cut){
+            for(const u of [a+.05,c-.05]){
+              box(dark,u,y0+1.76,front+.25,.094,3.52,.095);
+              pane(u,top+(y0+3.54-top)/2,(face+front)/2,.048,y0+3.54-top,front-face)
+            }
+          }
+        });
+      }
       const rear=Math.max(tier?2.96:2.64,top-y0+.11);
-      segments(left,right,openings,(a,c)=>{
+      if(!suite)segments(left,right,openings,(a,c)=>{
         const rearGap=3.35+front-depth;
         if(rearGap>.01){
           box(deck,(a+c)*.5,top-.095,-3.35+rearGap*.5,c-a,.19,rearGap);
@@ -1034,9 +1109,9 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
 }}
       });
       let band=Math.max(y0+rear,top);
-      box(main,(left+right)/2,band,-4.51,right-left,.42,.954);
-      box(trim,(left+right)/2,band+.25,-4.51,right-left,.088,.954);
-      if(!tier&&has('boxes')){
+      if(!suite)box(main,(left+right)/2,band,-4.51,right-left,.42,.954);
+      if(!suite)box(trim,(left+right)/2,band+.25,-4.51,right-left,.088,.954);
+      if(!suite&&!tier&&has('boxes')){
         const low=built>1,by=low?2.76:Math.max(band,2.73),height=low?.995:1.89;
         box(cream,centre,by+height*.5,-4.18,extent-.175,height,1.63);
         for(let i=-2;i<=2;i++){
@@ -1115,7 +1190,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
       backTop=band;
       ceiling=Math.max(top+2.29,band+.76,!tier&&has('boxes')?band+2.22:0);
     }
-    if(finish===2){
+    if(finish===2||stack27(b).some(([use])=>use===3)){
       let panels=glass.bake(stand,'Glass balustrades',false);
       if(panels){panels.material.transparent=true;panels.material.opacity=.41;panels.material.depthWrite=false}
     }
@@ -1293,7 +1368,17 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
       box(bandTone,0,crown-.105,4.82+ext,12.002,.42,.21);
       box(roofTone,0,crown+.136,4.82+ext,12.002,.073,.246);
       box(iron,0,sweep(-5),-4.94,11.99,.21,.13);
-      if(b.roofTie)joins.forEach((t,i)=>{
+      if((b.roofTie??3)>=2){
+        const runs=rearStrips28(b),same=(a,c)=>a?.h===c.h&&a.r===c.r;
+        const panel=(a,c,d,e,color)=>piece({attributes:{position:{array:[a,c,d,e,a,e,d,c].flatMap(p=>[p.x,p.y,p.z-shift])}},index:{array:[0,1,2,2,3,0,4,5,6,6,7,4]}},color,0,0,0,1,1,1);
+        const beam=(col,p,q,w)=>line(col,p.x,p.y,p.z,q.x,q.y,q.z,w);
+        runs.forEach(({r,h},i)=>{
+          if(!h)return;
+          const x=i*2-6,y=sweep(-5),z=-5-r-Number(Math.abs(b.z)===62);
+          if(r===0||h>=y){box(joinTone15(b),x+1,(h+y)/2,-5,2,Math.abs(h-y),.09);return}
+          fold28(b,{x,y,z:-5},{x:x+2,y,z:-5},{x:x+2,y:h,z},{x,y:h,z},panel,beam,!same(runs[i-1],runs[i]),!same(runs[i+1],runs[i]))
+        })
+      }else if(b.roofTie)joins.forEach((t,i)=>{
         if(!t)return;
         const x=i*2-5,h=4*(t.floor+1)+.115,y=sweep(-5),drop=Math.abs(y-h),extra=Number(Math.abs(b.z)===62);
         if(drop>.06){
@@ -2006,9 +2091,10 @@ traffic=clip(traffic+bottleneck,0,1);
  const foodWait=wait(buyers,food),wcWait=wait(attendance,toilets),entryWait=wait(attendance,gates);
  const crowd={away,awayPlaces,reservedLoss,vip,season,casual,foodWait,wcWait,entryWait,members,food,buyers,offers:Math.min(food,buyers),toilets};
  const split20=away>0&&posts20.split;
+ const suiteMap=suites28(svc.rooms),suiteGuests=Math.min(vip,suiteMap.places),suiteMeals=Math.min(suiteGuests,suiteMap.meals),suiteSales=suiteGuests*6+suiteMeals*4;
  const package20=Math.min(svc.premium,S.package20===1?season:vip);
- Object.assign(crowd,{split20,fee20:posts20.cost,guards20:posts20.n,package20,lost20:Math.round(Math.max(0,buyers-food)*3+Math.max(0,Math.min(capacity,demand)-attendance)*S.ticket)});
- const sales=Math.round(package20*(S.package20===1?4:9)+matchSites*18*Math.min(1,attendance/1800)+Math.min(svc.dining,Math.floor(attendance*.08))*27+Math.min(food,buyers)*(1-Math.max(0,foodWait-8)*.009)*(2.55+.35*Math.min(3,p('burger')+p('bar')+custom.food))+Math.min(480*n('shop')+custom.retail,merch)*(2.2+.4*Math.min(3,p('shop')))+vip*(17+3*Math.min(3,p('lounge')+custom.booths))+Math.min(70*(n('hotel')+custom.hotel),attendance*.08)*12+ads*225);
+ Object.assign(crowd,{suiteGuests,suiteMeals,suiteSales,split20,fee20:posts20.cost,guards20:posts20.n,package20,lost20:Math.round(Math.max(0,buyers-food)*3+Math.max(0,Math.min(capacity,demand)-attendance)*S.ticket)});
+ const sales=Math.round(suiteSales+package20*(S.package20===1?4:9)+matchSites*18*Math.min(1,attendance/1800)+Math.min(svc.dining,Math.floor(attendance*.08))*27+Math.min(food,buyers)*(1-Math.max(0,foodWait-8)*.009)*(2.55+.35*Math.min(3,p('burger')+p('bar')+custom.food))+Math.min(480*n('shop')+custom.retail,merch)*(2.2+.4*Math.min(3,p('shop')))+vip*(17+3*Math.min(3,p('lounge')+custom.booths))+Math.min(70*(n('hotel')+custom.hotel),attendance*.08)*12+ads*225);
  const training=n('training')+n('dome'),academy=n('academy')+Math.min(3,campus.school),coach=n('coachpark');
  const quality=clip((S.buildings.some(t=>t.access20)?.018:0)+(split20?.025:away>0?-.025:0)-Math.max(0,entryWait-6)*.005+(S.keeper?.68:.65)-Math.max(0,Math.max(wcWait,foodWait)-8)*.007+Math.min(.15,toilets/Math.max(1,attendance)*.15)+Math.min(.15,food/Math.max(1,attendance)*.15)+Math.min(.05,n('plaza')*.02)-traffic*.22,.3,1);
  const issues=[];if(away>0&&!split20)issues.push("Give away fans a separate turnstile in the room’s Matchday tab. Keep a home entrance too.");if(reservedLoss>0)issues.push(reservedLoss+' places lost to unused away capacity. Return a section to home support.');let blocked=S.buildings.filter(b=>stand(b.type)&&b.tunnel!=null&&linkTile(b,'tunnel')&&(!live.has(linkTile(b,'tunnel'))||privateKind(linkTile(b,'tunnel').kind)||!openEdge(linkTile(b,'tunnel').edges[portSide(b)]))).length;if(blocked)issues.push(blocked+' blocked supporter tunnels. Check doors and public access.');if(indoor.closed)issues.push(indoor.closed+' interior tiles need a door or stairs.');
@@ -4461,13 +4547,14 @@ function plan(m){
  const lots=[];
  for(let x of [0,-52,52])lots.push({x,z:85});
  const bars=(window.destinations?.(false)||[]).sort((a,b)=>Number(b.kind==='bar'||b.kind==='restaurant')-Number(a.kind==='bar'||a.kind==='restaurant')),offices=(window.destinations?.(true)||[]).sort((a,b)=>Number(b.kind==='changing')-Number(a.kind==='changing'));
- const stops=[],meals17=utility15().rooms,dining17=[];
+ const stops=[],meals17=utility15().rooms,dining17=[],suitesByBay=new Map();
+ for(const e of suites28(meals17).entries)if(e.places){if(!suitesByBay.has(e.b))suitesByBay.set(e.b,[]);suitesByBay.get(e.b)[e.f]=e.r.id}
  for(let t of live){
    let item15=alias15(t.item),kind=t.item==='till15'||item15==='merch'?'shop':['wc','accessible','urinal'].includes(item15)?'wc':['counter','ale'].includes(item15)?'bar':['pies','kiosk','vending','coffee','snack'].includes(item15)?'burger':['restaurant','hospitality'].includes(t.kind)&&['table','booth','sofa','buffet','boxchair','round'].includes(item15)?'lounge':null;
    if(kind&&!t.shut&&!privateKind(t.kind)){
     const spot=aisle17(t);
     if(!spot)continue;
-    let stop={...spot,zone:t.zone20,kind,fast:t.deluxe};
+    let stop={...spot,zone:t.zone20,kind,fast:t.deluxe,suiteRoom:t.roomKey};
     if(t.kind==='restaurant'&&kind==='lounge'){
       let meal=meals17.get(t.roomKey);
       if(t.zone20!==2&&meal?.served>0)dining17.push({...stop,dining:true,room:t.roomKey})
@@ -4579,7 +4666,8 @@ function plan(m){
   if(c.vip&&home.length){
     const use=s=>s.b.decks27?.[s.p.tier]?.[0]||0;
     const target=Math.min(home.length,Math.round(visible*c.vip/max(1,m.attendance)));
-    const favoured=home.filter(s=>use(s)===3).concat(home.filter(s=>use(s)===2)).slice(0,target);
+    const linked=s=>suitesByBay.get(s.b)?.[s.p.tier];
+    const favoured=home.filter(linked).concat(home.filter(s=>use(s)===3&&!linked(s)),home.filter(s=>use(s)===2)).slice(0,target);
     const priority=new Set(favoured);
     for(const s of favoured)s.guest27=true;
     home=favoured.concat(home.filter(s=>!priority.has(s)))
@@ -4609,8 +4697,9 @@ function plan(m){
   if(!demo&&reserved&&i<visible&&share===0)continue;
   let roll=hash(i+102),vip=!!guest27||!reserved&&!b.decks27&&roll<(c.vip||0)/max(1,m.attendance),member=!vip&&!reserved&&hash(i+277)<(c.members||0)/100;
   let preference=hash(i+948),kind=member&&S.package20===1&&hash(i+122)<c.package20/max(1,c.season)?'lounge':vip?'lounge':preference<.2?'wc':!reserved&&preference<.35?'shop':preference<.66?'bar':'burger';
-  let meal17=!reserved&&!demo&&i<visible&&bookings17.length&&Math.floor((i+1)*bookings17.length/visible)>Math.floor(i*bookings17.length/visible)?bookings17[Math.floor(i*bookings17.length/visible)]:null;
-  let stop=meal17||chooseStop(b,kind,i)||chooseStop(b,'burger',i)||chooseStop(b,'bar',i)||chooseStop(b,'wc',i);
+  let suiteKey=guest27&&suitesByBay.get(b)?.[p.tier],suiteStops=suiteKey?stops.filter(t=>t.suiteRoom===suiteKey&&t.kind==='lounge'&&t.zone!==2):[];
+  let meal17=!suiteStops.length&&!reserved&&!demo&&i<visible&&bookings17.length&&Math.floor((i+1)*bookings17.length/visible)>Math.floor(i*bookings17.length/visible)?bookings17[Math.floor(i*bookings17.length/visible)]:null;
+  let stop=(suiteStops.length?suiteStops[i%suiteStops.length]:null)||meal17||chooseStop(b,kind,i)||chooseStop(b,'burger',i)||chooseStop(b,'bar',i)||chooseStop(b,'wc',i);
   let total=window.travellers?.total||0;
   let preferred=reserved?coaches:vip?cars:member?buses:null;
   let ride=preferred?.length&&hash(i+204)<.72?preferred[i%preferred.length]:null;
@@ -4634,7 +4723,7 @@ function plan(m){
     line=(order%min(9,Math.max(1,Math.ceil(delay*.7))))*.58;
     if(stop.counter24)line=min(line,stop.tail.length*2+.65);
     if(chatting){line=0;delay=18}
-    if(meal17){line=0;delay=17}else if(hash(i+17)<.56){
+    if(meal17||suiteStops.length){line=0;delay=17}else if(hash(i+17)<.56){
       let from=fromQueue24(stop,trip.end);
      if(from.length)outing=lane([...from,...p.route.map(point=>world(b,point))]);
     }
@@ -5574,7 +5663,7 @@ function roomInspect(b){
  let category=b.catalog||b.kind;
  let info=roomMap23(b)+'<h3>'+escapeHTML(tileName23(b))+'</h3><small>'+(live.has(b)?'Accessible':'Needs a route or stairs')+' · '+(b.item?'Select equipment on the plan for its controls.':'Add equipment to give this room a purpose.')+'</small>'+
  '<div class="tabs">'+btn('Add equipment',"level="+b.floor+";campusRoom('"+category+"')")+btn('Edit walls',"level="+b.floor+";openStudio();brush('wall')")+btn('Paint walls',"wallTool25(false,selected.floor)")+'</div>'+
- verticalPanel20(b)+roomKit13(b)+mealInfo17(b)+(b.campus?'<small>'+zones[b.kind][1]+(b.area<4?' Extend to at least four tiles.':'')+'</small>':'');
+ (b.kind==='hospitality'?suites28(utility15().rooms).entries.filter(e=>e.r?.id===b.roomKey).map(e=>'<small>Pitch-side boxes · '+(e.why||e.places+' linked · '+e.meals+' catered')+'</small>').join(''):'')+verticalPanel20(b)+roomKit13(b)+mealInfo17(b)+(b.campus?'<small>'+zones[b.kind][1]+(b.area<4?' Extend to at least four tiles.':'')+'</small>':'');
  let name='<h3>Room name</h3><input id="roomName15" maxlength="26" placeholder="Room name" value="'+escapeHTML(safeLabel(b.roomName))+'"><div class="tabs">'+btn('Rename','name15()')+'</div><h3>Blueprints</h3><input id="planName26" maxlength="26" placeholder="Blueprint name" aria-label="Blueprint name"><div class="tabs">'+btn('Save room','savePlan26(false)')+btn('Save building','savePlan26(true)')+btn('Library','openPlan26()')+'</div><small>Save a single room or all connected rooms and floors. Copies keep internal service links. Reconnect pitches and stand tunnels on site.</small>';
  return '<h2>'+label15(b)+'</h2>'+pane23('Overview',info+name)+pane23('Walls',skinPanel20(b))+pane23('Floor',roomDecor15(b,'mat'))+pane23('Roof',roomDecor15(b,'roof')+roofPanel21(b))+pane23('Links',assignment15(b)+links15(b)||'<h3>Room connections</h3><small>No compatible partner yet. Equip a kitchen and a restaurant to connect their service, or add lockers to a changing room to assign it to a pitch. Separate rooms with walls and doors.</small>')+controls20(b)+pane23('Commercial',venue20(b)+partner15(b))
 }
@@ -5590,6 +5679,7 @@ while(guides.children.length)dispose(guides.children[0]);
 if(tab!=='studio'||pen==='paint25')return;
 function mark(x,z,c,ring=false){let o=new T.Mesh(ring?new T.RingGeometry(.62,.78,20):new T.ConeGeometry(.43,.86,6),new T.MeshBasicMaterial({color:c,depthTest:false}));if(ring)o.rotation.x=-pi/2;else o.rotation.z=pi;o.position.set(x,level*4+(ring?.22:1.15),z);o.renderOrder=12;guides.add(o)}
 for(let b of S.buildings)if(stand(b.type)){
+if(plan15?.suite===b&&level<=2){if(b.type==='corner'){const h=stepBack(b,level);for(let [a,c] of [[49+h,65+h],[43+h,69+h]]){const x=a*Math.sign(b.x),z=c*Math.sign(b.z);mark(x,z,level&&!at(x,z,level-1)?0xffa03a:0x55ffe2,true)}continue}for(let col of [-5,-3,-1,1,3,5]){let d=6+stepBack(b,level)+Number(Math.abs(b.z)===62),x=snapTile(b.x+col*Math.cos(b.r)-d*Math.sin(b.r)),z=snapTile(b.z-col*Math.sin(b.r)-d*Math.cos(b.r));mark(x,z,level&&!at(x,z,level-1)?0xffa03a:0x55ffe2,true)}continue}
 if(b.type==='corner'){if(!level&&['portal','playerPortal'].includes(pen)){for(let p of tunnelSlots(b))mark(p.x,p.z,tunnelTask(p)?.why?0xff854d:0x96ee47,true);continue}if(level<=tier26(b)){
  for(let [x,z] of [[48+stepBack(b,level),65+stepBack(b,level)],[43+stepBack(b,level),68+stepBack(b,level)]])mark(Math.sign(b.x)*x,Math.sign(b.z)*z,b.inside[level]?0x96ee47:0xffb54b)
 }continue}if(level&&b.addons.includes(level===1?'upper':'third')){
@@ -5603,9 +5693,45 @@ else if(!level){
 </script><script>function termCost(t,v){return standCost26({type:t,variant:v,...(v?.type===t?v:{})})}
 
 function prototype26(type){return variant?.type===type?structuredClone(variant):{}}
+function rearStrips28(b){
+ const corner=b.type==='corner',k=tier26(b),shift=roofBack26(b,k),off=stepBack(b,k),limit=b.linkDepth28||12;
+ return Array.from({length:corner?20:6},(_,i)=>{
+  const face=i<10?0:1,n=Math.floor((face?19-i:i)*(face?18+off:14+off)/20);
+  let h=0,r=0;
+  for(let j=0;j<limit;j++){
+   let t;for(let f=2;f>=0&&!t;f--)t=corner?roomBehind20(b,face,n*2,18+off+j*2,14+off+j*2,f):backCell(b,2*i-5,shift/2+j,f);
+   if(!t)break;
+   let y=t.floor*4+4.135;if(!j)h=y;
+   if(y!==h||t.deck20||t.atrium26||t.corner26!=null||t.kit21&&t.kit21!=='bare21'||['glass','green'].includes(t.roofStyle))break;
+   r+=2
+  }
+  return {h,r}
+ })
+}
+// Stitch the actual eave to a contiguous strip of clear roof tiles. Keep the
+// original flat roof intact for cutaways and when the upper stand changes.
+function fold28(b,a,c,d,e,panel,beam,L,R){
+ const color=canopyColor(b,S.color),frame=joinTone15(b),band=canopyBand(b,S.color,S.trim),style=b.roofTie??3;
+ const points=style===4?[[0,0],[.33,0],[.33,.5],[.67,.5],[.67,1],[1,1]]:
+ style===3?Array.from({length:9},(_,i)=>[i/8,(1-Math.cos(i*Math.PI/8))/2]):[[0,0],[1,1]];
+ const along=(p,q,t,h)=>({x:p.x+t*(q.x-p.x),y:p.y+h*(q.y-p.y),z:p.z+t*(q.z-p.z)});
+ const lower=(p,q)=>({...p,y:q.y});
+ let u=a,v=c;
+ for(const [t,h] of points.slice(1)){
+  let x=along(a,e,t,h),z=along(c,d,t,h);
+  panel(u,v,z,x,style===5?0x719aa9:style===4&&u.x===x.x&&u.z===x.z?frame:color);
+  beam(style===5?frame:color,u,x,.075);if(R)beam(style===5?frame:color,v,z,.075);
+  if(style===5){for(let j=1;j<4;j++)beam(0x284452,along(a,e,j/4,j/4),along(c,d,j/4,j/4),.063)}
+  if(style===4)beam(frame,x,z,.055);
+  if(L)panel(u,x,lower(x,e),lower(u,e),frame);
+  if(R)panel(v,z,lower(z,d),lower(v,d),frame);
+  u=x;v=z
+ }
+ beam(frame,e,d,.15);beam(b.soffit===2?0xffe4a6:band,{...e,y:e.y+.075},{...d,y:d.y+.075},.06);
+}
 function joinTone15(b){return b.soffit===1?S.color:b.soffit===2?0x305163:b.finish===2?0x1a2e38:0x374450}
 function roofSpec(b){
- return {roofStyle:roofKind(b),roofPaint:b.roofPaint||'steel',fullCover:+(b.fullCover||0),roofRise:b.roofRise??1,soffit:b.soffit||0,roofTie:+!!b.roofTie,roofLight:b.roofLight||0,roofEdge:+!!b.roofEdge,roofTrim:b.roofTrim||'club'}
+ return {roofStyle:roofKind(b),roofPaint:b.roofPaint||'steel',fullCover:+(b.fullCover||0),roofRise:b.roofRise??1,soffit:b.soffit||0,roofTie:b.roofTie??3,linkDepth28:b.linkDepth28??0,roofLight:b.roofLight||0,roofEdge:+!!b.roofEdge,roofTrim:b.roofTrim||'club'}
 }
 function roofBack26(b,f){return Math.max(b.spanBack27||0,b.roofDatum26!=null?2*b.roofDatum26:0,stepBack(b,f))}
 function roofDepth(b,f){const a=roofBack26(b,f);return 9.79+(!b.fullCover?Math.max(0,a-2*(b.roofDatum26??f))-1.1:a+(b.fullCover===2?1.84:.24))}
@@ -5670,7 +5796,7 @@ if(k==='matchBay'&&matchSpec(b)?.blocked)return;
 remember();S.cash-=price;
 if(k==='flood21')b.flood21=true;else if(k==='access20')b.access20=true;else if(k==='spanRoof'){const run=[b,...(val?bowlRun(b):roofRun(b))],datum=Math.max(...run.map(tier26)),back=Math.max(...run.map(rear27)),high=Math.max(...run.map(tall27));for(let c of run){c.roofDatum26=datum;c.spanBack27=back;c.spanHigh27=high;if(!c.addons.includes('roof'))c.addons.push('roof');Object.assign(c,roofSpec(b))}}else if(k==='matchBay'){let {c,add}=matchSpec(b);b.addons.push(...add);for(let key of ['fullCover','roofPaint','pattern','finish','comfort'])b[key]=c[key];Object.assign(b,roofSpec(c));Object.assign(b,profile26(c));if(!c.decks27)delete b.decks27;b.addons=withStack27(b,stack27(c)).addons;b.stacked=c.stacked}
 else editSingleBay(b,k,val);rebuild();update()}
-function editSingleBay(b,k,val){if(['fullCover','roofPaint','pattern','roofTrim','roofEdge','roofRise','roofTie','roofLight','soffit'].includes(k))b[k]=val;
+function editSingleBay(b,k,val){if(['fullCover','roofPaint','pattern','roofTrim','roofEdge','roofRise','linkDepth28','roofTie','roofLight','soffit'].includes(k))b[k]=val;
 else if(k==='roofStyle'){b.roofStyle=val;if(!b.addons.includes('roof'))b.addons.push('roof')}
 else if(k==='lower26'){delete b.roofDatum26;delete b.spanBack27;delete b.spanHigh27;}else if(k==='removeRoof'){delete b.roofDatum26;delete b.spanBack27;delete b.spanHigh27;b.addons=b.addons.filter(t=>t!=='roof')}
 else if(['comfort','finish'].includes(k))b[k]=val;
@@ -5707,7 +5833,7 @@ function bank(b){return b.type==='corner'?[b]:[b,...roofRun(b)].sort((a,c)=>(a.x
 function safeLabel(s){return String(s||'').replace(/[^a-zA-Z0-9 .&’-]/g,'').slice(0,26)}
 function visualSpec(b){
  let r={cladding:b.cladding||'original',tunnelSkin:b.tunnelSkin||0,pattern:b.pattern||0,covered:b.addons.includes('roof')};
- for(let k of ['roofStyle','roofPaint','fullCover','roofRise','roofTie','roofLight','roofEdge','roofTrim','soffit'])r[k]=b[k];
+ for(let k of ['roofStyle','roofPaint','fullCover','roofRise','linkDepth28','roofTie','roofLight','roofEdge','roofTrim','soffit'])r[k]=b[k];
  r.roofStyle=roofKind(b);return r
 }
 function presetSave(){try{localStorage.setItem('turn-design-1',JSON.stringify(visualSpec(selected)))}catch{return notify('Browser storage unavailable')}update();notify('Saved this design in your browser')}
@@ -5829,7 +5955,7 @@ function editor27(quote){
  const message=why|| (price>Math.max(0,S.cash)?'Need '+money(price-S.cash)+' more':n>3?'Top decks use the stand stairs. Indoor access runs to level 2.':'');
  return select+'<div class="key27">Deck &nbsp; · &nbsp; Use <span>Rows</span></div>'+stackUI+
  '<div class="tabs">'+(n<5?btn('+ Add deck','revise27(4)'):'')+btn('Reset','revise27(5)',false,!diff&&!scope)+'</div>'+
- (len>1?'<div class="tabs">'+btn('Section','revise27(6,0)',!scope)+btn('Stand × '+len,'revise27(6,1)',scope===1)+(len>=3?btn('Taper ends','revise27(6,2)',scope===2):'')+'</div>':'')+mini+summary+
+ (len>1?'<div class="tabs">'+btn('Section','revise27(6,0)',!scope)+btn('Stand × '+len,'revise27(6,1)',scope===1)+(len>=3?btn('Taper ends','revise27(6,2)',scope===2):'')+'</div>':'')+mini+summary+(stack.some(d=>d[0]===3)?'<small>Boxes on G, 1 and 2 can open into a custom lounge. Use the hospitality controls below after building.</small>':'')+
  (message?'<small>'+message+'</small>':'')+btn(diff?'Build changes · '+money(price):'Current design','commission27()',true,!diff||!!why||price>Math.max(0,S.cash))+
  '<details><summary>How decks work</summary><small>+ and − change rows. Each deck can be a terrace, seats, wider club seats or glass boxes. Premium places are part of seated capacity. Standing does not count towards seated promotion targets. Taller banks need space at the back. Adding a deck trims the one below for headroom. Reductions cost labour. Check the live preview before building.</small></details>'
 }
@@ -5892,6 +6018,61 @@ function layoutTray27(){
      d.map(([u,n])=>n+' rows of '+types27[u].toLowerCase()).join(' / ')+' · '+(10+rear27(b))+' m deep')
  }).join('')
 }
+// Hospitality is the room connected to the box entrance on the same floor.
+function suiteDoor28(b,f){
+ if(f>2||b.decks27?.[f]?.[0]!==3)return;
+ if(b.type==='corner'){const p=b.inside?.[f]&&b.cornerDoors?.[f];return p?at(p.x,p.z,f):null}
+ return f?b.inside?.[f]?landing(b,b.indoorPort[f],f):null:linkTile(b,'tunnel')
+}
+function suites28(rooms){
+ const entries=[],byRoom=new Map();
+ for(const b of S.buildings)if(stand(b.type)&&b.decks27){
+  b.decks27.forEach(([use],f)=>{
+   if(use!==3||f>2)return;
+   const t=suiteDoor28(b,f),r=rooms.get(t?.roomKey),size=places27(b,f);
+   let why=b.away?'For home sections only':f&&b.forceOutside?'Switch to indoor access':!t?f?'Connect tier access to a lounge with stairs':'Connect a supporter tunnel to a lounge':!live.has(t)||!(b.type==='corner'?t.edges.some((v,i)=>openEdge(v)&&cornerEntry(b,t,i)):openEdge(t.edges[side(b)]))?'Check the entrance and route':t.zone20===2?'Set this lounge to home support':solid17(t)?'Clear the entrance tile':r?.kind!=='hospitality'?'Furnish the entrance room with a lounge suite':'';
+   const e={b,f,t,r,size,why,places:0,meals:0};
+   entries.push(e);
+   if(!why){if(!byRoom.has(r.id))byRoom.set(r.id,[]);byRoom.get(r.id).push(e)}
+  })
+ }
+ let places=0,meals=0;
+ for(const [id,list] of byRoom){
+  const r=rooms.get(id);
+  let seats=0,served=Math.floor(r.served/2);
+  for(const t of live)if(t.roomKey===id&&!t.shut&&['sofa','boxchair','table'].includes(alias15(t.item))&&aisle17(t))seats+=t.deluxe?20:10;
+  // Share one lounge across neighbouring boxes without selling a seat twice.
+  for(let row=0;row<70&&seats;row++)for(const e of list)if(seats&&row<e.size){
+   e.places++;places++;seats--;
+   if(served){e.meals++;meals++;served--}
+  }
+  for(const e of list)if(!e.places)e.why='Add lounge seating with a clear aisle'
+ }
+ return {entries,places,meals}
+}
+function suitePanel28(b){
+ if(!b.decks27?.some(d=>d[0]===3))return '';
+ let html='';
+ for(let e of suites28(utility15().rooms).entries)if(e.b===b){
+   const f=e.f,tag=f||'G';
+   html+='<div class="sub"><b>Boxes · '+tag+' · '+e.places+' / '+e.size+' lounge places</b><small>'+
+    (e.why||escapeHTML(e.t.roomName||'Hospitality')+' · '+e.meals+' catered · '+(e.meals<e.places?'Link a kitchen to serve more guests.':'Full catering.'))+'</small><div class="tabs">'+
+    btn(e.t?'Edit lounge':'Build lounge','suiteWork28('+f+',0)')+
+    btn(f?'Tier access':'Fan tunnel','suiteWork28('+f+',1)')+
+    (f?btn('Stairs below','suiteWork28('+f+',2)'):'')+'</div></div>'
+ }
+ return html?'<h3>Pitch-side hospitality</h3>'+html+'<small>Link a home lounge directly to the box entrance. Each guest adds £6 to a premium ticket, plus £4 with catering.</small>':''
+}
+function suiteWork28(f,action){
+ const b=selected,t=suiteDoor28(b,f),d=stepBack(b,f)+10;
+ cx=b.x-d*Math.sin(b.r);cz=b.z-d*Math.cos(b.r);if(b.type==='corner'){cx=Math.sign(b.x)*(41+d);cz=Math.sign(b.z)*(61+d)}
+ span=32;tilt=1.16;
+ level=f-(action===2?1:0);
+ if(action){openStudio();brush(action===2?'stairs':'portal');return}
+ if(t&&!t.atrium26){locateShelf23('room','lounge');pickPage23(...shelf23);brush('item','sofa');notify('Leave the marked entrance clear · Add sofas and tables');return}
+ viewFloor=level;drawRoom15('lounge');plan15.suite=b;floorGuides();
+ notify(f?'Draw against the markers · Orange needs flooring below':'Draw along the marked edge · Connect a supporter tunnel')
+}
 function bayPanel(b){
 let has=t=>b.addons.includes(t),tiers=tier26(b)+1,canTunnel=tunnel26(b);
 function option(k,v,n,c,on,block=false){let reason=on?'Fitted':block?'Rear space occupied':c>S.cash&&c>0?money(c)+' · Need '+money(c-S.cash)+' more':c?money(c):'Free';return btn(n+'<span class="price">'+reason+'</span>',"bayAction('"+k+"',"+(typeof v==='string'?"'"+v+"'":v)+","+c+")",on,on||block||c>S.cash&&c>0)}
@@ -5907,7 +6088,9 @@ if(has('roof')){
  '<b class="option">Roof finish · Shift for whole stand</b>'+paints21('standPaint21',Number(b.roofPaint?.slice(1)))+
  chooseRoof('roofTrim','Leading edge',['Club','Accent','Steel'],['club','trim','steel'])+
  chooseRoof('roofLight','Roof surface',['Solid','Skylight','Solar tiles'])+
- chooseRoof('roofTie','Concourse junction',['Air gap','Close to building'])+(b.roofTie?chooseRoof('soffit','Concourse cladding',['Dark steel','Club truss','Midnight & gold']):'')+
+ chooseRoof('roofTie','Concourse roof',['Open','Vertical','Slope','Curve','Steps','Glass'])+
+ (current.roofTie>=2?chooseRoof('linkDepth28','Reach over building',['1 tile','2 tiles','4 tiles','6 tiles','Auto'],[1,2,4,6,0])+'<small>Follows the flat roof behind the stand. Stops at equipment, glazing, gardens and changes of level.</small>':'')+
+ (current.roofTie?chooseRoof('soffit','Junction trim',['Dark steel','Club','Midnight & gold']):'')+
  btn(b.flood21?'Roof floodlights fitted':'Fit roof floodlights · £3,800 · +2 lighting', 'bayAction(\'flood21\',1,3800)',!!b.flood21,b.flood21||S.cash<3800);
  let choices=[];
  for(let all of [0,1]){
@@ -5926,7 +6109,7 @@ if(has('roof')){
  const seating=['comfort','finish'].map((k,j)=>'<b class="option">'+(j?'Finish & barriers':'Seat comfort')+'</b><div class="tabs">'+(j?['Steel','Club colours','Glass']:['Basic','Comfort','Luxury']).map((n,i)=>option(k,i,n,Math.max(0,i-(b[k]||0))*(j?1000:1250),(b[k]||0)===i)).join('')+'</div>').join('')+'<small>Comfort adds 0.6% appeal per grade. Finish adds 0.4%. Choose Boxes in Overview for a hospitality deck.</small>';
  const entries=(b.type==='corner'?'':btn(b.access20?'Accessible bays fitted':'Accessible viewing · £950','bayAction(\'access20\',1,950)',b.access20,b.access20||S.cash<950)+'<small>Front-row wheelchair spaces replace standard seats. Six fewer tickets, better match experience.</small>')+accessSummary(b);
  const identity=designPanel(b),name=identity.slice(identity.indexOf('<label>'),identity.lastIndexOf('</details>'));
- const overview=cut+deckEditor27(b)+'<h3>Section extras</h3>'+expand+depth+'<h3>Section tools</h3><div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove · +'+money(refund(b)),'sell()')+'</div>';
+ const overview=cut+deckEditor27(b)+suitePanel28(b)+'<h3>Section extras</h3>'+expand+depth+'<h3>Section tools</h3><div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove · +'+money(refund(b)),'sell()')+'</div>';
  const access='<h3>Supporters</h3><div class="tabs">'+btn('Home',"architectEdit('away',false)",!b.away)+btn('Away',"architectEdit('away',true)",!!b.away)+'</div>'+entries+
  '<h3>Connect to the concourse</h3><div class="tabs">'+btn('Fan tunnel',"behindStand();brush('portal')",false,!canTunnel)+btn('Player tunnel',"behindStand();brush('playerPortal')",false,!canTunnel)+btn('Stairs',"behindStand();brush('stairs')")+'</div><small>'+(canTunnel?'Place entrances along the rear edge of the stand.':'Rebuild this compact section to add a tunnel.')+'</small>';
  return '<h2>'+escapeHTML(b.standName||(b.decks27?(b.type==='corner'?'Corner · ':'')+layoutName27(b):D[b.type].label))+'</h2>'+pane23('Overview',overview)+pane23('Seating',weave+seating)+pane23('Roof',cut+canopy+customise)+ends21(b)+pane23('Access',access)+pane23('Identity',name)
@@ -6324,7 +6507,7 @@ function connected(b){return !!route(b).length}
 function dispose(o){o.removeFromParent();o.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(!m.isSprite&&m.geometry&&m.geometry!==cube)m.geometry.dispose();if(m.material&&!m.isSprite){m.material.map?.dispose();m.material.dispose()}})}
 function model(b){let o;if(line(b.type)){let n=dims(b)[0];o=new T.Mesh(cube,new T.MeshLambertMaterial({color:n===6?0x667079:0xe1d3b7}));o.scale.set(n,.14,n);o.receiveShadow=true}else o=b.type==='room'?roomModel(b):b.type==='board'?boardModel(b):b.type==='staffgate'?entranceModel(b):stand(b.type)?standModel(b):facilityModel(b);o.rotation.y=b.r;o.position.set(b.x,.025,b.z);o.userData.b=b;return o}
 let pitch=pitchModel();scene.add(pitch);
-function stamp(b){return (b.atrium26?[0,1,2,3].map(i=>+!!beside(b,i)?.atrium26).join(''):'')+(b.sign26||b.marquee20?S.name+S.pattern+S.badge:'')+(b.type==='corner'?[0,1,2].map(f=>[0,1].map(side=>Array.from({length:9+stepBack(b,f)/2},(_,i)=>+!!roomBehind20(b,side,i*2,18+stepBack(b,f),14+stepBack(b,f),f)).join('')).join('')).join(''):'')+S.color+S.trim+JSON.stringify(b)+(b.type==='dome'?viewFloor:'')+(b.type==='room'?[0,1,2,3].map(i=>beside(b,i)?1:outside20(b,i)?2:0).join(''):'')+(stand(b.type)?[-5,-3,-1,1,3,5].map(x=>Array.from({length:rear27(b)/2+1},(_,i)=>[0,1,2].map(f=>+!!backCell(b,x,i,f)).join('')).join('')).join(''):'')+(transport(b.type)?JSON.stringify([driveway(b),parkingPorts13(b)]):"")+(stand(b.type)||b.type==='room'?viewFloor:'')+(b.type==='room'?String(!!at(b.x,b.z,b.floor+1))+at(b.x,b.z,b.floor-1)?.item+String(at(b.x,b.z,b.floor-1)?.vertical20)+[0,-1].map(f=>{let t=at(b.x,b.z,b.floor+f);return t?.large21||t?.item==='stairs'?[t.facing,t.lane21,width24(t)].join('/'):'-'}).join('|'):'')}function rebuild(){stands20=S.buildings.filter(t=>stand(t.type));endFitting();networkRevision++;lastShadow=-1;roads();routes();rota13();invalidateFans();let activeBuildings=new Set(S.buildings);for(let [b,o] of nodes)if(!activeBuildings.has(b)||o.userData.stamp!==stamp(b)){dispose(o);nodes.delete(b)}
+function stamp(b){return (stand(b.type)&&viewFloor===-1&&b.addons.includes('roof')&&(b.roofTie??3)>=2?JSON.stringify(rearStrips28(b)):'')+(b.atrium26?[0,1,2,3].map(i=>+!!beside(b,i)?.atrium26).join(''):'')+(b.sign26||b.marquee20?S.name+S.pattern+S.badge:'')+(b.type==='corner'?[0,1,2].map(f=>[0,1].map(side=>Array.from({length:9+stepBack(b,f)/2},(_,i)=>+!!roomBehind20(b,side,i*2,18+stepBack(b,f),14+stepBack(b,f),f)).join('')).join('')).join(''):'')+S.color+S.trim+JSON.stringify(b)+(b.type==='dome'?viewFloor:'')+(b.type==='room'?[0,1,2,3].map(i=>beside(b,i)?1:outside20(b,i)?2:0).join(''):'')+(stand(b.type)?[-5,-3,-1,1,3,5].map(x=>Array.from({length:rear27(b)/2+1},(_,i)=>[0,1,2].map(f=>+!!backCell(b,x,i,f)).join('')).join('')).join(''):'')+(transport(b.type)?JSON.stringify([driveway(b),parkingPorts13(b)]):"")+(stand(b.type)||b.type==='room'?viewFloor:'')+(b.type==='room'?String(!!at(b.x,b.z,b.floor+1))+at(b.x,b.z,b.floor-1)?.item+String(at(b.x,b.z,b.floor-1)?.vertical20)+[0,-1].map(f=>{let t=at(b.x,b.z,b.floor+f);return t?.large21||t?.item==='stairs'?[t.facing,t.lane21,width24(t)].join('/'):'-'}).join('|'):'')}function rebuild(){stands20=S.buildings.filter(t=>stand(t.type));endFitting();networkRevision++;lastShadow=-1;roads();routes();rota13();invalidateFans();let activeBuildings=new Set(S.buildings);for(let [b,o] of nodes)if(!activeBuildings.has(b)||o.userData.stamp!==stamp(b)){dispose(o);nodes.delete(b)}
 for(let b of S.buildings)if(!nodes.has(b)){let o=model(b);if(b.type==='lantern'){let lamp=new T.Sprite(shine);lamp.position.set(0,5.14,-.66);lamp.scale.setScalar(6);o.add(lamp)}if(stand(b.type)&&b.flood21&&b.addons.includes('roof')&&viewFloor===-1){
  let f=tier26(b);
  for(let x of [-3.7,0,3.7]){
@@ -7136,7 +7319,7 @@ function setZone20(i){remember();for(let b of tiles.values())if(b.roomKey===sele
 function controls20(b){return '<div data-pane="Matchday"><h3>Who uses this room?</h3>'+choices20(['Shared','Home','Away'],'setZone20',b.zone20||0)+'<small>Applies to the whole room. Directs arrivals towards the right gates and reserves service stops. Corridors stay passable. Use separate rooms for rival entrances.</small></div>'}
 function ops20(m){
  let c=m.crowd,g=S.report?.crowd,v=m.venues20;
- return '<h3>Match operations</h3><p>Entrance stewards · automatic from four hours before kick-off through departure</p>'+choices20(['Off','Single','Double'],'rota20',S.rota20??1)+row20(c.guards20+' posts · +'+65*c.guards20+' entry places',money(c.fee20)+'/game')+'<small>£16 per clear outdoor post. '+(c.split20?'Separate entrances available.':'Set one entrance room to Away and keep another for home fans.')+'</small><p>Kitchen-served lounge seats</p>'+choices20(['Executive £9','Members £4'],'package20',S.package20||0)+row20('Package bookings',c.package20)+btn('Queue forecast',"openPanel('');layer17='Queues';mapOpen17=true;map17()")+(g?'<h3>Last home game</h3>'+row20('Experience',Math.round(S.report.quality*100)+'%')+row20('Missed ticket & food sales ≈',money(g.lost20||0))+row20('Steward wages',money(g.fee20||0))+row20('Entry / food / toilets',[g.entryWait,g.foodWait,g.wcWait].join(' / ')+' min')+'<small>'+escapeHTML(S.report.issues?.slice(0,3).join(' ')||'No ground warnings')+'</small>':'')+'<h3>Campus diary</h3>'+row20('Solar savings / day',money(m.energy21))+row20('Trading today',money(v.net))+'<small>Daily forecast included in income. Set opening hours, prices and bookings in a furnished room’s Commercial tab.</small>'+v.lines.map(t=>'<div class="row">'+escapeHTML(t.name)+' · '+t.visits+' guests '+btn(money(t.cash),'manage13('+t.id+')')+'</div>').join('')
+ return '<h3>Match operations</h3><p>Entrance stewards · automatic from four hours before kick-off through departure</p>'+choices20(['Off','Single','Double'],'rota20',S.rota20??1)+row20(c.guards20+' posts · +'+65*c.guards20+' entry places',money(c.fee20)+'/game')+'<small>£16 per clear outdoor post. '+(c.split20?'Separate entrances available.':'Set one entrance room to Away and keep another for home fans.')+'</small><p>Kitchen-served lounge seats</p>'+choices20(['Executive £9','Members £4'],'package20',S.package20||0)+row20('Package bookings',c.package20)+(c.suiteGuests?row20(c.suiteGuests+' box guests · '+c.suiteMeals+' catered',money(c.suiteSales)):'')+btn('Queue forecast',"openPanel('');layer17='Queues';mapOpen17=true;map17()")+(g?'<h3>Last home game</h3>'+row20('Experience',Math.round(S.report.quality*100)+'%')+(g.suiteGuests?row20('Box upgrades · '+g.suiteGuests,money(g.suiteSales)):'')+row20('Missed ticket & food sales ≈',money(g.lost20||0))+row20('Steward wages',money(g.fee20||0))+row20('Entry / food / toilets',[g.entryWait,g.foodWait,g.wcWait].join(' / ')+' min')+'<small>'+escapeHTML(S.report.issues?.slice(0,3).join(' ')||'No ground warnings')+'</small>':'')+'<h3>Campus diary</h3>'+row20('Solar savings / day',money(m.energy21))+row20('Trading today',money(v.net))+'<small>Daily forecast included in income. Set opening hours, prices and bookings in a furnished room’s Commercial tab.</small>'+v.lines.map(t=>'<div class="row">'+escapeHTML(t.name)+' · '+t.visits+' guests '+btn(money(t.cash),'manage13('+t.id+')')+'</div>').join('')
 }
 function event20(b){return b?.booking20===S.day&&S.day!==S.nextDay}
 function open20(b){if(!b||b.type!=='room'||b.hours20==null)return true;
