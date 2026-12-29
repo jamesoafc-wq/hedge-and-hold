@@ -60,7 +60,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
 .hist{margin-left:auto;display:flex;gap:2px}.hist button,#cam button{font-size:19px;width:36px;padding:0}
 #cam{right:0;width:272px;justify-content:center;border-left:1px solid var(--stroke);background:var(--ink)}
 #levels{right:var(--g);top:calc(var(--top) + var(--g));padding:5px;gap:3px}
-#levels .k{padding:0 7px;letter-spacing:.8px}#levels button{padding:7px 9px;min-width:32px;background-color:#ffffff10}
+#levels button[aria-pressed=true]{background:#ffce61;color:#102332}#levels .k{padding:0 7px;letter-spacing:.8px}#levels button{padding:7px 9px;min-width:32px;background-color:#ffffff10}
 #fixture{right:var(--g);top:calc(var(--top) + var(--g) + 56px);width:240px;overflow:hidden}
 .strap{display:flex;align-items:center;justify-content:space-between;color:#16152b;background:var(--bright);padding-left:13px;height:26px}
 .strap button{padding:0;width:26px;height:26px;color:inherit;background:transparent;font-size:18px}
@@ -269,7 +269,9 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
 <small>Start with £65,000, a grass pitch and room for 120 supporters. Build your way up from local football.</small>
 <button id="start" class="wide"><span>Found club</span><span>→</span></button><button type="button" id="resume" class="primary wide" style="margin-top:8px" hidden></button></form></section><div id="caption">A glimpse of your future ground</div></div><div id="toast" hidden></div>
 <script src="../vendor/three-r150.min.js"></script>
-<script>// The pitch, modular grandstands share one vertex-coloured mesh per layer.
+<script>
+const STOREYS=['Ground','First','Second','Third','Fourth'],FLOORS=STOREYS.map((_,i)=>i),FLOOR_KEYS=FLOORS.map(f=>f?String(f):'G'),TOP_FLOOR=FLOORS.at(-1),OPEN_VIEW=STOREYS.length,UPPER_FLOORS=FLOORS.slice(1),HIGH_FIRST=FLOORS.slice().reverse();
+// The pitch, modular grandstands share one vertex-coloured mesh per layer.
 (function(){
   const T=THREE, V=T.Vector3, iron=0x374450, cream=0xfff5db, chalk=0xfffbea, wood=0xac7348;
   function kit(){
@@ -475,7 +477,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
     const local=(x,z,y)=>({x:sx*(x-9),z:sz*(z-7),y});
     const mix=(a,z,t)=>({x:a.x+(z.x-a.x)*t,z:a.z+(z.z-a.z)*t,y:a.y+(z.y-a.y)*t});
     let access=[];
-    for(let tier=0;tier<count&&(viewFloor<0||viewFloor===3||tier<=viewFloor);tier++){
+    for(let tier=0;tier<count&&(viewFloor<0||viewFloor===OPEN_VIEW||tier<=viewFloor);tier++){
      const base=tier*4,offset=stepBack(b,tier),roof=covered&&tier===count-1,
      pt=(r,a,y)=>point(r+offset,a,y+base),
      U=18+offset,W=14+offset,
@@ -610,7 +612,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
         if(i%2===0)beam(rail,pt(r,a,h),pt(r,a,h+.74),.069)
        }
       }
-      if(tier===count-1&&(viewFloor===-1||viewFloor===3)){
+      if(tier===count-1&&(viewFloor===-1||viewFloor===OPEN_VIEW)){
        panel(pt(9.05,j*arc,4),edge(j,4),edge(j+1,4),pt(9.05,(j+1)*arc,4),b.roofTie?joinTone15(b):0x515d68);
        if(j!==9&&j!==10)face(9.05,0,4,facadeTone(b,0x899398))
       }
@@ -749,7 +751,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
     const main=S.color||'#164fa5',trim=S.trim||cream,ink=0x1a2e38,alloy=0x9cabb3;
     const has=k=>b.addons?.includes(k), terrace=b.type==='terrace',grand=b.type==='grand';
     const floor=window.viewFloor??-1, built=tier26(b)+1;
-    const count=Math.min(built,floor<0||floor===3?built:floor+1);
+    const count=Math.min(built,floor<0||floor===OPEN_VIEW?built:floor+1);
     const finish=Number(b.finish)||0,comfort=Number(b.comfort)||0;
     const skin=facadeTone(b,finish===2?0x294351:finish===1?0xe6e5da:terrace?wood:grand?0xad6146:0xa7aaa4);
     const deck=terrace&&!finish?0xbc9266:finish===2?0x6a7b85:0xabaea9;
@@ -767,7 +769,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
     // Suppress one flight at a time. When only one flight is needed,
     // keep the remaining stair well on the opposite side to the new entry.
     const needStairs=Array.from({length:built-1},(_,i)=>i+1).some(i=>!indoor(i));
-    const stairSign=b.cornerSide|| (needStairs&&[1,2].some(i=>indoor(i)&&port(i)>0)?-1:1);
+    const stairSign=b.cornerSide|| (needStairs&&UPPER_FLOORS.some(i=>indoor(i)&&port(i)>0)?-1:1);
     stand.userData.outdoorFlights=[];
     // Clip one horizontal sill around apertures. A portal stays clear from the concourse to the apron.
     function segments(left,right,gaps,fn){
@@ -1014,7 +1016,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
         segments(left,right,openings,(a,c)=>{
           const x=(a+c)/2,w=c-a;
           box(0x92694d,x,y0-.075,face-span/2,w,.15,span);
-          if(!cut&&!(floor===3&&tier===built-1)){
+          if(!cut&&!(floor===OPEN_VIEW&&tier===built-1)){
             const rear=-4.98,lip=front+.39;
             box(dark,x,y0+3.67,(rear+lip)/2,w,.18,lip-rear);
             box(main,x,y0+3.63,lip,w,.28,.1);
@@ -1318,7 +1320,7 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
     let crown=ceiling;
     if(roof){
       const kind=b.roofStyle||(grand?'arch':terrace?'flat':'sail');
-      const joins=[-5,-3,-1,1,3,5].map(x=>[2,1,0].map(f=>backCell(b,x,shift/2,f)).find(Boolean));
+      const joins=[-5,-3,-1,1,3,5].map(x=>HIGH_FIRST.map(f=>backCell(b,x,shift/2,f)).find(Boolean));
       const sweep=pos=>canopyY(b,count-1,Math.max(0,Math.min(1,(pos+5)/(9.79+ext))));
       const roofTone=canopyColor(b,main),bandTone=canopyBand(b,main,trim),segmentsN=10;
       const shared=x=>b.joined?.[x>0?1:0]===3;
@@ -2960,7 +2962,7 @@ window.tickTraffic=function(dt,stats){
  })();
  window.roomModel=function(b){
    const g=new T.Group(),floor=b.floor||0,level=window.viewFloor??-1,cut=level===floor,cap=level===-1;
-   if(level>=0&&level<3&&floor>level)return g;
+   if(level>=0&&level<OPEN_VIEW&&floor>level)return g;
    const neighbour=delta=>at(b.x,b.z,floor+delta);
    const upper=cap&&neighbour(1),below=floor>0&&neighbour(-1),team=S.color||0x166099,trim=S.trim||0xffc55c;
    const [ground,tone]=shades[b.kind]||shades.concourse,main=batch(),glass=batch(),paint=new T.Color();
@@ -3963,7 +3965,7 @@ return {...b,x:b.x+x,z:b.z+z,catalog:b.kind,item:keep?b.item:'',edges}}))});
 for(let b of S.buildings)if(stand(b.type)&&Math.abs(b.z)===62){
 let c={...b,z:Math.sign(b.z)*63};if(!S.buildings.some(o=>o!==b&&overlaps(c,o)))b.z=c.z}
 S.planVersion=3}
-const A=128*128,mask=new Uint8Array(3*A),cells=[],cell=(x,z,f=0)=>Math.floor(x/2)+64+128*(64+Math.floor(z/2))+A*f,world=i=>{
+const A=128*128,mask=new Uint8Array(STOREYS.length*A),cells=[],cell=(x,z,f=0)=>Math.floor(x/2)+64+128*(64+Math.floor(z/2))+A*f,world=i=>{
  let x=i%128*2-127,z=Math.floor(i%A/128)*2-127,f=Math.floor(i/A),t=cells[i];
  if(t&&t.item!=='stairs'&&f)t=at(x,z,f-1);
  if(t&&(t.item==='stairs'||t.item==='flight21')&&t.vertical20!==1){
@@ -3980,7 +3982,7 @@ let plan15=null;
 function pitch15(b){return b&&['training','astro','dome'].includes(b.type)}
 function pitchName15(b){return D[b.type].label+' '+(S.buildings.filter(q=>q.type===b.type).indexOf(b)+1)+' · '+b.x+', '+b.z}
 function drawRoom15(type,parent){roomTab16=Object.keys(roomGroups16).find(k=>groups[k].includes(type))||'Fans';
- if(parent||viewFloor<0||viewFloor===3)level=0;kind=kits15[type][0];tab='';equip('');tab='studio';paintRot=0;item='';pen='shell';drawer='Fittings';
+ if(parent||viewFloor<0||viewFloor===OPEN_VIEW)level=0;kind=kits15[type][0];tab='';equip('');tab='studio';paintRot=0;item='';pen='shell';drawer='Fittings';
  plan15={type,parent:pitch15(parent)?parent:null};
  floorView(level);notify('Drag the walls of your '+D[type].label.toLowerCase()+' · Door included')
 }
@@ -4002,7 +4004,7 @@ function pitchRooms15(b){
  let rooms=new Map();for(let t of tiles.values())if(t.campus&&!rooms.has(t.campus))rooms.set(t.campus,t);
  return '<h3>Assign existing rooms</h3><small>'+pitchName15(b)+' · Select a room to assign or release it. Highlighted rooms are linked here.</small><div class="tabs">'+([...rooms.values()].map(t=>{
  let on=!!b.pitchId&&t.assignment===b.pitchId;
- return btn(label15(t)+' · '+t.x+', '+t.z+' · '+['G','1','2'][t.floor]+(!live.has(t)?' · No route':t.area<4?' · Too small':''),'setRoom15(S.buildings['+S.buildings.indexOf(t)+'],'+(on?-2:S.buildings.indexOf(b))+')',on)
+ return btn(label15(t)+' · '+t.x+', '+t.z+' · '+FLOOR_KEYS[t.floor]+(!live.has(t)?' · No route':t.area<4?' · Too small':''),'setRoom15(S.buildings['+S.buildings.indexOf(t)+'],'+(on?-2:S.buildings.indexOf(b))+')',on)
  }).join('')||'Draw a room below, then furnish it.')+'</div>'
 }
 function alias15(k){return ({pie15:'pies',espresso15:'coffee',grill15:'grill',taps15:'counter',banquette15:'booth',suite15:'sofa',cubicle15:'wc',locker15:'lockers',desk15:'desk'})[k]||k}
@@ -4083,7 +4085,7 @@ function links15(b){
  for(let t of svc.rooms.values()){
   let a=valid15(r,t)?r:valid15(t,r)?t:null;if(!a)continue;
   let z=a===r?t:r;
-  html+=btn((a===r?'To ':'From ')+label15(t.point)+' · '+['G','1','2'][t.point.floor]+' · '+t.point.x+', '+t.point.z+(t.open?'':' · No route'),'toggleLink15('+a.id+','+z.id+')',a.out.includes(z.id))
+  html+=btn((a===r?'To ':'From ')+label15(t.point)+' · '+FLOOR_KEYS[t.point.floor]+' · '+t.point.x+', '+t.point.z+(t.open?'':' · No route'),'toggleLink15('+a.id+','+z.id+')',a.out.includes(z.id))
  }
  let extra=r.kind==='kitchen'?'<b>'+(r.used||0)+' / '+(r.limit||0)+' meals allocated</b>':r.need?'<b>'+r.served+' meals supplied</b>':'';
  if(!html&&!effects[r.kind]&&!extra)return '';
@@ -4154,7 +4156,7 @@ if(b.type==='corner'){
  let f=tier26(c);
  return {...roofSpec(c),...profile26(c),roofDatum26:c.roofDatum26,spanBack27:c.spanBack27,spanHigh27:c.spanHigh27,stacked:c.stacked,f,kind:roofKind(c),reach:c.fullCover,roof:c.addons.includes('roof'),paint:c.roofPaint,join:[-5,-3,-1,1,3,5].some(x=>landing(c,x,f)),type:c.type,variant:c.variant,boxes:c.addons.includes('boxes')}
 });
- b.cornerDoors=[0,1,2].map(f=>{
+ b.cornerDoors=FLOORS.map(f=>{
  if(!f&&b.tunnel!=null)return cornerSlot(b,'tunnel');
  let t=[...live].find(t=>t.floor===f&&(f||!cornerSlot(b,'playerTunnel')||cornerSlot(b,'playerTunnel').x!==t.x||cornerSlot(b,'playerTunnel').z!==t.z)&&!privateKind(t.kind)&&t.edges.some((e,i)=>openEdge(e)&&cornerEntry(b,t,i)));
  return t?{x:t.x,z:t.z}:null
@@ -4166,16 +4168,15 @@ if(b.type!=='corner'&&b.tunnel==null&&hasCheck){
  let xs=[-1,1,-3,3].filter(x=>b.playerTunnel==null||Math.abs(x-3*b.playerTunnel)>2.25);
  b.autoPort=xs.find(x=>{let t=landing(b,x,0);return t&&live.has(t)&&!privateKind(t.kind)&&openEdge(t.edges[side(b)])})??xs.find(x=>!landing(b,x,0)&&mask[cell(b.x+x*Math.cos(b.r)-(6+stepBack(b,0))*Math.sin(b.r),b.z-x*Math.sin(b.r)-(6+stepBack(b,0))*Math.cos(b.r))])??null
 }
-b.inside=[false,false,false];b.indoorPort=[0,0,0];b.accessReady=[false,false,false];
-for(let f=1;f<=2;f++){
-if(!b.addons.includes(f===1?'upper':'third'))continue;
+b.inside=FLOORS.map(()=>false);b.indoorPort=FLOORS.map(()=>0);b.accessReady=FLOORS.map(()=>false);
+for(let f=1;f<=tier26(b);f++){
 let offsets=[-1,1,-3,3,-5,5],valid=x=>{let t=landing(b,x,f);return t&&live.has(t)&&!privateKind(t.kind)&&!beside(t,side(b))&&openEdge(t.edges[side(b)])};
 let found=offsets.find(x=>valid(x)&&landing(b,x,f).edges[side(b)]==='portal')??offsets.find(valid);
 if(found!=null){b.accessReady[f]=true;b.inside[f]=!b.forceOutside;b.indoorPort[f]=found}
 }}
 }
 function destinations(staff){return [...live].filter(b=>privateKind(b.kind)===staff&&b.item&&!['stairs','plant'].includes(b.item)&&(viewFloor<0||b.floor<=viewFloor)).map(b=>aisle17(b,staff)).filter(Boolean)}
-const from=new Int32Array(A*3),todo=new Int32Array(A*3),deltas=[-128,1,128,-1,A,-A];
+const from=new Int32Array(A*STOREYS.length),todo=new Int32Array(A*STOREYS.length),deltas=[-128,1,128,-1,A,-A];
 function solid17(t){return !!t?.atrium26||!!t?.item&&!['stairs','scanner','ticket','widegate','member','fastgate','mat','rug'].includes(t.item)}
 // The local positive Z axis faces the customer. Use it for models, previews, staff and fans.
 const servicePoints24={
@@ -4824,7 +4825,7 @@ function render(person,t,rev,interval){
    if(turn===1)interacting=person.breakStop;
    if(turn>0&&d<path.len-person.stairs.len)steer19(loc,id,d,walk,clamp(d*.6),interacting?.kind==='chat');
    if(interacting)yaw=interacting.r??loc.r;
-   if(viewFloor>=0&&viewFloor<3&&loc.y>=(viewFloor+1)*4-.12)return
+   if(viewFloor>=0&&viewFloor<OPEN_VIEW&&loc.y>=(viewFloor+1)*4-.12)return
    if(turn===0){place=chair;yaw=person.r}
  }else if(walk){
   let idle=!rev&&trip.wait>=0?.095+min(.2,(person.delay||5)*.012):0,walkTime=.94-idle,steps=stairs.len?min(.23,max(.1,stairs.len/(stairs.len+trip.road.len)*walkTime)):0,enter=walkTime-steps;
@@ -4841,7 +4842,7 @@ function render(person,t,rev,interval){
    }
    loc=sample(trip.road,at/enter*trip.road.len);
    steer19(loc,id,at/enter*trip.road.len,walk,clamp((enter-at)*23)*clamp(at*22),interacting?.kind==='chat');
-   let f=window.viewFloor;if(f>=0&&f<3&&loc.y>=(f+1)*4-.12)return
+   let f=window.viewFloor;if(f>=0&&f<OPEN_VIEW&&loc.y>=(f+1)*4-.12)return
   }
   place=loc;yaw=loc.r+(rev?PI:0);
   if(!walk&&person.meal17&&!rev&&trip.wait>=0){
@@ -4919,7 +4920,7 @@ let community19=0,stillCrowd=false;window.tickFans=function(dt,m){
  window.groundFlow.walking=max(0,window.groundFlow.walking-groundFlow.social-groundFlow.dining-groundFlow.queuing);
  community19=goal===0?min(50,window.communityWalkers?.length||0):0;
  for(let i=0;i<community19;i++){
-  let q=window.communityWalkers[i];if(viewFloor>=0&&viewFloor<3&&q.y>=4*(viewFloor+1))continue;
+  let q=window.communityWalkers[i];if(viewFloor>=0&&viewFloor<OPEN_VIEW&&q.y>=4*(viewFloor+1))continue;
   render({local:q,chair:q,stand:true,r:q.r,id:12000+(Math.abs(q.id||0)%5000),style:i%10,staff:true},1,false,null)
  }
  for(let b of sets){b.visible=b.count>0;if(b.visible){uploadInstances(b)}}
@@ -4938,10 +4939,10 @@ function validWall25(t,i,outer=paint25.outer){
 function hitWall25(x,y){
   const p=roomPos(x,y);
   if(!p)return null;
-  const all=viewFloor===3||viewFloor===-1,outer=paint25.outer,dir=ray.ray.direction;
+  const all=viewFloor===OPEN_VIEW||viewFloor===-1,outer=paint25.outer,dir=ray.ray.direction;
   // Only test the small part of the floor grid crossed by the cursor ray.
   let pool=[];
-  for(let f=all?2:level;f>=(all?0:level);f--){
+  for(let f=all?TOP_FLOOR:level;f>=(all?0:level);f--){
     const v=ray.ray.origin,t=(4*f+.12-v.y)/dir.y,n=Math.ceil(4/Math.max(.1,-dir.y));
     for(let k=0;k<=n;k++){
       let tile=at(snapTile(v.x+dir.x*(t-k)),snapTile(v.z+dir.z*(t-k)),f),o=nodes.get(tile);
@@ -5074,7 +5075,7 @@ function wallTool25(out=paint25.outer,f=level,scope='run'){
 }
 function setPaint25(key,value){
   cancelStroke();pen='paint25';paint25.sample=false;paint25[key]=value;
-  if(key==='outer'){paint25.finish='keep';floorView(value?3:level)}
+  if(key==='outer'){paint25.finish='keep';floorView(value?OPEN_VIEW:level)}
   else{prepareRoom();update()}
 }
 function paletteUI25(active){
@@ -5087,8 +5088,14 @@ function paintOptions25(){
 }
 const floors=document.createElement('div');floors.id='levels';floors.className='bar';document.getElementById('game').append(floors);
 function btn(text,act,on=false,off=false){return '<button class="'+(on?'selected':'')+'" onclick="'+act+'" '+(off?'disabled':'')+'>'+text+'</button>'}
-function renderLevels(){floors.innerHTML='<span class="k">'+(viewFloor===-1?'Exterior':viewFloor===3?'Roof removed':['Ground floor','First floor','Second floor'][level])+'</span>'+['Roof','Open','G','1','2'].map((s,i)=>btn(s,'floorView('+[-1,3,0,1,2][i]+')',viewFloor===[-1,3,0,1,2][i])).join('')}
-function floorView(f){if(plan15?.parent&&f>0&&f<=2){notify('Use G to connect a pitch to this room');return}cancelStroke();viewFloor=f;if(f>=0&&f<=2){level=f;if(level&&pen==='playerPortal')pen='portal'}else if(tab==='studio'&&pen!=='paint25'){tab='';equip('')}corner=null;roomCursor='';clearGhost();renderLevels();rebuild();update();if(tab==='studio')prepareRoom()}
+function renderLevels(){
+ const title=viewFloor===-1?'Exterior':viewFloor===OPEN_VIEW?'Roof removed':STOREYS[viewFloor]+' floor';
+ floors.innerHTML='<span class="k">'+title+'</span>'+[-1,OPEN_VIEW,...FLOORS].map(f=>{
+  const label=f===-1?'Roof':f===OPEN_VIEW?'Open':FLOOR_KEYS[f],desc=f===-1?'Show roofs':f===OPEN_VIEW?'Remove roofs':STOREYS[f]+' floor';
+  return '<button title="'+desc+'" aria-label="'+desc+'" aria-pressed="'+(viewFloor===f)+'" class="'+(viewFloor===f?'selected':'')+'" onclick="floorView('+f+')">'+label+'</button>'
+ }).join('')
+}
+function floorView(f){if(f!==-1&&f!==OPEN_VIEW&&!FLOORS.includes(f))return;if(plan15?.parent&&f>0&&f<=TOP_FLOOR){notify('Use G to connect a pitch to this room');return}cancelStroke();viewFloor=f;if(f>=0&&f<=TOP_FLOOR){level=f;if(level&&pen==='playerPortal')pen='portal'}else if(tab==='studio'&&pen!=='paint25'){tab='';equip('')}corner=null;roomCursor='';clearGhost();renderLevels();rebuild();update();if(tab==='studio')prepareRoom()}
 
 let drawer='Structure',stroke=null;
 const specs={
@@ -5110,7 +5117,7 @@ function roomPos(x,y){setRay(x,y);let p=ray.ray.intersectPlane(new T.Plane(new T
 let a=snapTile(p.x),b=snapTile(p.z),u=p.x-a,v=p.z-b,i=Math.abs(u)>Math.abs(v)?u<0?3:1:v<0?0:2;return {x:a,z:b,i,u,v,rim:Math.max(Math.abs(u),Math.abs(v))>.65}}
 function cancelStroke(){stroke=null;roomCursor='';clearGhost()}
 function startStroke(x,y,sweep=false){stroke=roomPos(x,y);if(stroke)stroke.sweep=sweep;roomPreview(true)}
-function tierHere(t,i){return S.buildings.find(b=>b.type==='corner'?t.floor>0&&b.addons.includes(t.floor===1?'upper':'third')&&cornerEntry(b,t,i):stand(b.type)&&side(b)===i&&t.floor>0&&b.addons.includes(t.floor===1?'upper':'third')&&[-5,-3,-1,1,3,5].some(x=>landing(b,x,t.floor)===t))}
+function tierHere(t,i){return S.buildings.find(b=>b.type==='corner'?t.floor>0&&t.floor<=tier26(b)&&cornerEntry(b,t,i):stand(b.type)&&side(b)===i&&t.floor>0&&t.floor<=tier26(b)&&[-5,-3,-1,1,3,5].some(x=>landing(b,x,t.floor)===t))}
 function tunnelSlots(c){
  if(c.type==='corner'){let h=stepBack(c,0),x=Math.sign(c.x),z=Math.sign(c.z);return [{x:x*(49+h),z:z*(65+h),i:x>0?3:1,off:-3},{x:x*(43+h),z:z*(69+h),i:z>0?0:2,off:3}]}
  let i=side(c),d=6+stepBack(c,0)+Number(Math.abs(c.z)===62);
@@ -5168,7 +5175,7 @@ function shapeTask26(p){
   let score=i=>(dx[i]+dx[(i+1)%4])*p.u+(dz[i]+dz[(i+1)%4])*p.v;
   const i=reset?t.corner26:candidates.sort((a,b)=>score(b)-score(a))[0];
   if(i==null)return {list,price,why:reset?'Choose an angled or rounded corner':'Choose two adjoining exterior walls'};
-  const floors=[0,1,2].map(f=>at(t.x,t.z,f)).filter(Boolean);
+  const floors=FLOORS.map(f=>at(t.x,t.z,f)).filter(Boolean);
   for(const b of floors){
     if(reset){if(b.corner26!=null)list.push({b,i});continue}
     if(b.bridge20||b.deck20||b.atrium26)why='Shape a solid building corner';
@@ -5198,7 +5205,7 @@ function flight21(p){
   else if(!j&&t.edges[turn]!=='open'||lane&&t.edges[(across+2)%4]!=='open')why='Remove walls inside the stairwell';
   list.push({b:t||{x,z},lane,j})
  }
- if(level===2)why='Choose ground or first floor';
+ if(level===TOP_FLOOR)why='Start stairs on G through 3';
  if(price>S.cash)why='Insufficient funds';
  return {list,why,price,it:'stairs',info:'Stair entrance on first row · R rotates'}
 }
@@ -5249,7 +5256,7 @@ else if(level&&!n&&['open','door','double'].includes(pen)&&!tierHere(b,sideIndex
 }else if(pen==='remove'){if(at(x,z,level+1))why='Remove the floor above first'}
 else if(pen==='item'||pen==='stairs'){
 cost=pen==='stairs'?1350:furnishings[kind].find(row=>row[0]===it)[2];
-if(b.corner26!=null||it==='stairs'&&at(x,z,level+1)?.corner26!=null)why='Keep a shaped corner clear';else if(b.atrium26||it==='stairs'&&at(x,z,level+1)?.atrium26)why='Fill the opening with Floor first';else if(b.item)why='Remove the existing item first';else if(['stairs','flight21'].includes(at(x,z,level-1)?.item))why='Keep the stair landing free';else if(it==='stairs'&&(level===2||at(x,z,level+1)?.item))why='Stairs need an empty floor above'
+if(b.corner26!=null||it==='stairs'&&at(x,z,level+1)?.corner26!=null)why='Keep a shaped corner clear';else if(b.atrium26||it==='stairs'&&at(x,z,level+1)?.atrium26)why='Fill the opening with Floor first';else if(b.item)why='Remove the existing item first';else if(['stairs','flight21'].includes(at(x,z,level-1)?.item))why='Keep the stair landing free';else if(it==='stairs'&&level===TOP_FLOOR)why='Start stairs on G through 3';else if(it==='stairs'&&at(x,z,level+1)?.item)why='Stairs need an empty floor above'
 }else if(pen==='clear'&&!b.item)why='No equipment here';
 else if(specs.Rooftop[pen]){if(b.corner26!=null)why='Choose a full roof tile';else if(at(x,z,level+1)||b.deck20)why='Choose an exposed roof';else if((b.kit21||'bare21')===pen)continue}
 else if(roof&&at(x,z,level+1))why='Choose a top floor';
@@ -5269,7 +5276,7 @@ if(shapeTool26(pen)&&!why){
 }
 if(!why&&edge&&edgePen(pen)&&pen!=='open'&&pen!=='portal'&&list.length<=20){
  let old=viewFloor;
- try{viewFloor=3;for(let {b,i} of list){const edges=['open','open','open','open'];edges[i]=pen;
+ try{viewFloor=OPEN_VIEW;for(let {b,i} of list){const edges=['open','open','open','open'];edges[i]=pen;
  let g=roomModel(shapedEdge26(b,i)?{...b,edges:b.edges.map((k,q)=>q===i?pen:k)}:{...b,corner26:null,edges,item:''});g.position.set(b.x,.11,b.z);g.traverse(m=>{if(m.material){m.material.transparent=true;m.material.opacity=.75}});ghost.add(g)}}finally{viewFloor=old}
 }
 if(!why&&big21(pen))for(let {b,j,lane} of list)if(!j){let g=roomModel({...b,item:'stairs',large21:true,lane21:lane,previewWidth24:pen==="wide21"?2:3,facing:paintRot*pi/2});g.position.set(b.x,.1,b.z);ghost.add(g)}
@@ -5312,7 +5319,7 @@ else stitch(t,i,['portal','crew21'].includes(n.edges[(i+2)%4])||isGate(n.edges[(
 if(pen==='shell'&&!link&&!level)outer:for(let i of [2,0,1,3])for(let t of fresh)if(!beside(t,i)&&!S.buildings.some(c=>stand(c.type)&&overlaps({...t,x:t.x+dx[i],z:t.z+dz[i]},c))){stitch(t,i,'door');break outer}
 for(let c of S.buildings)if(stand(c.type)){
 if(!level){for(let k of ['playerTunnel','tunnel'])if(fresh.has(linkTile(c,k)))connectBay(c,k)}
-else if(c.type==='corner'){if(c.addons.includes(level===1?'upper':'third'))for(let t of fresh)for(let i=0;i<4;i++)if(cornerEntry(c,t,i))stitch(t,i,'portal')}else if(c.addons.includes(level===1?'upper':'third')&&![-1,1,-3,3,-5,5].some(offset=>landing(c,offset,level)?.edges[side(c)]==='portal')){
+else if(c.type==='corner'){if(level<=tier26(c))for(let t of fresh)for(let i=0;i<4;i++)if(cornerEntry(c,t,i))stitch(t,i,'portal')}else if(level<=tier26(c)&&![-1,1,-3,3,-5,5].some(offset=>landing(c,offset,level)?.edges[side(c)]==='portal')){
 for(let offset of [-1,1,-3,3,-5,5]){let n=landing(c,offset,level);if(fresh.has(n)){stitch(n,side(c),'portal');break}}
 }}
 }else if(shapeTool26(pen)){for(let {b,i} of list)reshape26(b,i)}
@@ -5512,7 +5519,7 @@ function savePlan26(all){
  let name=safeLabel($('planName26').value).trim()||(all?'Building':zones[b.kind][0]);
  const plans=S.plans26??=[];
  if(plans.some(p=>p.name===name))return notify('Give this blueprint a different name');
- let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,floor=2;
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity,floor=TOP_FLOOR;
  for(let t of parts){minX=Math.min(minX,t.x);maxX=Math.max(maxX,t.x);minZ=Math.min(minZ,t.z);maxZ=Math.max(maxZ,t.z);floor=Math.min(floor,t.floor)}
  const cx=snapTile((minX+maxX)/2),cz=snapTile((minZ+maxZ)/2),id=S.planSeq26=(S.planSeq26||0)+1;
  plans.unshift({id,name,parts:parts.map(t=>{
@@ -5530,7 +5537,7 @@ function openPlan26(id){
 function choosePlan26(id){
  const p=S.plans26?.find(p=>p.id===id);if(!p)return;
  blueprint26=id;paintRot=0;flipPlan26=false;
- if(p.parts.some(t=>level+t.floor>2||level&&t.edges.some(e=>isGate(e)||e==='crew21')))level=0;
+ if(p.parts.some(t=>level+t.floor>TOP_FLOOR||level&&t.edges.some(e=>isGate(e)||e==='crew21')))level=0;
  brush('stamp17')
 }
 function deletePlan26(){
@@ -5582,14 +5589,14 @@ function stamp17(p){
  const obstacles=S.buildings.filter(c=>c.type!=='room'),get=(x,z,f)=>index.get([x,z,f].join())||at(x,z,f);
  for(let {b} of list){
    const {x,z,floor:f}=b,d=get(x,z,f-1);
-   if(f>2)why='Choose a lower starting floor';
+   if(f>TOP_FLOOR)why='Choose a lower starting floor';
    else if(Math.abs(x)>119||Math.abs(z)>117||Math.abs(z-90)<5||Math.abs(x)<38&&Math.abs(z)<57)why='Keep the pitch and public road clear';
    else if(at(x,z,f)||obstacles.some(c=>behindTier(c,x,z,f)||!f&&overlaps(b,c)))why='Choose an unoccupied site';
    else if(f&&(!b.bridge20&&!d&&!(b.deck20&&obstacles.some(t=>stand(t.type)&&behindTier(t,x,z,f-1)&&!t.addons.includes('roof'))&&[0,1,2,3].some(j=>{let n=get(x+dx[j],z+dz[j],f);return n&&!n.deck20&&!n.atrium26&&!n.bridge20}))||d?.corner26!=null&&(d.corner26!==b.corner26||d.round26!==b.round26)||d?.atrium26&&!b.atrium26&&!index.has([x,z,f-1].join())))why='Needs a supporting floor';
    else if((b.deck20||b.atrium26||b.bridge20)&&!f)why='Balconies, bridges and atriums need an upper floor';
    else if(d?.kit21&&d.kit21!=='bare21')why='Clear roof equipment first';
    else if(b.item&&['stairs','flight21'].includes(d?.item))why='Keep stair landings clear';
-   else if(f===2&&b.item==='stairs')why='Stairs need a floor above';
+   else if(f===TOP_FLOOR&&b.item==='stairs')why='Stairs need a floor above';
    for(let i=0;i<4&&!why;i++){
      let e=b.edges[i],n=beside(b,i),j=(i+2)%4;
      if((isGate(e)||e==='crew21')&&(f||n))why='Gates need an outside ground-floor edge';
@@ -5626,7 +5633,7 @@ function blueprintCards26(){
   }
   let label=escapeHTML(p.name),note=(w-x+2)+' × '+(d-z+2)+' m · '+(high+1)+' level'+(high?'s':'')+' · '+p.parts.length*4+' m²';
   const art='<svg style="width:96%;background:#172444;border-radius:4px" viewBox="'+[x-1.5,z-1.5,w-x+3,d-z+3].join(' ')+'"><path d="'+path+'" fill="#386995"/><path d="'+walls+'" stroke="#b5f4ff" stroke-width=".2"/><path d="'+items+'" fill="#ccfc6c"/></svg>';
-  return '<button data-code="stamp17" data-it="'+p.id+'" data-label="'+label+'" data-note="'+label+' · '+note+'" class="'+(pen==='stamp17'&&blueprint26===p.id?'selected':'')+'" onclick="choosePlan26('+p.id+')">'+art+'<span style="overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis">'+label+'</span><span class="price">'+money(costPlans26(p.parts,high+level>2?0:level))+' · '+(high+1)+'F</span></button>'
+  return '<button data-code="stamp17" data-it="'+p.id+'" data-label="'+label+'" data-note="'+label+' · '+note+'" class="'+(pen==='stamp17'&&blueprint26===p.id?'selected':'')+'" onclick="choosePlan26('+p.id+')">'+art+'<span style="overflow:hidden;max-width:100%;white-space:nowrap;text-overflow:ellipsis">'+label+'</span><span class="price">'+money(costPlans26(p.parts,high+level>TOP_FLOOR?0:level))+' · '+(high+1)+'F</span></button>'
  }).join('')
 }
 function ghostPlan26(list,col){
@@ -5656,7 +5663,7 @@ function roomMap23(b){
  let x=Math.min(...parts.map(t=>t.x)),z=Math.min(...parts.map(t=>t.z)),w=Math.max(...parts.map(t=>t.x))-x+2,d=Math.max(...parts.map(t=>t.z))-z+2;
  const key=[['#c4f549','Selected'],['#74caef','Equipment'],['#6a6894','Floor'],['#ff967b','No route']];
  let plan=parts.map(t=>'<rect tabindex="0" role="button" aria-label="'+escapeHTML(tileName23(t))+'" onkeydown="if(event.key===\'Enter\'){event.stopPropagation();this.dispatchEvent(new MouseEvent(\'click\'))}" onclick="selectCell23('+t.x+','+t.z+','+t.floor+')" x="'+(t.x-x+.05)+'" y="'+(t.z-z+.05)+'" rx=".14" width="1.9" height="1.9" fill="'+key[t===b?0:!live.has(t)?3:t.item?1:2][0]+'"><title>'+escapeHTML(tileName23(t))+'</title></rect>').join('');
- return '<div class="roomMap23"><svg viewBox="0 0 '+w+' '+d+'">'+plan+'</svg><div><strong>'+['Ground','First','Second'][b.floor]+' floor · '+parts.length*4+' m²</strong><small>Choose a tile to inspect</small>'+key.map(([c,n])=>'<small><i style="background:'+c+'"></i>'+n+'</small>').join('')+'</div></div>'
+ return '<div class="roomMap23"><svg viewBox="0 0 '+w+' '+d+'">'+plan+'</svg><div><strong>'+STOREYS[b.floor]+' floor · '+parts.length*4+' m²</strong><small>Choose a tile to inspect</small>'+key.map(([c,n])=>'<small><i style="background:'+c+'"></i>'+n+'</small>').join('')+'</div></div>'
 }
 function roomInspect(b){
  if(b.atrium26)return '<h2>Atrium</h2><p>This opening lets light through to the room below. Its glass guards move with the edge.</p>'+btn('Restore floor brush','level=selected.floor;pickPage23(1,0);brush(&quot;floor&quot;)')+btn('View below','openPanel(&quot;&quot;);floorView('+(b.floor-1)+')')+roofPanel21(b);
@@ -5671,18 +5678,18 @@ function roomInspect(b){
 function toggleAccess(){selected.forceOutside=!selected.forceOutside;rebuild();update()}
 function accessSummary(b){
 let bays=b?[b]:S.buildings.filter(t=>stand(t.type)),n=0,links=0,ready=0;
-for(let c of bays)for(let f of [1,2])if(c.addons.includes(f===1?'upper':'third')){n++;if(c.inside[f])links++;if(c.accessReady[f])ready++}
-let entry=b?'<small>Fan access · '+(b.tunnel!=null?'Fitted tunnel':b.autoPort!=null?'Automatic rear aisle':b.type==='corner'?b.cornerDoors?.[0]?'Linked concourse':'Open rear entrance':'Pitch side')+'</small>':'';if(b&&tier26(b)>2)entry+='<small>Decks above level 2 use built-in stairs.</small>';if(!n)return entry;
+for(let c of bays)for(let f=1;f<=tier26(c);f++){n++;if(c.inside[f])links++;if(c.accessReady[f])ready++}
+let entry=b?'<small>Fan access · '+(b.tunnel!=null?'Fitted tunnel':b.autoPort!=null?'Automatic rear aisle':b.type==='corner'?b.cornerDoors?.[0]?'Linked concourse':'Open rear entrance':'Pitch side')+'</small>':'';if(!n)return entry;
 return entry+'<div class="sub"><b>'+links+' / '+n+' upper tiers served indoors</b><small>'+(ready<n?b?.type==='corner'?'Enclosed stairs serve tiers without a connected concourse.':'Outside stairs stay until a public route reaches each tier.':'Indoor routes available.')+'</small>'+(b?btn(b.forceOutside?'Use linked concourse':b.type==='corner'?'Use corner stairs':'Keep outside stairs','toggleAccess()',false,!ready&&!b.forceOutside):'')+'</div>'}
 function floorGuides(){
 while(guides.children.length)dispose(guides.children[0]);
 if(tab!=='studio'||pen==='paint25')return;
 function mark(x,z,c,ring=false){let o=new T.Mesh(ring?new T.RingGeometry(.62,.78,20):new T.ConeGeometry(.43,.86,6),new T.MeshBasicMaterial({color:c,depthTest:false}));if(ring)o.rotation.x=-pi/2;else o.rotation.z=pi;o.position.set(x,level*4+(ring?.22:1.15),z);o.renderOrder=12;guides.add(o)}
 for(let b of S.buildings)if(stand(b.type)){
-if(plan15?.suite===b&&level<=2){if(b.type==='corner'){const h=stepBack(b,level);for(let [a,c] of [[49+h,65+h],[43+h,69+h]]){const x=a*Math.sign(b.x),z=c*Math.sign(b.z);mark(x,z,level&&!at(x,z,level-1)?0xffa03a:0x55ffe2,true)}continue}for(let col of [-5,-3,-1,1,3,5]){let d=6+stepBack(b,level)+Number(Math.abs(b.z)===62),x=snapTile(b.x+col*Math.cos(b.r)-d*Math.sin(b.r)),z=snapTile(b.z-col*Math.sin(b.r)-d*Math.cos(b.r));mark(x,z,level&&!at(x,z,level-1)?0xffa03a:0x55ffe2,true)}continue}
+if(plan15?.suite===b&&level<=TOP_FLOOR){if(b.type==='corner'){const h=stepBack(b,level);for(let [a,c] of [[49+h,65+h],[43+h,69+h]]){const x=a*Math.sign(b.x),z=c*Math.sign(b.z);mark(x,z,level&&!at(x,z,level-1)?0xffa03a:0x55ffe2,true)}continue}for(let col of [-5,-3,-1,1,3,5]){let d=6+stepBack(b,level)+Number(Math.abs(b.z)===62),x=snapTile(b.x+col*Math.cos(b.r)-d*Math.sin(b.r)),z=snapTile(b.z-col*Math.sin(b.r)-d*Math.cos(b.r));mark(x,z,level&&!at(x,z,level-1)?0xffa03a:0x55ffe2,true)}continue}
 if(b.type==='corner'){if(!level&&['portal','playerPortal'].includes(pen)){for(let p of tunnelSlots(b))mark(p.x,p.z,tunnelTask(p)?.why?0xff854d:0x96ee47,true);continue}if(level<=tier26(b)){
  for(let [x,z] of [[48+stepBack(b,level),65+stepBack(b,level)],[43+stepBack(b,level),68+stepBack(b,level)]])mark(Math.sign(b.x)*x,Math.sign(b.z)*z,b.inside[level]?0x96ee47:0xffb54b)
-}continue}if(level&&b.addons.includes(level===1?'upper':'third')){
+}continue}if(level&&level<=tier26(b)){
 let x=b.indoorPort[level]||-1;mark(b.x+x*Math.cos(b.r)-(5.12+stepBack(b,level))*Math.sin(b.r),b.z-x*Math.sin(b.r)-(5.12+stepBack(b,level))*Math.cos(b.r),b.inside[level]?0x96ee47:0xffb54b)}
 else if(!level){
  if((pen==='portal'||pen==='playerPortal')&&tunnel26(b))for(let {x,z} of tunnelSlots(b)){
@@ -5699,7 +5706,7 @@ function rearStrips28(b){
   const face=i<10?0:1,n=Math.floor((face?19-i:i)*(face?18+off:14+off)/20);
   let h=0,r=0;
   for(let j=0;j<limit;j++){
-   let t;for(let f=2;f>=0&&!t;f--)t=corner?roomBehind20(b,face,n*2,18+off+j*2,14+off+j*2,f):backCell(b,2*i-5,shift/2+j,f);
+   let t;for(let f=TOP_FLOOR;f>=0&&!t;f--)t=corner?roomBehind20(b,face,n*2,18+off+j*2,14+off+j*2,f):backCell(b,2*i-5,shift/2+j,f);
    if(!t)break;
    let y=t.floor*4+4.135;if(!j)h=y;
    if(y!==h||t.deck20||t.atrium26||t.corner26!=null||t.kit21&&t.kit21!=='bare21'||['glass','green'].includes(t.roofStyle))break;
@@ -5952,10 +5959,10 @@ function editor27(quote){
   mini='<div class="front27">'+rows.map(({b})=>'<span>'+stack27(b).slice().reverse().map(([u,r])=>'<i style="height:'+(3+r*.72)+'px;background:'+['#67d9fa','#9ce880','#ffcf69','#fa96be'][u]+'"></i>').join('')+'</span>').join('')+'</div>'
  }
  const summary='<div class="bill27"><b>'+(standing+seats).toLocaleString('en-GB')+' places '+(delta?'('+(delta>0?'+':'')+delta+')':'')+'</b><small>'+[standing&&standing+' standing',seats&&seats+' seats',boxes&&boxes+' premium'].filter(Boolean).join(' · ')+'</small></div>';
- const message=why|| (price>Math.max(0,S.cash)?'Need '+money(price-S.cash)+' more':n>3?'Top decks use the stand stairs. Indoor access runs to level 2.':'');
+ const message=why|| (price>Math.max(0,S.cash)?'Need '+money(price-S.cash)+' more':'');
  return select+'<div class="key27">Deck &nbsp; · &nbsp; Use <span>Rows</span></div>'+stackUI+
  '<div class="tabs">'+(n<5?btn('+ Add deck','revise27(4)'):'')+btn('Reset','revise27(5)',false,!diff&&!scope)+'</div>'+
- (len>1?'<div class="tabs">'+btn('Section','revise27(6,0)',!scope)+btn('Stand × '+len,'revise27(6,1)',scope===1)+(len>=3?btn('Taper ends','revise27(6,2)',scope===2):'')+'</div>':'')+mini+summary+(stack.some(d=>d[0]===3)?'<small>Boxes on G, 1 and 2 can open into a custom lounge. Use the hospitality controls below after building.</small>':'')+
+ (len>1?'<div class="tabs">'+btn('Section','revise27(6,0)',!scope)+btn('Stand × '+len,'revise27(6,1)',scope===1)+(len>=3?btn('Taper ends','revise27(6,2)',scope===2):'')+'</div>':'')+mini+summary+(stack.some(d=>d[0]===3)?'<small>Boxes on any floor can open into a custom lounge. Use the hospitality controls below after building.</small>':'')+
  (message?'<small>'+message+'</small>':'')+btn(diff?'Build changes · '+money(price):'Current design','commission27()',true,!diff||!!why||price>Math.max(0,S.cash))+
  '<details><summary>How decks work</summary><small>+ and − change rows. Each deck can be a terrace, seats, wider club seats or glass boxes. Premium places are part of seated capacity. Standing does not count towards seated promotion targets. Taller banks need space at the back. Adding a deck trims the one below for headroom. Reductions cost labour. Check the live preview before building.</small></details>'
 }
@@ -6020,7 +6027,7 @@ function layoutTray27(){
 }
 // Hospitality is the room connected to the box entrance on the same floor.
 function suiteDoor28(b,f){
- if(f>2||b.decks27?.[f]?.[0]!==3)return;
+ if(f>TOP_FLOOR||b.decks27?.[f]?.[0]!==3)return;
  if(b.type==='corner'){const p=b.inside?.[f]&&b.cornerDoors?.[f];return p?at(p.x,p.z,f):null}
  return f?b.inside?.[f]?landing(b,b.indoorPort[f],f):null:linkTile(b,'tunnel')
 }
@@ -6028,7 +6035,7 @@ function suites28(rooms){
  const entries=[],byRoom=new Map();
  for(const b of S.buildings)if(stand(b.type)&&b.decks27){
   b.decks27.forEach(([use],f)=>{
-   if(use!==3||f>2)return;
+   if(use!==3||f>TOP_FLOOR)return;
    const t=suiteDoor28(b,f),r=rooms.get(t?.roomKey),size=places27(b,f);
    let why=b.away?'For home sections only':f&&b.forceOutside?'Switch to indoor access':!t?f?'Connect tier access to a lounge with stairs':'Connect a supporter tunnel to a lounge':!live.has(t)||!(b.type==='corner'?t.edges.some((v,i)=>openEdge(v)&&cornerEntry(b,t,i)):openEdge(t.edges[side(b)]))?'Check the entrance and route':t.zone20===2?'Set this lounge to home support':solid17(t)?'Clear the entrance tile':r?.kind!=='hospitality'?'Furnish the entrance room with a lounge suite':'';
    const e={b,f,t,r,size,why,places:0,meals:0};
@@ -6111,10 +6118,15 @@ if(has('roof')){
  const identity=designPanel(b),name=identity.slice(identity.indexOf('<label>'),identity.lastIndexOf('</details>'));
  const overview=cut+deckEditor27(b)+suitePanel28(b)+'<h3>Section extras</h3>'+expand+depth+'<h3>Section tools</h3><div class="tabs">'+btn('Build behind stand','behindStand()')+btn('Move','moveBuilding()')+btn('Remove · +'+money(refund(b)),'sell()')+'</div>';
  const access='<h3>Supporters</h3><div class="tabs">'+btn('Home',"architectEdit('away',false)",!b.away)+btn('Away',"architectEdit('away',true)",!!b.away)+'</div>'+entries+
- '<h3>Connect to the concourse</h3><div class="tabs">'+btn('Fan tunnel',"behindStand();brush('portal')",false,!canTunnel)+btn('Player tunnel',"behindStand();brush('playerPortal')",false,!canTunnel)+btn('Stairs',"behindStand();brush('stairs')")+'</div><small>'+(canTunnel?'Place entrances along the rear edge of the stand.':'Rebuild this compact section to add a tunnel.')+'</small>';
+ upperDoors29(b)+'<h3>Ground floor</h3><div class="tabs">'+btn('Fan tunnel',"behindStand();brush('portal')",false,!canTunnel)+btn('Player tunnel',"behindStand();brush('playerPortal')",false,!canTunnel)+btn('Stairs',"behindStand();brush('stairs')")+'</div><small>'+(canTunnel?'Place entrances along the rear edge of the stand.':'Rebuild this compact section to add a tunnel.')+'</small>';
  return '<h2>'+escapeHTML(b.standName||(b.decks27?(b.type==='corner'?'Corner · ':'')+layoutName27(b):D[b.type].label))+'</h2>'+pane23('Overview',overview)+pane23('Seating',weave+seating)+pane23('Roof',cut+canopy+customise)+ends21(b)+pane23('Access',access)+pane23('Identity',name)
 }
-function behindStand(){let b=selected;cx=b.type==='corner'?Math.sign(b.x)*(49+stepBack(b,0)):b.x-(11+stepBack(b,0))*Math.sin(b.r);cz=b.type==='corner'?Math.sign(b.z)*(69+stepBack(b,0)):b.z-(11+stepBack(b,0))*Math.cos(b.r);span=40;tilt=1.18;level=0;openStudio('concourse')}
+function upperDoors29(b){
+ const ids=UPPER_FLOORS.filter(f=>f<=tier26(b));
+ if(!ids.length)return '';
+ return '<h3>Upper entrances</h3><div class="tabs">'+ids.map(f=>btn('Floor '+f+'<span class="price">'+(b.inside?.[f]?'Linked':b.accessReady?.[f]?'Outside':'Add access')+'</span>',"behindStand("+f+");brush('portal')")).join('')+'</div><small>Choose a floor to fit tier access. Connect it to the ground floor with stairs or lifts.</small>'
+}
+function behindStand(f=0){let b=selected;cx=b.type==='corner'?Math.sign(b.x)*(49+stepBack(b,f)):b.x-(11+stepBack(b,f))*Math.sin(b.r);cz=b.type==='corner'?Math.sign(b.z)*(69+stepBack(b,f)):b.z-(11+stepBack(b,f))*Math.cos(b.r);span=40;tilt=1.18;level=f;openStudio('concourse')}
 function refund(b){return Math.floor(.6*(stand(b.type)?standCost26(b):D[b.type].cost))}
 function entranceModel(b){return facilityModel(b)}
 function roomSummary(){let a=services();a.dining=utility15().dining;return '<h3>Inside the ground</h3><p>'+tiles.size+' tiles · '+a.closed+' inaccessible<br>'+a.dining+' dining places · '+a.vip+' hospitality places</p>'+btn('Design interiors','openStudio()')}
@@ -6507,7 +6519,7 @@ function connected(b){return !!route(b).length}
 function dispose(o){o.removeFromParent();o.traverse(m=>{if(m.isInstancedMesh)m.dispose();if(!m.isSprite&&m.geometry&&m.geometry!==cube)m.geometry.dispose();if(m.material&&!m.isSprite){m.material.map?.dispose();m.material.dispose()}})}
 function model(b){let o;if(line(b.type)){let n=dims(b)[0];o=new T.Mesh(cube,new T.MeshLambertMaterial({color:n===6?0x667079:0xe1d3b7}));o.scale.set(n,.14,n);o.receiveShadow=true}else o=b.type==='room'?roomModel(b):b.type==='board'?boardModel(b):b.type==='staffgate'?entranceModel(b):stand(b.type)?standModel(b):facilityModel(b);o.rotation.y=b.r;o.position.set(b.x,.025,b.z);o.userData.b=b;return o}
 let pitch=pitchModel();scene.add(pitch);
-function stamp(b){return (stand(b.type)&&viewFloor===-1&&b.addons.includes('roof')&&(b.roofTie??3)>=2?JSON.stringify(rearStrips28(b)):'')+(b.atrium26?[0,1,2,3].map(i=>+!!beside(b,i)?.atrium26).join(''):'')+(b.sign26||b.marquee20?S.name+S.pattern+S.badge:'')+(b.type==='corner'?[0,1,2].map(f=>[0,1].map(side=>Array.from({length:9+stepBack(b,f)/2},(_,i)=>+!!roomBehind20(b,side,i*2,18+stepBack(b,f),14+stepBack(b,f),f)).join('')).join('')).join(''):'')+S.color+S.trim+JSON.stringify(b)+(b.type==='dome'?viewFloor:'')+(b.type==='room'?[0,1,2,3].map(i=>beside(b,i)?1:outside20(b,i)?2:0).join(''):'')+(stand(b.type)?[-5,-3,-1,1,3,5].map(x=>Array.from({length:rear27(b)/2+1},(_,i)=>[0,1,2].map(f=>+!!backCell(b,x,i,f)).join('')).join('')).join(''):'')+(transport(b.type)?JSON.stringify([driveway(b),parkingPorts13(b)]):"")+(stand(b.type)||b.type==='room'?viewFloor:'')+(b.type==='room'?String(!!at(b.x,b.z,b.floor+1))+at(b.x,b.z,b.floor-1)?.item+String(at(b.x,b.z,b.floor-1)?.vertical20)+[0,-1].map(f=>{let t=at(b.x,b.z,b.floor+f);return t?.large21||t?.item==='stairs'?[t.facing,t.lane21,width24(t)].join('/'):'-'}).join('|'):'')}function rebuild(){stands20=S.buildings.filter(t=>stand(t.type));endFitting();networkRevision++;lastShadow=-1;roads();routes();rota13();invalidateFans();let activeBuildings=new Set(S.buildings);for(let [b,o] of nodes)if(!activeBuildings.has(b)||o.userData.stamp!==stamp(b)){dispose(o);nodes.delete(b)}
+function stamp(b){return (stand(b.type)&&viewFloor===-1&&b.addons.includes('roof')&&(b.roofTie??3)>=2?JSON.stringify(rearStrips28(b)):'')+(b.atrium26?[0,1,2,3].map(i=>+!!beside(b,i)?.atrium26).join(''):'')+(b.sign26||b.marquee20?S.name+S.pattern+S.badge:'')+(b.type==='corner'?FLOORS.map(f=>[0,1].map(side=>Array.from({length:9+stepBack(b,f)/2},(_,i)=>+!!roomBehind20(b,side,i*2,18+stepBack(b,f),14+stepBack(b,f),f)).join('')).join('')).join(''):'')+S.color+S.trim+JSON.stringify(b)+(b.type==='dome'?viewFloor:'')+(b.type==='room'?[0,1,2,3].map(i=>beside(b,i)?1:outside20(b,i)?2:0).join(''):'')+(stand(b.type)?[-5,-3,-1,1,3,5].map(x=>Array.from({length:rear27(b)/2+1},(_,i)=>FLOORS.map(f=>+!!backCell(b,x,i,f)).join('')).join('')).join(''):'')+(transport(b.type)?JSON.stringify([driveway(b),parkingPorts13(b)]):"")+(stand(b.type)||b.type==='room'?viewFloor:'')+(b.type==='room'?String(!!at(b.x,b.z,b.floor+1))+at(b.x,b.z,b.floor-1)?.item+String(at(b.x,b.z,b.floor-1)?.vertical20)+[0,-1].map(f=>{let t=at(b.x,b.z,b.floor+f);return t?.large21||t?.item==='stairs'?[t.facing,t.lane21,width24(t)].join('/'):'-'}).join('|'):'')}function rebuild(){stands20=S.buildings.filter(t=>stand(t.type));endFitting();networkRevision++;lastShadow=-1;roads();routes();rota13();invalidateFans();let activeBuildings=new Set(S.buildings);for(let [b,o] of nodes)if(!activeBuildings.has(b)||o.userData.stamp!==stamp(b)){dispose(o);nodes.delete(b)}
 for(let b of S.buildings)if(!nodes.has(b)){let o=model(b);if(b.type==='lantern'){let lamp=new T.Sprite(shine);lamp.position.set(0,5.14,-.66);lamp.scale.setScalar(6);o.add(lamp)}if(stand(b.type)&&b.flood21&&b.addons.includes('roof')&&viewFloor===-1){
  let f=tier26(b);
  for(let x of [-3.7,0,3.7]){
@@ -6639,7 +6651,7 @@ onkeydown=e=>{if(demo)return;if(['INPUT','SELECT','TEXTAREA'].includes(e.target.
 keys[k]=1;if(e.repeat)return;
 if(k==='escape'&&viewsOpen23){toggleViews23();return}if(k==='p'&&!e.altKey)wallTool25();if(k==='v')toggleViews23();if('123'.includes(k))camera23(+k-1,e.shiftKey);if(k==='m')pinMap17();if(k==='i')pickPage23(1,0);if(k==='t')switchBuild('Access');if(k==='g')openPanel('matchday','Checks');if(k==='/'&&!e.altKey){e.preventDefault();if(!['studio','build'].includes(tab))openPanel('build');toggleFinder()}
 if(k==='f'&&tab==='inspect'){cx=selected.x;cz=selected.z;span=42}if(k==='c'&&tab==='inspect')copyType();
-if(k==='['||k===']')floorView(clamp(level+(k==='['?-1:1),0,2));if(k==='escape'){if(!$('wheel17').hidden){openPanel('');return}if(mapOpen17&&!tab){pinMap17();return}if($('finder')?.hidden===false){toggleFinder();return}if($('panel').querySelector?.('.guide')?.hidden===false){$('panel').querySelector('.options > button:last-child').click();return}if(stroke)cancelStroke();else if(plan15||tab==='studio'&&pen!=='look'||tab==='build'&&(tool||eraseMode))selectWork();else openPanel('')}if(k==='r'&&!(tab==='studio'&&pen==='paint25')){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:lastSpeed)}if(k==='home')home();if(k==='b'){if(tab==='build'||tab==='studio')openPanel('');else pickPage23(...shelf23)};if(k==='?'&&!draft)openPanel('club','Help')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null;stroke=null;hint='';roomCursor='';clearPaint25()}
+if(k==='['||k===']')floorView(clamp(level+(k==='['?-1:1),0,TOP_FLOOR));if(k==='escape'){if(!$('wheel17').hidden){openPanel('');return}if(mapOpen17&&!tab){pinMap17();return}if($('finder')?.hidden===false){toggleFinder();return}if($('panel').querySelector?.('.guide')?.hidden===false){$('panel').querySelector('.options > button:last-child').click();return}if(stroke)cancelStroke();else if(plan15||tab==='studio'&&pen!=='look'||tab==='build'&&(tool||eraseMode))selectWork();else openPanel('')}if(k==='r'&&!(tab==='studio'&&pen==='paint25')){if(tab==='studio')turnItem();else rotate()};if(k===' '){e.preventDefault();play(speed?0:lastSpeed)}if(k==='home')home();if(k==='b'){if(tab==='build'||tab==='studio')openPanel('');else pickPage23(...shelf23)};if(k==='?'&&!draft)openPanel('club','Help')};onkeyup=e=>delete keys[e.key.toLowerCase()];onblur=()=>{keys={};down=null;stroke=null;hint='';roomCursor='';clearPaint25()}
 
 const clubSites=['medical','lodge','toilet','burger','bar','shop','lounge','hotel','academy','office','gym','changing'];
 function schemeRate(b){if(b.type==="room")return deal15(b)?.rate||0;return Math.round(D[b.type].cost/320)}
@@ -6883,7 +6895,7 @@ function pickPage23(n,j=shelfLast23[n]||0){
  drawer=mode==='room'?'Fittings':Object.keys(specs).find(k=>specs[k][pen])||'Structure';
  // Browsing structural options never causes an accidental purchase.
  if(mode==='studio'||mode==='plans')pen='look';
- if(mode==='paint'){pen='paint25';paint25.finish='keep';paint25.sample=false;mouse=null;return floorView(paint25.outer?3:level)}
+ if(mode==='paint'){pen='paint25';paint25.finish='keep';paint25.sample=false;mouse=null;return floorView(paint25.outer?OPEN_VIEW:level)}
   floorView(level)
 }
 function campusRoom(k){openStudio(k);drawerSet('Fittings')}
@@ -6913,13 +6925,13 @@ function catalogue23(){
  (draft?'':btn('Plan works','startDraft()'))+btn('Select','selectWork()',inside?pen==='look':!tool&&!erasing)+btn('Remove','startErase()',erasing)+btn('↶','revert()',false,!undo.length)+btn('↷','revert(true)',false,!redo.length)+
  '<button aria-label="Search all tools" title="Find by name · /" onclick="toggleFinder()">⌕</button></div></div>';
  let cards='',controls='',tip='',help='';
- const floors23=['Ground','First','Second'][level];
+ const floors23=STOREYS[level];
  if(mode==='plans'){
    cards=blueprintCards26();
    let plan=activePlan26();
    if(pen==='stamp17'&&plan)controls=btn('Rotate · R','turnItem()')+btn('Mirror','flipPlan26=!flipPlan26;cancelStroke();roomPreview(true);update()',flipPlan26)+btn('Delete blueprint','deletePlan26()');
    tip=pen==='stamp17'?'Place on '+floors23.toLowerCase()+' floor · One click builds all levels':'Select a building tile to save a design, or choose a saved plan here.';
-   help='<p>Save designs from a selected room. The plan shows its lowest floor. Choose a starting floor with G, 1 or 2. A green outline shows the footprint and all levels. Red indicates a conflict.</p><p>Use Plan works to try layouts before paying. Check doors, pitch links and staff after building.</p>'
+   help='<p>Save designs from a selected room. The plan shows its lowest floor. Choose a starting floor with G, 1, 2, 3 or 4. A green outline shows the footprint and all levels. Red indicates a conflict.</p><p>Use Plan works to try layouts before paying. Check doors, pitch links and staff after building.</p>'
  }else if(mode==='paint'){
    cards=paletteUI25(pen==='paint25');controls=paintOptions25();
    tip=pen==='paint25'?(paint25.sample?'Choose a wall to sample':finishes21()[paint25.index][0]+(paint25.outer&&paint25.finish!=='keep'?' · Solid walls · Fins also fit windows':' · Free · Alt-click to sample')):'Pick a colour to paint';
@@ -7096,7 +7108,7 @@ function renderPlate(mode,k,it,turn=0){
  }
  let old=viewFloor,obj;
  try{
-  viewFloor=mode==='build'||k.startsWith('roof')||specs.Rooftop[k]?-1:k==='item'||k==='stairs'||big21(k)||k==='shell'||k==='floor'||k.startsWith('mat')?0:3;
+  viewFloor=mode==='build'||k.startsWith('roof')||specs.Rooftop[k]?-1:k==='item'||k==='stairs'||big21(k)||k==='shell'||k==='floor'||k.startsWith('mat')?0:OPEN_VIEW;
   obj=sampleObject(mode,k,it);obj.rotation.y+=turn;obj.position.set(0,0,0);
   const sc=new T.Scene(),light=new T.DirectionalLight(0xfff1d5,1.08),cam=studioCamera;
   light.position.set(-6,10,6);sc.add(new T.HemisphereLight(0xfffcf7,0xbad2e5,.93),light,obj);
@@ -7613,7 +7625,7 @@ function ground23(){
   if(line(b.type))return;
   if(b.atrium26) return;let inside=b.type==='room',key=b.roomKey;
   if(inside&&rooms.has(key)){let a=rooms.get(key);a.area+=4;if(!live.has(b))a.blocked++;return}
-  let group=inside?['Ground floor','First floor','Second floor'][b.floor]:stand(b.type)?'Stands':transport(b.type)?'Transport':'Around the ground';
+  let group=inside?STOREYS[b.floor]+' floor':stand(b.type)?'Stands':transport(b.type)?'Transport':'Around the ground';
   let r={i,name:inside?label15(b):escapeHTML(b.standName||D[b.type].label),area:inside?4:0,blocked:inside&&!live.has(b)?1:0,where:(b.z<0?'North':'South')+(b.x<0?' west':' east')};
   (groups[group]??=[]).push(r);if(inside)rooms.set(key,r);count++
  });
@@ -7779,7 +7791,7 @@ let xOff=0,yOff=0,scale23=width/innerHeight;
    if(tab==='build'||tab==='studio'){xOff=83;yOff=innerHeight>720?-75:-68}
    if(tab==='inspect'&&!$('panel').hidden)xOff=-200;
  }
- camera.top=width/2+yOff*scale23;camera.bottom=-width/2+yOff*scale23;camera.right=width*innerWidth/innerHeight/2-xOff*scale23;camera.left=camera.right-width*innerWidth/innerHeight;camera.updateProjectionMatrix();camera.position.set(cx+400*Math.sin(angle)*Math.cos(tilt),400*Math.sin(tilt),cz+400*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,0,cz);camera.updateMatrixWorld();if((tool||eraseMode||tab==='studio')&&!down)preview();
+ camera.top=width/2+yOff*scale23;camera.bottom=-width/2+yOff*scale23;camera.right=width*innerWidth/innerHeight/2-xOff*scale23;camera.left=camera.right-width*innerWidth/innerHeight;camera.updateProjectionMatrix();const focusHeight=FLOORS.includes(viewFloor)&&(tab==='studio'||!tab||tab==='inspect'&&selected?.type==='room')?viewFloor*4:0;camera.position.set(cx+400*Math.sin(angle)*Math.cos(tilt),focusHeight+400*Math.sin(tilt),cz+400*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,focusHeight,cz);camera.updateMatrixWorld();if((tool||eraseMode||tab==='studio')&&!down)preview();
 let lightTime17=photoHour17??S.hour;let daylight=clamp((Math.cos((lightTime17-12.5)*pi/12)+.1)*3,0,1);
 let dusk=Math.max(0,1-Math.abs(daylight-.5)*2);
 cottageLight.emissiveIntensity=Math.max(0,.65-daylight)*1.75;sky.intensity=.49+.38*daylight;sky.color.set(0x809af7).lerp(dayTint,daylight).lerp(eveningTint,dusk*.43);sun.position.set(150*Math.sin((12-lightTime17)*pi/12),80+130*daylight,85);sun.intensity=.83*daylight+.05;sun.color.set(0xffaa65).lerp(sunTint,daylight*daylight);flood.intensity=(1-daylight)*Math.min(1.9,stats.lights*.55+(stats.playing?1.2:0));
