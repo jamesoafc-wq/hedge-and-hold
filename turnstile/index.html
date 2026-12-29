@@ -873,6 +873,37 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
           for(let s of [-1,1])box(0xe5b346,x+s*(w/2-.028),h+.021,v,.041,.018,d-.05)
         }
       }
+      // The first tread with clearance is a cross-aisle. Keep a full 2.4 m
+      // passage below it, including the lintel and the tread's underside.
+      const bridgeRow=Math.ceil(2.62/rise)-1;
+      const bridges=bridgeRow<n?openings.map(([x,w])=>{
+        const lo=Math.max(left,x-w),hi=Math.min(right,x+w);
+        return {lo,hi,x:(lo+hi)*.5,w:hi-lo}
+      }).filter(p=>p.w>.6):[];
+      for(const p of bridges){
+        const y=y0+rise*(bridgeRow+1),lip=front-bridgeRow*dz;
+        const roofY=y0+2.49;
+        // Close the wedge behind the lintel, keeping the tunnel clear below.
+        const rearZ=front-depth,run=lip+5;
+        box(steel,p.x,roofY,lip-.06,p.w,.19,.14);
+        box(main,p.x,(roofY+y)/2,lip-.035,p.w,.10+y-roofY,.09);
+        box(trim,p.x,y-.052,lip+.015,p.w,.075,.042);
+        box(cream,p.x,roofY-.105,lip-.16,p.w*.62,.037,.077);
+        if(tier)box(steel,p.x,roofY-.045,(lip-5)/2,p.w,.095,run);
+        for(const side of [-1,1]){
+          const edge=p.x+side*(p.w/2-.045);
+          box(steel,edge,y0+1.2,lip-.08,.085,2.39,.16);
+          box(main,edge,y0+1.15,lip+.008,.092,2.17,.03);
+          box(cream,edge,y0+1.68,lip+.025,.093,.12,.021)
+        }
+        // Slender safety rail so the first occupied row can see over it.
+        for(const h of [.47,.9])line(h>.6?alloy:steel,p.lo,y+h,lip-.065,p.hi,y+h,lip-.065,.049);
+        for(let j=0;j<=2;j++)box(steel,p.lo+.04+(p.w-.08)*j/2,y+.45,lip-.065,.049,.9,.049);
+        box(0xf4bd46,p.x,y+.011,lip-.135,p.w,.022,.065);
+        if(rearZ> -3.35)box(deck,p.x,top-.09,(rearZ-3.35)/2,p.w,.18,rearZ+3.35);
+        const bottom=y0+2.59;
+        if(top>bottom)box(skin,p.x,(top+bottom)/2,-4.16,p.w,top-bottom,1.62);
+      }
       for(let row=0;row<n;row++){
         const y=y0+rise*(row+1),z=front-dz*(row+.5),walk=z+dz*.28;
         segments(left,right,openings,(a,c)=>{
@@ -894,16 +925,9 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
         }
         // Split rows at tunnels. Keep an independent staircase in every occupied block.
         let block=0;
-        segments(left,right,openings,(a,c)=>{
-          const stair=axis>=a&&axis<=c?axis:c<axis?c-.46:a+.46;
-          let route=aisle;
-          if(stair!==axis){
-            route=access.concat(at(stair,y0,front+.38));
-            for(let j=0;j<=row;j++)route.push(at(stair,y0+rise*(j+1),front-dz*(j+.22)));
-            aisleStep(stair,y,z,.84);
-          }
+        const runs=[];
+        function populate(l,r,route){
           const seatPitch=suite?1.22:club?.89:standing?.58:comfort===2?.72:.632;
-          segments(a,c,[[stair,.475]],(l,r)=>{
             const cols=Math.floor((r-l)/seatPitch);
             for(let col=0;col<cols;col++){
               const x=(l+r)*.5+(col-(cols-1)*.5)*seatPitch,sz=z-dz*.105;
@@ -937,8 +961,32 @@ details[open]{padding:0 10px 10px}details[open]>summary{padding-left:0;color:var
               }
               seats.push({x,y:y+(standing?0:.43),z:sz-shift,tier,standing,route:route.concat(at(x,y,walk),at(x,y,sz))});
             }
-          });block++;
+        }
+        segments(left,right,openings,(a,c)=>{
+          const stair=axis>=a&&axis<=c?axis:c<axis?c-.46:a+.46;
+          let route=aisle;
+          if(stair!==axis){
+            route=access.concat(at(stair,y0,front+.38));
+            for(let j=0;j<=row;j++)route.push(at(stair,y0+rise*(j+1),front-dz*(j+.22)));
+            aisleStep(stair,y,z,.84);
+          }
+          runs.push({stair,route});
+          segments(a,c,[[stair,.475]],(l,r)=>populate(l,r,route));block++;
         });
+        if(row>=bridgeRow)for(const p of bridges){
+          const h=y-(y0+2.57);
+          box(row===bridgeRow?0x788691:standing?deck:0xa1a9ab,p.x,y-h/2,z,p.w,h,dz);
+          if(row===bridgeRow)continue;
+          box(standing?0xe1b675:0xe3e5dc,p.x,y-.023,z+dz*.5,p.w,.05,.05);
+          if(standing&&row%2===0){
+            line(steel,p.lo,y+.88,z+dz*.43,p.hi,y+.88,z+dz*.43,.073);
+            for(const u of [p.lo+.06,p.hi-.06])box(steel,u,y+.42,z+dz*.43,.075,.87,.075)
+          }
+          // Keep both flanking stairways intact. Reach seats via the closest
+          // real stair, then turn into the row as in the neighbouring blocks.
+          const nearest=runs.reduce((a,c)=>Math.abs(c.stair-p.x)<Math.abs(a.stair-p.x)?c:a);
+          populate(p.lo,p.hi,nearest.route)
+        }
       }
       for(const x of [left,right]){
         line(steel,x,y0+rise+.88,front-dz/2,x,top+.88,front-(n-.5)*dz,.085);
@@ -5844,44 +5892,6 @@ function layoutTray27(){
      d.map(([u,n])=>n+' rows of '+types27[u].toLowerCase()).join(' / ')+' · '+(10+rear27(b))+' m deep')
  }).join('')
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 function bayPanel(b){
 let has=t=>b.addons.includes(t),tiers=tier26(b)+1,canTunnel=tunnel26(b);
 function option(k,v,n,c,on,block=false){let reason=on?'Fitted':block?'Rear space occupied':c>S.cash&&c>0?money(c)+' · Need '+money(c-S.cash)+' more':c?money(c):'Free';return btn(n+'<span class="price">'+reason+'</span>',"bayAction('"+k+"',"+(typeof v==='string'?"'"+v+"'":v)+","+c+")",on,on||block||c>S.cash&&c>0)}
