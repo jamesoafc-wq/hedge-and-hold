@@ -275,7 +275,7 @@ const STOREYS=['Ground','First','Second','Third','Fourth'],FLOORS=STOREYS.map((_
 (function(){
   const T=THREE, V=T.Vector3, iron=0x374450, cream=0xfff5db, chalk=0xfffbea, wood=0xac7348;
   function kit(){
-    const p=[], c=[], indices=[], shades=new Map();
+    const p=[], c=[], indices=[], details32=[], shades=new Map();
     const a=new V(),d=new V(),yAxis=new V(0,1,0),q=new T.Quaternion(),rot=new T.Euler();
     function piece(shape,tint,x,y,z,w,h,l,quat){
       let tone=shades.get(tint);
@@ -292,6 +292,14 @@ const STOREYS=['Ground','First','Second','Third','Fourth'],FLOORS=STOREYS.map((_
     function box(t,x,y,z,w,h,l,rx=0,ry=0,rz=0){
       piece(cube,t,x,y,z,w,h,l,(rx||ry||rz)?q.setFromEuler(rot.set(rx,ry,rz)):null);
     }
+    // Keep the top, front and back of each seat in the wide view.
+    // The sides, underside and mounts are a contiguous extension of the index buffer.
+    function seat32(t,x,y,z,w,h,l,rx=0,mount=false){
+      box(t,x,y,z,w,h,l,rx);
+      const at=indices.length-36;
+      if(mount)details32.push(...indices.splice(at,36));
+      else {details32.push(...indices.splice(at+18,6));details32.push(...indices.splice(at,12))}
+    }
     function line(t,x,y,z,X,Y,Z,w=.1,depth=w){
       d.set(X-x,Y-y,Z-z);
       const len=d.length();
@@ -302,14 +310,14 @@ const STOREYS=['Ground','First','Second','Third','Fourth'],FLOORS=STOREYS.map((_
       const g=new T.BufferGeometry();
       g.setAttribute('position',new T.Float32BufferAttribute(p,3));
       g.setAttribute('color',new T.Float32BufferAttribute(c,3));
-      g.setIndex(indices);
+      if(details32.length){g.userData.wide32=indices.length;g.setIndex(indices.concat(details32))}else g.setIndex(indices);
       g.computeVertexNormals();
       const m=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));
       m.castShadow=shadow;m.receiveShadow=true;m.name=name;
       parent.add(m);
       return m;
     }
-    return {box,line,piece,bake};
+    return {box,line,piece,bake,seat32};
   }
   const cube=new T.BoxGeometry(1,1,1), disc=new T.CylinderGeometry(1,1,1,16), head=new T.IcosahedronGeometry(1,0);
   function pitchModel(){
@@ -980,9 +988,9 @@ const STOREYS=['Ground','First','Second','Third','Fourth'],FLOORS=STOREYS.map((_
               }
               const letter=seatInk(b,(x+6)/12,row,n),tint=suite?0x40303a:club?trim:letter!=null?(letter?trim:main):mosaic(b,row,col+block*6)?trim:b.pattern?main:(grand&&((row+col+block*2)%9===1||row===n-2))||row===n-1&&finish>0?trim:main;
               if(!standing){
-                box(iron,x,y+.196,sz,.118,.392,.19);
-                box(tint,x,y+.37,sz,.55,.12,.424);
-                box(tint,x,y+.61,sz-.193,.55,.5,.089,-.12);
+                solid.seat32(iron,x,y+.196,sz-shift,.118,.392,.19,0,true);
+                solid.seat32(tint,x,y+.37,sz-shift,.55,.12,.424);
+                solid.seat32(tint,x,y+.61,sz-.193-shift,.55,.5,.089,-.12);
                 if(club||suite){
                   box(tint,x,y+.435,sz,.65,.185,.5);
                   box(tint,x,y+.738,sz-.219,.655,.66,.154,-.14);
@@ -2447,7 +2455,7 @@ window.simPanel=k=>{
    if(stats.playing&&S.match?.home)fixture(stats,Math.max(0,Math.min(dt,.1)));
    if(S.hour>=8&&S.hour<19){
      let k=0;
-     for(let b of S.buildings){
+     for(let b of pitches32){
        if(b.type!=='astro'&&b.type!=='training'&&(b.type!=='dome'||viewFloor===-1))continue;
        if(k>=16)break;
        let r=b.r||0,a=cos(r),d=sin(r),t=k++*2+clock*.6;
@@ -2459,7 +2467,7 @@ window.simPanel=k=>{
        football(b.x+u*a+v*d,b.z+v*a-u*d,.49);
      }
    }
-   for(const m of meshes){m.visible=!!m.count;if(m.count){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}}
+   for(const m of meshes){m.visible=!!m.count;if(m.count){uploadInstances(m)}}
  };
 })();
 
@@ -2488,10 +2496,12 @@ window.lotPlan=lotPlan;
 let root,batch,time=0,cnt=0,signature='',cars=[],lots=[],serial=0,spawn=[0,0];
 const MAX=32768,PI=Math.PI,mat=new THREE.Matrix4(),pal=new Map(),paint=[0xba4034,0x37699a,0xeac065,0x40514f,0xdce4e9,0x56636c,0x1c344c,0xf8f3df,0x6e948e],ink=0x253546;
 const clip=x=>Math.max(0,Math.min(1,x)),dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),at=(b,x,z)=>({x:b.x+x*Math.cos(b.r)+z*Math.sin(b.r),z:b.z+z*Math.cos(b.r)-x*Math.sin(b.r)});
+let parked32,parkKey32='';
 window.createTraffic=function(){
  root=new THREE.Group();batch=new THREE.InstancedMesh(new THREE.BoxGeometry(),new THREE.MeshLambertMaterial(),MAX);
  batch.frustumCulled=false;batch.castShadow=batch.receiveShadow=true;batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
  batch.setColorAt(0,new THREE.Color());batch.instanceColor.setUsage(THREE.DynamicDrawUsage);batch.count=0;root.add(batch);
+ parked32=new THREE.InstancedMesh(batch.geometry,batch.material,MAX);parked32.setColorAt(0,new THREE.Color());parked32.frustumCulled=false;parked32.castShadow=parked32.receiveShadow=true;parked32.count=0;root.add(parked32);parkKey32='';
  signature=null;time=0;cars=[];serial=0;spawn=[0,0];lots=[];window.trafficReport={queued:0,parked:0,driving:0,buses:0};return root;
 };
 let cx,cy,cz,c,s;
@@ -2736,10 +2746,12 @@ let nextBus=0;function moveTraffic(dt,stats){
    const slot=slots.find(s=>s.count&&!s.car&&rush>=s.wave*.55&&(!live&&s.arrived==null||bus&&live&&s.arrived!=null&&S.match.minute>=46+Math.floor(s.wave*32)));
    if(slot&&(!bus||time>=nextBus)&&start(lot,slot)){if(bus){nextBus=time+4+serial%4;if(live)slot.pickup=true}lot.next=bus?7:1.18+busy*.2}
   }
-  const ready=slots.filter(s=>s.car?.state==='parked'&&s.car.until<=time&&(!rush||bus&&!s.pickup&&!leaving&&time>s.car.until+1||leaving&&1-rush>=Math.max(s.boarding||0,s.due+.18))).sort((a,b)=>a.outbound.len-b.outbound.len);
-  if(ready.length&&lot.release<=0&&
+  if(lot.release>0)continue;
+  let ready=null;
+  for(const s of slots)if(s.car?.state==='parked'&&s.car.until<=time&&(!rush||bus&&!s.pickup&&!leaving&&time>s.car.until+1||leaving&&1-rush>=Math.max(s.boarding||0,s.due+.18))&&(!ready||s.outbound.len<ready.outbound.len))ready=s;
+  if(ready&&
     !cars.some(o=>o.state==='out'&&o.lot.line[0].x===lot.line[0].x&&time-o.leftAt<1.72)&&!cars.some(a=>a.lot===lot&&(a.state==='in'&&a.p.len-a.d<13||a.state==='out'&&a.d<6.2))){
-   const a=ready[0].car;
+   const a=ready.car;
    a.state='out';a.leftAt=time;a.p=a.slot.outbound;a.d=0;a.speed=0;a.wait=0;lot.release=.78+busy*.3
   }
  }
@@ -2748,6 +2760,8 @@ let nextBus=0;function moveTraffic(dt,stats){
   if(spawn[ix]<=0&&start(null,null,straight(dir)))spawn[ix]=(1+(serial%5)*.08)/(.064+(S.hour>6&&S.hour<21?.045:0)+wave*.15)
  }
  const active=cars.filter(a=>a.state!=='parked');
+ const buckets=new Map(),nearby=[];
+ if(active.length>35)for(const a of active){const key=Math.floor(a.x/20)+64*Math.floor(a.z/20);let list=buckets.get(key);if(!list)buckets.set(key,list=[]);list.push(a)}
  for(const a of active){
   if(a.state==='parked')continue;
   const p=a.p,remaining=p.len-a.d;
@@ -2758,7 +2772,11 @@ let nextBus=0;function moveTraffic(dt,stats){
   const look=sample(p,Math.min(p.len,a.d+4)),bearing=sample(p,a.d).r;
   if(Math.cos(bearing-look.r)<.87)goal=Math.min(goal,5);
   let gap=Infinity;a.lead=null;
-  for(const o of active){
+  if(buckets.size){
+   nearby.length=0;const key=Math.floor(a.x/20)+64*Math.floor(a.z/20);
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const group=buckets.get(key+i+64*j);if(group)nearby.push(...group)}
+  }
+  for(const o of buckets.size?nearby:active){
    if(a===o||Math.abs(o.x-a.x)>18||Math.abs(o.z-a.z)>18)continue;
    const dx=o.x-a.x,dz=o.z-a.z,forward=dx*Math.sin(bearing)+dz*Math.cos(bearing),across=Math.abs(dx*Math.cos(bearing)-dz*Math.sin(bearing));
    const heading=Math.cos(bearing-o.bearing),same=heading>.55;if(heading<-.78&&across>1.58)continue;if(!same&&a.priority>time&&o.wait>.32)continue;
@@ -2894,10 +2912,16 @@ window.tickTraffic=function(dt,stats){
   if(a.daily)report.community++;
   if(a.bus)report.buses++;
   if(a.state==='parked')report.parked++;else if(a.wait>.36)report.queued++;else report.driving++;
-  vehicle(a.x,a.z,a.r,a.id,a.bus&&a.lot.b.type,.19,a.wait>.1,!!a.drop20)
+  if(a.state!=='parked')vehicle(a.x,a.z,a.r,a.id,a.bus&&a.lot.b.type,.19,a.wait>.1,!!a.drop20)
  }
  report.waiting=cars.filter(a=>!a.daily&&a.lot&&a.state!=='out').length;window.trafficReport=report;
  batch.count=cnt;uploadInstances(batch);
+ const parked=cars.filter(a=>a.state==='parked'),key=networkRevision+'|'+S.color+'|'+parked.map(a=>a.id).join(',');
+ if(key!==parkKey32){
+  parkKey32=key;const moving=batch;batch=parked32;cnt=0;
+  for(const a of parked)vehicle(a.x,a.z,a.r,a.id,a.bus&&a.lot.b.type,.19,false,!!a.drop20);
+  batch.count=cnt;uploadInstances(batch);batch=moving
+ }
 };
 })();
 
@@ -4215,7 +4239,7 @@ function redraw30(){
  perimeterModel30=entries.length?boundaryModel30(entries):null;
  if(perimeterModel30)scene.add(perimeterModel30)
 }
-function routes(){
+const trees32=new Map(),graphs32=[];function routes(){trees32.clear();graphs32.length=0;
 tiles.clear();live.clear();mask.fill(0);mask.fill(15,0,A);cells.length=0;
 function obstacle(x,z,w,d){for(let i=Math.floor((x-w/2)/2);i<Math.ceil((x+w/2)/2);i++)for(let j=Math.floor((z-d/2)/2);j<Math.ceil((z+d/2)/2);j++)mask[cell(2*i,2*j)]=0}
 obstacle(0,0,68,104);
@@ -4323,13 +4347,46 @@ const dining=p=>cells[cell(p.x,p.z,Math.round((p.y||0)/4))]?.kind==='restaurant'
 const skipDining=!staff&&!through&&!dining(a)&&!dining(b);
 function valid(n){return mask[n]&&!solid17(cells[n])&&(!skipDining||cells[n]?.kind!=='restaurant')&&(!outer||Math.abs(n%128*2-127)>=38||Math.abs(Math.floor(n%A/128)*2-127)>=58)&&(staff||!privateKind(cells[n]?.kind))}
 function snap(p){let n=cell(p.x,p.z,Math.round((p.y||0)/4));if(valid(n))return n;let best=-1,r=42;for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){let t=n+i+128*j,v=world(t),d=(v.x-p.x)**2+(v.z-p.z)**2;if(d<r&&valid(t)){best=t;r=d}}return best}
-let s=snap(a),end=snap(b);if(s<0||end<0)return [];
-from.fill(-1);from[s]=s;todo[0]=s;let h=0,t=1;
-while(h<t&&from[end]===-1){let i=todo[h++];for(let k=0;k<6;k++){
-let j=i+deltas[k];if(!staff&&k<4&&((private30[i]&(1<<k))||cells[i]?.edges[k]==='crew21'||cells[j]?.edges[(k+2)%4]==='crew21'))continue;if(!(mask[i]&(1<<k))||from[j]!==-1||!valid(j)||!(mask[j]&(1<<(k<4?(k+2)%4:k^1)))||j%128===0||j%128===127||j%A<128||j%A>=A-128)continue;from[j]=i;todo[t++]=j}}
-if(from[end]===-1)return outer?walkRoute(a,b,staff,false,through):skipDining?walkRoute(a,b,staff,false,true):[];let path=[{...b,y:b.y||0}],last=0;
-for(let i=end;i!==s;i=from[i]){let d=from[i]-i;if(d!==last||Math.abs(d)===A||mask[i]&64||mask[from[i]]&64)path.push(world(i));last=d}
-path.push(world(s),{...a,y:a.y||0});return alignDoors(curves17(smoothWalk(path.reverse())))}
+let s=snap(a),end=snap(b);if(s<0||end<0)return [];if(s===end)return [{...a,y:a.y||0},{...b,y:b.y||0}];
+// Reuse a compact direction field for trips to the same destination.
+const mode=(staff?4:0)+(outer?2:0)+(skipDining?1:0),base=mode*mask.length;
+let rev=trees32.has(base+s)&&!trees32.has(base+end),root=rev?s:end,target=rev?end:s;
+let next=trees32.get(base+root);
+if(!next){
+ if(trees32.size>=128)trees32.delete(trees32.keys().next().value);
+ let graph=graphs32[mode];
+ if(!graph){
+  graph=graphs32[mode]=new Uint8Array(mask.length);
+  for(let i=0;i<mask.length;i++)if(mask[i]&&i%128>0&&i%128<127&&i%A>=128&&i%A<A-128&&valid(i)){
+   let bits=mask[i]&63;
+   if(!staff){
+    bits&=~private30[i];
+    if(cells[i])for(let k=0;k<4;k++)if(cells[i].edges[k]==='crew21')bits&=~(1<<k)
+   }
+   graph[i]=bits
+  }
+ }
+ next=new Uint8Array(mask.length);next[root]=7;
+ todo[0]=root;let h=0,t=1;
+ while(h<t){
+  const i=todo[h++];let bits=graph[i];
+  while(bits){
+   const k=31-Math.clz32(bits&-bits),j=i+deltas[k],back=k<4?(k+2)%4:k^1;
+   bits&=bits-1;
+   if(!next[j]&&(graph[j]&(1<<back))){next[j]=back+1;todo[t++]=j}
+  }
+ }
+ trees32.set(base+root,next)
+}
+if(!next[target])return outer?walkRoute(a,b,staff,false,through):skipDining?walkRoute(a,b,staff,false,true):[];
+let path=[{...a,y:a.y||0}],steps=[],last=0;
+for(let i=target;i!==root;){
+ const d=deltas[next[i]-1],j=i+d;
+ if(d!==last||Math.abs(d)===A||mask[i]&64||mask[j]&64)steps.push(world(i));
+ last=d;i=j
+}
+steps.push(world(root));if(rev)steps.reverse();
+path.push(...steps,{...b,y:b.y||0});return alignDoors(curves17(smoothWalk(path)))}
 
 
 function curves17(p){
@@ -4603,7 +4660,7 @@ function outfit(i,job){
  geo.setAttribute('color',new T.Float32BufferAttribute(cs,3));geo.computeVertexNormals();
  return {geo,face,kit}
 }
-window.staffOutfit15=outfit;function uniform(){
+window.staffOutfit15=outfit;function uniform(){size32=0;
  wardrobe=S.color+S.trim;
  for(let i=0;i<15;i++){
   let {geo,face,kit}=outfit(i),b=heads[i];
@@ -4612,14 +4669,63 @@ window.staffOutfit15=outfit;function uniform(){
   b.face=face;b.kit=kit
  }
 }
-window.createFans=function(){
+// Occupancy is independent of the number of individually routed supporters.
+const projection32=new T.Matrix4(),clip32=new T.Vector3();let banks32=[],close32=false,large32=false,places32=0,size32=0;
+function supporters32(style,close){
+ let face=heads[style].face,kit=heads[style].kit,hair=[ink,brown,0x815531,ink,0xd1a760][style%5];
+ let positions=[],colours=[],index=[];
+ function band(y,h,w,d,top,c,z=0,cap=false,x0=0){
+  let base=positions.length/3,col=tint(c);
+  for(let j of [0,1])for(let [x,k] of [[-1,1],[1,1],[1,-1],[-1,-1]]){
+   positions.push(x0+x*(j?top:w),y+j*h,k*d+z);colours.push(col.r,col.g,col.b)
+  }
+  for(let j=0;j<4;j++){let a=base+j,b=base+(j+1)%4;index.push(a,b,a+4,b,b+4,a+4)}
+  if(cap)index.push(base+4,base+5,base+6,base+4,base+6,base+7)
+ }
+ band(0,.46,.185,.149,close?.184:.246,kit,0,true);
+ band(.46,.292,.137,.137,.15,face,.022);
+ band(.752,.106,.16,.152,.134,style%4?hair:kit,.009,true);
+ band(-.64,.65,.144,.117,.171,0x202c41,.035);
+ if(close){
+  band(.396,.074,.194,.153,.193,style>=12?0xffebcc:S.trim,0,true);
+  band(.54,.24,.146,.068,.15,hair,-.086);
+  band(-.11,.14,.169,.196,.173,0x202c41,.11,true);
+  for(let side of [-1,1]){
+   band(.06,.36,.061,.102,.067,kit,.084,true,side*.214);
+   band(-.03,.12,.06,.074,.068,face,.148,true,side*.214)
+  }
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colours,3));geo.setIndex(index);geo.computeVertexNormals();return geo
+}
+function setup32(n,close){
+ const size=Math.max(128,n);
+ if(banks32.length&&size<=size32&&close32===close)return;
+ for(const b of banks32){b.removeFromParent();b.geometry.dispose();b.material.dispose();b.dispose()}
+ size32=size;close32=close;
+ banks32=heads.map((_,i)=>{
+  const o=new T.InstancedMesh(supporters32(i,close),new T.MeshLambertMaterial({vertexColors:true,flatShading:true}),size);
+  o.frustumCulled=false;o.castShadow=false;o.receiveShadow=close;o.count=0;o.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(o);return o
+ })
+}
+function pack32(p,style,r,stand,id){
+ const h=.91+.18*hash(id+550),c=cos(r)*h,f=sin(r)*h;
+ return {style,x:p.x,y:p.y+(stand?.72:.035),z:p.z,c,f,h,id}
+}
+function push32(a,rise=0){
+ const b=banks32[a.style],d=b.instanceMatrix.array,k=b.count++*16;
+ d[k]=a.c;d[k+2]=-a.f;d[k+5]=a.h;d[k+8]=a.f;d[k+10]=a.c;d[k+12]=a.x;d[k+13]=a.y+rise;d[k+14]=a.z;d[k+15]=1
+}
+function seat32(a){
+ for(let s of a.group32)push32(s,cheer>0&&s.id%4!==1?.31*min(1,cheer*3)+.14*max(0,sin(clock*8.6+s.id)):0)
+}
+window.createFans=function(){banks32=[];
  root=new T.Group();root.name='Supporters and club staff';sets=[];heads=[];uniform();
  limbs=batch(new T.CylinderGeometry(.5,.46,1,6),LIMIT*6);
  shoes=batch(new T.BoxGeometry(),LIMIT*4);skin=batch(new T.IcosahedronGeometry(.5),LIMIT*2);
  shades=batch(new T.CircleGeometry(.5,8).rotateX(-PI/2),LIMIT,false,new T.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false}));
  dirty=true;return root
 };
-window.invalidateFans=()=>{dirty=true};
+window.invalidateFans=()=>{pending32=null;dirty=true};
 function world(b,p){let c=cos(b.r),s=sin(b.r);return {x:b.x+p.x*c+p.z*s,y:(p.y||0)+.034,z:b.z+p.z*c-p.x*s}}
 function lane(points){
  let parts=[],len=0;
@@ -4637,7 +4743,8 @@ function sample(lane,d){
  let r=a.yaw;if(seg[lo+1]&&d>a.len-.48){let turn=seg[lo+1].yaw-r;r+=Math.atan2(sin(turn),cos(turn))*clamp(1-(a.len-d)/.48)}
  return {x:a.a.x+a.dx*v,y:max(.135,(a.a.y||0)+a.dy*v),z:a.a.z+a.dz*v,r}
 }
-function plan(m){
+let pending32=null;
+function* plan(m){
  const c=(m.departing?S.report?.crowd:S.match?.crowd)||m.crowd||{};
  people=[];dirty=false;
  const bs=S.buildings,gates=bs.filter(b=>b.type==='gate').concat(gates30),staff=bs.filter(b=>b.type==='staffgate').concat(crewPosts30),bays=bs.filter(b=>stand(b.type));
@@ -4692,7 +4799,7 @@ function plan(m){
    if(freeWalk(x,z))hub(x,z)
  }
  if(hubs.length<4)for(let x of [-43,0,43])if(freeWalk(x,69))hub(x,69);
- const cache=new Map();
+ const cache=new Map(),near32=new Map(),choices32=new Map();
  function link(a,b,isStaff){
   let key=[a.x,a.y,a.z,b.x,b.y,b.z,isStaff].join(',');
   if(!cache.has(key))cache.set(key,window.walkRoute?.(a,b,isStaff)??[a,b]);
@@ -4709,10 +4816,16 @@ function plan(m){
   let lot=ride?.lot||lots[j%lots.length],gs=isStaff?staff:gates,g=gs[j%gs.length],arr=[lot],stops=isStaff?offices:bars,stop=preferred||visit&&stops[(isStaff?j:Math.floor(j/3))%stops.length];
   if(g){
     let found=false;
-    const cost=p=>(p.restaurant&&!stop?.dining?150:0)+(!isStaff&&!!p.visitors!==reserved?1000:0)+Math.hypot(p.x-end.x,p.z-end.z)+.24*Math.hypot(p.x-lot.x,p.z-lot.z);
-    let weights=new Map(gs.map((p,index)=>[p,cost(p)+hash(j*31+index*73)*17]));gs=gs.slice().sort((a,b)=>weights.get(a)-weights.get(b));
+    const key=[end.x,end.z,end.y,isStaff,reserved,!!stop?.dining,lot.x>>4,lot.z>>4].join('/');
+    let order=near32.get(key);
+    if(!order){
+     order=gs.map(p=>({p,c:(p.restaurant&&!stop?.dining?150:0)+(!isStaff&&!!p.visitors!==reserved?1000:0)+Math.hypot(p.x-end.x,p.z-end.z)+.24*Math.hypot(p.x-lot.x,p.z-lot.z)}));
+     order.sort((a,b)=>a.c-b.c);near32.set(key,order)
+    }
+    let best=0,low=Infinity;
+    for(let i=0;i<order.length&&order[i].c<low;i++){let c=order[i].c+hash(j*31+i*73)*17;if(c<low){best=i;low=c}}
     for(let offset=0;offset<gs.length;offset++){
-     g=gs[offset];
+     g=order[offset===0?best:offset===best?0:offset].p;
      let first=link(lot,g.out||g,isStaff);
      if(!first.length||!link(g,end,isStaff).length)continue;
      arr=g.out?[...first,g]:first;found=true;break
@@ -4739,12 +4852,14 @@ function plan(m){
  }
  const slots=[];
  for(let [j,b] of bays.entries()){
+  yield;
   let seats=nodes.get(b)?.userData.seats;if(!seats?.length)continue;
   let routes=new Map();
+  const tunnel32=b.tunnel!=null?linkTile(b,"tunnel"):null;
   for(let [k,p] of seats.entries()){
    if(!p.route?.length)continue;
    let first=p.route[0],tag=[first.x,first.y,first.z].join('/');
-   if(first.y<1&&b.tunnel!=null){let room=linkTile(b,"tunnel");if(room&&(!live.has(room)||privateKind(room.kind)||!openEdge(room.edges[portSide(b)])))continue}if(!routes.has(tag)){
+   if(first.y<1&&b.tunnel!=null){let room=tunnel32;if(room&&(!live.has(room)||privateKind(room.kind)||!openEdge(room.edges[portSide(b)])))continue}if(!routes.has(tag)){
     let end=world(b,first);if(first.y<1&&linkTile(b,'tunnel')){let t=linkTile(b,'tunnel');end={x:t.x,z:t.z,y:.14}}if(first.y>3&&b.type!=='corner'){let landingCell=landing(b,first.x,Math.round(first.y/4));if(landingCell)end={x:landingCell.x,z:landingCell.z,y:landingCell.floor*4+.14}}let base=j*2+routes.size;let a=approach(end,base,false,false),v=approach(end,base+1,false,true);
     routes.set(tag,[a||v,v||a])
    }
@@ -4763,22 +4878,25 @@ function plan(m){
  slots.sort((a,b)=>a.rank-b.rank);
  let home=slots.filter(s=>!s.b.away),away=slots.filter(s=>s.b.away);
  let visitors=0,locals=0;
- const share=(c.away||0)/max(1,c.season+c.casual+c.away+c.vip||0);
- // Mark unused reserved seats so a small away following cannot be filled by locals.
- let proportion=clamp(((m.departing?S.report?.visitors:S.match?.visitors)??m.attendance??0)/max(1,m.capacity));
- let visible=Math.ceil(min(slots.length,LIMIT-20)*proportion);
+ const attendance=(m.departing?S.report?.visitors:S.match?.visitors)??m.attendance??0;
+ const reservedCapacity=c.awayPlaces??bays.reduce((n,b)=>n+(b.away?baySize(b):0),0);
+ const ticketsAway=Math.round(away.length*clamp((c.away||0)/max(1,reservedCapacity)));
+ const ticketsHome=Math.round(home.length*clamp((attendance-(c.away||0))/max(1,m.capacity-reservedCapacity)));
+ places32=ticketsHome+ticketsAway;large32=slots.length>LIMIT-20;
+ let visible=min(places32,LIMIT-20);
   // Seat premium ticket holders in suites first, then in club seating.
   if(c.vip&&home.length){
     const use=s=>s.b.decks27?.[s.p.tier]?.[0]||0;
-    const target=Math.min(home.length,Math.round(visible*c.vip/max(1,m.attendance)));
+    const target=Math.min(home.length,Math.round(places32*c.vip/max(1,m.attendance)));
     const linked=s=>suitesByBay.get(s.b)?.[s.p.tier];
     const favoured=home.filter(linked).concat(home.filter(s=>use(s)===3&&!linked(s)),home.filter(s=>use(s)===2)).slice(0,target);
     const priority=new Set(favoured);
     for(const s of favoured)s.guest27=true;
     home=favoured.concat(home.filter(s=>!priority.has(s)))
   }
- for(let i=0;i<slots.length;i++){
-   let visitor=visitors<away.length&&(visitors<Math.round((i+1)*share)||locals>=home.length);
+ slots.length=places32;
+ for(let i=0;i<places32;i++){
+   let visitor=visitors<ticketsAway&&(visitors<Math.round((i+1)*ticketsAway/places32)||locals>=ticketsHome);
    slots[i]=visitor?away[visitors++]:home[locals++]
  }
  let lineIndex=new Map(),bookings17=[];
@@ -4791,15 +4909,17 @@ function plan(m){
   }
  }
  const manifests=window.travellers?.manifest||[],coaches=manifests.filter(r=>r.lot.type==='coachpark'),cars=manifests.filter(r=>r.lot.type==='parking'),buses=manifests.filter(r=>r.lot.type==='bus');
+ let sum32=0;const weights32=manifests.map(v=>sum32+=v.count);
  function chooseStop(b,kind,id){
-   let choices=stops.filter(s=>s.kind===kind&&(!s.zone||s.zone===(b.away?2:1)));
-   if(!choices.length)return null;
-   return choices.sort((a,d)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(d.x-b.x,d.z-b.z))[id%min(3,choices.length)]
+   let lookup=choices32.get(b);if(!lookup)choices32.set(b,lookup={});
+   let choices=lookup[kind]??=stops.filter(s=>s.kind===kind&&(!s.zone||s.zone===(b.away?2:1))).sort((a,d)=>((a.x-b.x)**2+(a.z-b.z)**2)-((d.x-b.x)**2+(d.z-b.z)**2)).slice(0,3);
+   return choices.length?choices[id%choices.length]:null
  }
- for(let i=0;i<min(slots.length,LIMIT-20);i++){
+ for(let i=0;i<visible;i++){
+  if(i%12===0)yield;
   let {b,p,trip,guest27}=slots[i],chair=world(b,p),stairs=lane(p.route.map(point=>world(b,point)));
   let reserved=!!b.away;
-  if(!demo&&reserved&&i<visible&&share===0)continue;
+
   let roll=hash(i+102),vip=!!guest27||!reserved&&!b.decks27&&roll<(c.vip||0)/max(1,m.attendance),member=!vip&&!reserved&&hash(i+277)<(c.members||0)/100;
   let preference=hash(i+948),kind=member&&S.package20===1&&hash(i+122)<c.package20/max(1,c.season)?'lounge':vip?'lounge':preference<.2?'wc':!reserved&&preference<.35?'shop':preference<.66?'bar':'burger';
   let suiteKey=guest27&&suitesByBay.get(b)?.[p.tier],suiteStops=suiteKey?stops.filter(t=>t.suiteRoom===suiteKey&&t.kind==='lounge'&&t.zone!==2):[];
@@ -4810,9 +4930,7 @@ function plan(m){
   let ride=preferred?.length&&hash(i+204)<.72?preferred[i%preferred.length]:null;
   if(!ride&&!demo){
     let ticket=hash(i+5701)*total;
-    for(let candidate of manifests){
-      ticket-=candidate.count;if(ticket<=0){ride=candidate;break}
-    }
+    let lo=0,hi=weights32.length;while(lo<hi){let mid=(lo+hi)>>1;if(weights32[mid]<ticket)lo=mid+1;else hi=mid}ride=manifests[lo]
   }
   let group=Math.floor(i/4),meet=hubs[Math.floor(hash(group+321)*hubs.length)];
   if(kind!=='lounge'&&!reserved&&!meal17&&meet&&hash(group+234)<(stop?.33:.67))stop=meet;
@@ -4841,7 +4959,20 @@ function plan(m){
     if(path.length){outing=lane([...path,...p.route.map(point=>world(b,point))]);breakStop=dest}
    }
   }
-  people.push({stop:active?stop:null,breakStop,chair17:lineIndex.get(stop),meal17,trip,chair,stairs,r:p.r??b.r,stand:p.standing,start:chatting?.42*hash(group+53)+.035*hash(i):hash(i+301)*(meal17?.30:vip?.26:member?.57:reserved?.37:.47),duration:chatting?.38+.06*hash(group+214):.17+hash(i+2)*.11+(active?.09:0),id:i,style:reserved?12+i%3:vip?1:Math.floor(hash(i+10)*10),line,delay,outing,reserved})
+  people.push({bay32:b,level32:p.tier,group32:[],stop:active?stop:null,breakStop,chair17:lineIndex.get(stop),meal17,trip,chair,stairs,r:p.r??b.r,stand:p.standing,start:chatting?.42*hash(group+53)+.035*hash(i):hash(i+301)*(meal17?.30:vip?.26:member?.57:reserved?.37:.47),duration:chatting?.38+.06*hash(group+214):.17+hash(i+2)*.11+(active?.09:0),id:i,style:reserved?12+i%3:vip?1:Math.floor(hash(i+10)*10),line,delay,outing,reserved})
+ }
+ if(large32&&visible){
+  const perBay=new Map(),groups=[[],[]];
+  for(let a of people){
+   const bank=perBay.get(a.bay32)||[];perBay.set(a.bay32,bank);(bank[a.level32||0]??=[]).push(a);
+   groups[+a.reserved].push(a);
+  }
+  for(let i=0;i<places32;i++){
+   let {b,p,guest27}=slots[i],pool=perBay.get(b)?.[p.tier||0]||groups[+!!b.away];
+   let a=people[i]||pool[i%pool.length]||people[i%visible];
+   let style=i<visible?a.style:b.away?12+i%3:guest27?1:Math.floor(hash(i+10)*10);
+   a.group32.push(pack32(world(b,p),style,p.r??b.r,p.standing,i))
+  }
  }
  if(staff.length){
   let portals=bays.filter(b=>Number.isFinite(b.playerTunnel));
@@ -4959,6 +5090,11 @@ function render(person,t,rev,interval){
   else if(!person.meal17){window.groundFlow.queuing++;if(interacting.r!=null&&(interacting.counter24||person.line<.6))yaw=interacting.r}
   yaw+=.14*sin(clock*2+id)
  }
+ if(large32&&!person.staff&&!close32){push32(pack32(place,style,yaw,false,id),.68-.3*sit+.042*abs(sin(clock*9+id)));return}
+ if(large32&&close32&&!person.staff){
+  clip32.set(place.x,place.y+.75,place.z).applyMatrix4(projection32);
+  if(abs(clip32.x)>1.15||abs(clip32.y)>1.18)return
+ }
  let walking=walk?sin(clock*(8.35+2.3*hash(51+id))+id*3.3):0,bounce=walk?.05*abs(walking):0;
  let celebrate=cheer>0&&t>.96&&!person.staff&&id%4!==1?min(1,cheer*3):0;
  let lean=celebrate*max(0,sin(clock*8.6+id))*.15;
@@ -4986,25 +5122,37 @@ function render(person,t,rev,interval){
   part(skin,.238*side,hip+.476-.494*cos(arm),-.494*sin(arm),.166,.193,.183,0,body.face)
  }
 }
-let community19=0,stillCrowd=false;window.tickFans=function(dt,m){
+let community19=0,stillCrowd=false,elapsed32=0;window.tickFans=function(dt,m){
  if(!root||!m)return;
  if(wardrobe!==S.color+S.trim){uniform();dirty=true}
  let goal=clamp(m.rush||0),outside=typeof demo!=='undefined'&&demo;
  if(m.score!==lastScore){if(m.playing&&lastScore&&m.score)cheer=2.3;lastScore=m.score}
  let interval=m.playing?S.match.interval:null;
+ if(!goal){pending32=null;if(dirty||previous>0){people=[];dirty=false;previous=-1;large32=false}}
+ else if(dirty||pending32||previous<=0){
+  if(dirty||!pending32)pending32=plan(m);
+  const limit=performance.now()+5;
+  while(!pending32.next().done){
+   if(!demo&&m.capacity>3000&&goal<.35&&!m.departing&&dt&&performance.now()>=limit)return
+  }
+  pending32=null;previous=-1
+ }
  const still=(!goal||m.playing&&interval==null&&cheer<=0)&&!outside;
- if(!community19&&!window.communityWalkers?.length&&!dirty&&goal===previous&&(!dt||still&&stillCrowd))return;stillCrowd=still;
- clock+=dt;cheer=max(0,cheer-dt);
- if(dirty&&goal>0)plan(m);
+ const closeView32=width<(graphics==='Detail'?93:62);
+ if((!large32||closeView32===close32)&&!community19&&!window.communityWalkers?.length&&!dirty&&goal===previous&&(!dt||still&&stillCrowd))return;stillCrowd=still;
+ if(dt&&large32&&!dirty&&previous>=0&&closeView32===close32&&!still&&goal>0&&Math.abs(goal-previous)<.07){
+  elapsed32+=dt;if(elapsed32<1/(graphics==='Detail'?48:graphics==='Economy'?24:32))return;dt=elapsed32
+ }
+ elapsed32=0;clock+=dt;cheer=max(0,cheer-dt);
+
  if(m.departing||!dt||previous<0||abs(goal-phase)>.42||!goal||goal===1&&!m.departing)phase=goal;
  else phase+=(goal-phase)*min(1,dt*5);
  pockets19.clear();previous=goal;window.groundFlow={social:0,dining:0,seated:0,walking:0,queuing:0};
- for(let b of sets)b.count=0;
+ for(let b of sets)b.count=0;for(let b of banks32)b.count=0;
  if(phase>0){
-  let fill=clamp(((m.departing?S.report?.visitors:S.match?.visitors)??m.attendance??0)/max(1,m.capacity));
-  let count=Math.ceil(people.reduce((a,p)=>a+(!p.staff?1:0),0)*fill);
+  if(large32){setup32(places32+20,closeView32);if(close32)projection32.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)}
   for(let i=0;i<people.length;i++){
-   let p=people[i];if(i>=count&&!p.staff)continue;
+   let p=people[i];
    let ride=p.trip.ride,t;
    if(m.playing)t=1;else if(m.departing){
     let wait=ride?ride.due+.038*hash(p.id+32):.44*hash(p.id+312);
@@ -5015,7 +5163,7 @@ let community19=0,stillCrowd=false;window.tickFans=function(dt,m){
    }else t=clamp((phase-p.start)/p.duration);
    if(!p.staff&&t>0){
     const u=interval!=null&&p.outing?(interval-.24*hash(p.id+207))/(.72+.24*hash(p.id+47)):0;
-    if(t>=.99&&!(u>0&&u<1))window.groundFlow.seated++;else window.groundFlow.walking++
+    if(t>=.99&&!(u>0&&u<1)){window.groundFlow.seated+=large32?p.group32.length:1;if(large32){seat32(p);continue}}else window.groundFlow.walking++
    }
    if(outside&&i%12===0)t=(clock*.05+hash(i))%1;
    if(t>0)render(p,t,m.departing,interval);
@@ -5027,7 +5175,7 @@ let community19=0,stillCrowd=false;window.tickFans=function(dt,m){
   let q=window.communityWalkers[i];if(viewFloor>=0&&viewFloor<OPEN_VIEW&&q.y>=4*(viewFloor+1))continue;
   render({local:q,chair:q,stand:true,r:q.r,id:12000+(Math.abs(q.id||0)%5000),style:i%10,staff:true},1,false,null)
  }
- for(let b of sets){b.visible=b.count>0;if(b.visible){uploadInstances(b)}}
+ for(let b of [...sets,...banks32]){b.visible=b.count>0;if(b.visible){uploadInstances(b)}}
 };
 })();
 </script><script>const zones={retail:['Club shop','Fit a staffed checkout and stock the shop with kit, boots or souvenirs.'],hotel:['Club hotel','Add a reception desk and guest beds. Use doors for privacy and leave a clear route to reception.'],scholar:['Academy classroom','Place a coaching board and student desk together in an accessible room of at least 16 m². Counts as an academy.'],fitness:['Strength studio','A treadmill or weights in 16 m² adds training strength, public classes and a gym link within 32 m of a pitch.'],clinic:['Rehabilitation','Treatment beds speed up recovery. A therapy tank adds further treatment. Allow 16 m².'],analysis:['Scouting office','A recruitment station in 16 m² adds a transfer target each market refresh. Add a video wall for a second target.'],residence:['Player residence','A bunk in an accessible 16 m² room improves youth graduates. Three bunks reach the housing cap.'],concourse:['Concourse','Pie counters and kiosks serve 190 supporters each. Add vending or coffee for more sales.'],entry:['Turnstiles','Wall gates admit fans from outside. For a lobby, add a door and a scanner, express reader, accessible lane, ticket booth, cash desk or members’ entrance. Indoor lanes admit 200 fans each, express readers 300. The ground has a minimum allowance of 180.'],toilet:['Toilets','Cubicles and accessible WCs each serve 450 fans. Urinals serve 240.'],bar:['Fans’ bar','Counters serve 210 drinks. Add a fridge or snacks to improve sales.'],hospitality:['Hospitality','Sofas and tables add premium places.'],restaurant:['Restaurant','Tables seat 12. A kitchen stove supplies 48.'],kitchen:['Kitchen','Stoves supply the restaurant. Staff only.'],changing:['Changing rooms','Lockers improve match preparation. Add a staff entrance for the full benefit.'],office:['Offices','Workstations earn income.'],security:['Security','CCTV improves crowd handling.']};
@@ -5506,7 +5654,8 @@ function rota13(){patrol20=security20().points;
 }
 
 let crews15,rosterKey15='';
-function staffFrame13(m){
+let staffKey32='';function staffFrame13(m){
+ const stamp32=[S.hour,S.day,m.playing,m.departing,networkRevision,viewFloor,S.keeper,S.color,S.trim].join();if(staffKey32===stamp32)return;staffKey32=stamp32;
  if(demo)return;
  const key=S.color+S.trim;
  const capacity=Math.max(16,stations13.length*2+patrol20.length+1);
@@ -6573,7 +6722,7 @@ for(let i=-110;i<=110;i+=20){tile(0x5c665d,i,2.7,95,.17,5.4,.17);tile(0x394a4d,i
 flush();
 const nodes=new Map(),network=new Map(),key=(x,z)=>x+','+z;
 function dims(b){if(b.type==='path'&&b.legacy)return [3,3];let {w,d}=D[b.type];if(diagonal13(b.type)&&Math.abs(Math.sin(2*b.r))>.9){let a=2*Math.ceil((w+d)/Math.sqrt(8));return [a,a]}return Math.abs(Math.sin(b.r))>.5?[d,w]:[w,d]}
-let networkRevision=0,trafficRevision=-1,mergedLayer,graphics='Balanced',lastShadow=-1;
+let boards32=[],panes32=[],pitches32=[],dark32=-1,wide32=null,stands32=[];let networkRevision=0,trafficRevision=-1,mergedLayer,graphics='Balanced',lastShadow=-1;
 function uploadInstances(m){
  for(let a of [m.instanceMatrix,m.instanceColor])if(a&&m.count){a.updateRange.offset=0;a.updateRange.count=m.count*a.itemSize;a.needsUpdate=true}
 }
@@ -6751,7 +6900,9 @@ for(let b of S.buildings)if(!nodes.has(b)){let o=model(b);if(b.type==='lantern')
   }else lamp.position.set(x,canopyY(b,f,1)-.58,roofDepth(b,f)-4.58-roofBack26(b,f));
   o.add(lamp)
  }
-}if(b.type==='light'&&!demo){let lamp=new T.Sprite(shine);lamp.position.set(0,b.addons.includes('extra')?22:17,.9);lamp.scale.setScalar(17);o.add(lamp)}o.userData.stamp=stamp(b);scene.add(o);nodes.set(b,o)}batchGround();redraw30();prevCrowd=-1}
+}if(b.type==='light'&&!demo){let lamp=new T.Sprite(shine);lamp.position.set(0,b.addons.includes('extra')?22:17,.9);lamp.scale.setScalar(17);o.add(lamp)}o.userData.stamp=stamp(b);scene.add(o);nodes.set(b,o)}batchGround();redraw30();prevCrowd=-1;boards32=[];panes32=[];pitches32=[];dark32=-1;wide32=null;stands32=[];
+ for(let b of stands20)for(let mesh of nodes.get(b)?.children||[])if(mesh.geometry?.userData.wide32)stands32.push(mesh.geometry);
+ for(let [b,o] of nodes){if(b.type==='board')boards32.push(o);else if(o.userData.windowLight)panes32.push(o);if(['training','astro','dome'].includes(b.type))pitches32.push(b)}}
 function parcel(type,x,z,r=0,addons=[]){return {type,x,z,r,addons}}
 for(let i=-4;i<=4;i++){S.buildings.push(parcel(i%3?'seats':'grand',-43,i*12,pi/2,['roof',...(Math.abs(i)<3?['upper','boxes','sign']:[])]));if(i<3)S.buildings.push(parcel('seats',43,i*12,-pi/2,['roof']))}
 for(let i=-2;i<=2;i++)S.buildings.push(parcel('terrace',i*12,-63,0,['roof']));
@@ -8004,10 +8155,18 @@ let ctx=glowCanvas.getContext('2d'),grad=ctx.createRadialGradient(48,48,1,48,48,
 const shine=new T.SpriteMaterial({map:new T.CanvasTexture(glowCanvas),transparent:true,blending:T.AdditiveBlending,depthWrite:false});
 for(let i=-110;i<=110;i+=20){let o=new T.Sprite(shine);o.position.set(i,5.35,94);o.scale.setScalar(6);scene.add(o)}
 let lastWrite=0,last=performance.now(),acc=0,clockSave=0;
+// The simulation clock changes continuously. Re-evaluate the economy on edits,
+// contract/fixture transitions and venue schedule changes, not every clock tick.
+function clockStats32(oldHour,oldDay,oldGame){
+ if(oldGame!==S.match||oldDay!==S.day||Math.floor(oldHour)!==Math.floor(S.hour))return simStats();
+ const now=(S.nextDay-S.day)*24+S.kickoff-S.hour,exit=Math.max(0,(S.departUntil||0)-S.day*24-S.hour)/2;
+ return {...stats,untilKick:now,departing:exit>0,rush:clamp(Math.max(exit,1-now/6),0,1),score:stats.playing?S.match.goals.join(' – '):''}
+}
+
 function frame(now){if(draft)speed=0;
 let dt=Math.min(.12,(now-last)/1000);last=now;
 if(demo){yaw+=dt*.028;S.hour=14;stats={rush:.9,playing:false,attendance:4800,traffic:.12,capacity:5600,lights:4};span=innerWidth<800?175:118;cx=-Math.cos(yaw)*27;cz=Math.sin(yaw)*27}
-else if(speed){acc+=dt;clockSave+=dt;if(acc>.1){let h=acc*speed*(S.match?.04:stats.untilKick<=6||stats.departing?.035/Math.min(2,1+Math.max(0,(window.travellers?.manifest.length||0)-50)/135):.17);acc=0;if(!S.match&&stats.untilKick>0&&stats.untilKick<=h){h=stats.untilKick}let oldDay=S.day,oldGame=S.match,wasExit=stats.departing;let [boundary,remain]=nextEvent(stats);if(remain>0)h=Math.min(h,remain);advance(h);stats=simStats();if((!oldGame&&S.match)||(!wasExit&&stats.departing)||boundary==='Open gates'&&h===remain)speed=1;if(oldGame!==S.match||oldDay!==S.day){undo=[],redo=[];update()}if(clockSave>.4||!speed){hud();if(now-lastWrite>4500||!speed){save();lastWrite=now}clockSave=0}}}
+else if(speed){acc+=dt;clockSave+=dt;if(acc>.1){let h=acc*speed*(S.match?.04:stats.untilKick<=6||stats.departing?.035/Math.min(2,1+Math.max(0,(window.travellers?.manifest.length||0)-50)/135):.17);acc=0;if(!S.match&&stats.untilKick>0&&stats.untilKick<=h){h=stats.untilKick}let oldDay=S.day,oldGame=S.match,wasExit=stats.departing;let [boundary,remain]=nextEvent(stats);if(remain>0)h=Math.min(h,remain);let oldHour=S.hour;advance(h);stats=clockStats32(oldHour,oldDay,oldGame);if((!oldGame&&S.match)||(!wasExit&&stats.departing)||boundary==='Open gates'&&h===remain)speed=1;if(oldGame!==S.match||oldDay!==S.day){undo=[],redo=[];update()}if(clockSave>.4||!speed){hud();if(now-lastWrite>4500||!speed){save();lastWrite=now}clockSave=0}}}
 let k=keys,v=dt*width*.6;if(!demo){yaw+=dt*((k.e||0)-(k.q||0));pan(cx,cz,v*((k.d||0)-(k.a||0)),v*((k.s||0)-(k.w||0)))}
 angle+=(yaw-angle)*(1-Math.exp(-dt*13));width+=(span-width)*(1-Math.exp(-dt*15));
 let xOff=0,yOff=0,scale23=width/innerHeight;
@@ -8016,11 +8175,13 @@ let xOff=0,yOff=0,scale23=width/innerHeight;
    if(tab==='inspect'&&!$('panel').hidden)xOff=-200;
  }
  camera.top=width/2+yOff*scale23;camera.bottom=-width/2+yOff*scale23;camera.right=width*innerWidth/innerHeight/2-xOff*scale23;camera.left=camera.right-width*innerWidth/innerHeight;camera.updateProjectionMatrix();const focusHeight=FLOORS.includes(viewFloor)&&(tab==='studio'||!tab||tab==='inspect'&&selected?.type==='room')?viewFloor*4:0;camera.position.set(cx+400*Math.sin(angle)*Math.cos(tilt),focusHeight+400*Math.sin(tilt),cz+400*Math.cos(angle)*Math.cos(tilt));camera.lookAt(cx,focusHeight,cz);camera.updateMatrixWorld();if((tool||eraseMode||tab==='studio')&&!down)preview();
-let lightTime17=photoHour17??S.hour;let daylight=clamp((Math.cos((lightTime17-12.5)*pi/12)+.1)*3,0,1);
+const distant32=width>(graphics==='Detail'?148:graphics==='Economy'?60:92);
+ if(wide32!==distant32){wide32=distant32;for(let g of stands32)g.setDrawRange(0,wide32?g.userData.wide32:Infinity)}
+ let lightTime17=photoHour17??S.hour;let daylight=clamp((Math.cos((lightTime17-12.5)*pi/12)+.1)*3,0,1);
 let dusk=Math.max(0,1-Math.abs(daylight-.5)*2);
 cottageLight.emissiveIntensity=Math.max(0,.65-daylight)*1.75;sky.intensity=.49+.38*daylight;sky.color.set(0x809af7).lerp(dayTint,daylight).lerp(eveningTint,dusk*.43);sun.position.set(150*Math.sin((12-lightTime17)*pi/12),80+130*daylight,85);sun.intensity=.83*daylight+.05;sun.color.set(0xffaa65).lerp(sunTint,daylight*daylight);flood.intensity=(1-daylight)*Math.min(1.9,stats.lights*.55+(stats.playing?1.2:0));
-shine.opacity=1-daylight;for(let [b,o] of nodes){if(b.type==='board')updateBoard(o,stats);else o.userData.windowLight?.(1-daylight)}tickTraffic(speed||demo?dt:0,stats);tickFans(speed||demo?dt:0,stats);
-tickMatch(speed||demo?dt:0,stats);staffFrame13(stats);if(lastShadow<0||now-lastShadow>(graphics==='Detail'?60:graphics==='Economy'?400:165)){renderer.shadowMap.needsUpdate=true;lastShadow=now}
+shine.opacity=1-daylight;for(let o of boards32)updateBoard(o,stats);if(dark32!==Math.round((1-daylight)*16)){dark32=Math.round((1-daylight)*16);for(let o of panes32)o.userData.windowLight(1-daylight)}tickTraffic(speed||demo?dt:0,stats);tickFans(speed||demo?dt:0,stats);
+tickMatch(speed||demo?dt:0,stats);staffFrame13(stats);if(lastShadow<0||now-lastShadow>(graphics==='Detail'?60:graphics==='Economy'?500:stats.capacity>10000?300:165)){renderer.shadowMap.needsUpdate=true;lastShadow=now}
 renderer.render(scene,camera);requestAnimationFrame(frame)}
 requestAnimationFrame(frame);addEventListener('pagehide',save)
 
